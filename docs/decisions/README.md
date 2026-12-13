@@ -1,0 +1,26 @@
+# Decision records
+
+Each file here records one decision: what was chosen, why, and what else was considered. They are short on purpose. Read them to understand why the project looks the way it does before changing it.
+
+## How to add one
+
+1. Copy `template.md` to the next number, e.g. `0010-short-title.md`.
+2. Fill it in. Keep it to a page.
+3. Add it to the list below in the same pull request as the change it explains.
+
+A decision is never edited to say something different. To change one, write a new record and set the old one's status to "Replaced by NNNN".
+
+**Status values:** Proposed (waiting on a test or on Blair), Accepted, Replaced by NNNN.
+
+## Index
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-record-decisions.md) | Keep decisions in short records, specs per epic | Accepted |
+| [0002](0002-local-tcp-architecture.md) | Plugin sends NDJSON over TCP to a local Docker back end | Accepted |
+| [0003](0003-price-naming.md) | Name prices from the player's side (`buy_price`, `sell_price`) | Accepted |
+| [0004](0004-spreadsheet-data.md) | Do not import spreadsheet price data; keep its reference tables | Accepted |
+| [0005](0005-seed-folder.md) | Seed CSVs live in `db-batch/seed/` | Accepted |
+| [0006](0006-game-ids-as-keys.md) | Key on the game's own IDs; show human names | Accepted |
+| [0007](0007-trading-first.md) | Trade data capture is the first epic; mining comes later | Accepted |
+| [0008](0008-outbox-persistence.md) | Save the outbox to a dedicated file; warn gently if that fails | Proposed (Phase 0 test) |
