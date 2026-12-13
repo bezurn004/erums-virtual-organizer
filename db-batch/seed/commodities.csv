@@ -1,0 +1,171 @@
+name,class,volume_cu,mass_kg,trade_xp
+Advanced Logistics System,Ship and Station Components,1,50,6
+Airlock Maintenance Supplies,Ship and Station Components,4,400,6
+Emergency Repair Kit,Ship and Station Components,2,190,7
+Energy Conversion Module,Ship and Station Components,2,100,12
+Engine Mounts,Ship and Station Components,4,200,7
+Escape Hatch System,Ship and Station Components,8,800,7
+Exhaust Manifold,Ship and Station Components,6,650,7
+External Equipment Mounts,Ship and Station Components,2,120,9
+External Thermal Couplers,Ship and Station Components,2,130,5
+Fire-suppression system,Ship and Station Components,4,375,6
+Flight Assist Control Module,Ship and Station Components,2,130,9
+Fuel Flow Regulator,Ship and Station Components,4,265,7
+Fuel Storage Container,Ship and Station Components,6,200,12
+Hull Panels,Ship and Station Components,6,375,9
+Hydraulic Tappets,Ship and Station Components,1,90,7
+Instrumentation Panel,Ship and Station Components,4,90,12
+Janitorial Supplies,Ship and Station Components,1,175,7
+Life Support System,Ship and Station Components,6,260,12
+Navigation Unit,Ship and Station Components,2,30,6
+Outer Hull Plate,Ship and Station Components,6,550,12
+Oxygen Recycling System,Ship and Station Components,3,500,10
+Pilot Safety Harness,Ship and Station Components,3,230,6
+Plasma Torches,Ship and Station Components,4,340,12
+Pressure Relief Valves,Ship and Station Components,1,15,12
+Propellant Actuators,Ship and Station Components,3,180,12
+Station Conduit,Ship and Station Components,4,210,9
+Surveillance Equipment,Ship and Station Components,5,350,6
+Thermal Insulator Tiles,Ship and Station Components,2,280,7
+Thrust Regulators,Ship and Station Components,1,80,7
+Turbo Charger,Ship and Station Components,4,250,7
+Vismetal Cockpit,Ship and Station Components,6,575,9
+Xang Xi Advanced Robotics,Ship and Station Components,6,595,5
+Xang Xi Waste Container,Ship and Station Components,4,220,12
+Advanced Targeting Systems,Weapon Components,3,400,10
+Basic Targeting Systems,Weapon Components,3,300,10
+Cooling Systems,Weapon Components,3,200,7
+ERS Tracking Systems,Weapon Components,3,400,7
+Guided Missile Casings,Weapon Components,5,370,9
+Ion Core,Weapon Components,3,600,10
+Optics,Weapon Components,1,80,5
+Phase Array,Weapon Components,3,500,7
+Plasma Core,Weapon Components,3,600,10
+Power Regulators,Weapon Components,3,500,10
+Solid Explosives,Weapon Components,1,190,9
+Solid Fuel Packs,Weapon Components,2,190,9
+Stabilizing Systems,Weapon Components,3,200,10
+Valent Robotic Components,Weapon Components,5,440,6
+Aeolus Pilot Training Unit,Consumer Goods,1,145,3
+Civilian Textiles,Consumer Goods,1,30,7
+Consumer Electronics,Consumer Goods,1,80,5
+Consumer Robotics,Consumer Goods,3,200,10
+Cooking Supplies,Consumer Goods,1,120,7
+Corvus Holo Disks,Consumer Goods,1,15,3
+Corvus Textiles,Consumer Goods,1,90,3
+EC-Class Ship Repair Manual,Consumer Goods,1,15,12
+Extravehicular Suits,Consumer Goods,2,250,7
+Fine China,Consumer Goods,1,90,3
+Fine Furniture,Consumer Goods,4,400,7
+Fresh Flowers,Consumer Goods,2,50,7
+Holo Disks,Consumer Goods,1,15,4
+Ineubis Automated Defense Unit,Consumer Goods,3,200,4
+Ineubis Personal Defense Systems,Consumer Goods,1,195,4
+Itani Education Disk Level M,Consumer Goods,1,15,12
+Itani Education Disk Level N,Consumer Goods,1,15,12
+Itani Education Disk Level O,Consumer Goods,1,15,12
+Luxury Goods,Consumer Goods,1,60,7
+Meditation Crystals,Consumer Goods,1,60,5
+Personal Defense Systems,Consumer Goods,2,150,10
+Rare Book,Consumer Goods,1,30,6
+Serco Training Level V,Consumer Goods,1,15,12
+Serco Training Level VI,Consumer Goods,1,15,12
+Serco Training Level VII,Consumer Goods,1,15,12
+Synthetic Gems,Consumer Goods,1,25,4
+TPG Pilot Training Module,Consumer Goods,1,15,7
+Agricultural Research Supplies,Research Equipment,6,480,6
+Basic Research Supplies,Research Equipment,5,385,6
+Biotechnology Research Supplies,Research Equipment,6,420,5
+Diagnostic Imagers,Research Equipment,4,310,9
+Industrial Research Supplies,Research Equipment,6,80,5
+Military Research Supplies,Research Equipment,6,390,6
+Mineral Assay Equipment,Research Equipment,5,240,9
+Protective Outerwear,Research Equipment,1,60,7
+Quantitative Analysis Equipment,Research Equipment,5,320,9
+Radiation Containment Kit,Research Equipment,3,260,7
+Amplification Module,Elekronik Supersonik,1,80,7
+Blank DataPads,Elekronik Supersonik,1,15,9
+Data Link Connectors,Elekronik Supersonik,1,60,6
+Frequency Modulators,Elekronik Supersonik,1,80,7
+LCD,Elekronik Supersonik,1,20,9
+Scanner Circuit Boards,Elekronik Supersonik,1,40,9
+Superconductors,Elekronik Supersonik,1,60,9
+Apicene Ore,Ores,1,200,3
+Aquean Ore,Ores,1,70,3
+Carbonic Ore,Ores,1,150,3
+Denic Ore,Ores,1,150,3
+Ferric Ore,Ores,1,200,3
+Heliocene Ore,Ores,1,100,3
+Ishik Ore,Ores,1,150,3
+Pentric Ore,Ores,1,150,3
+Precious Metals,Ores,1,130,5
+Pyronic Ore,Ores,1,250,3
+Silicate Ore,Ores,1,150,3
+VanAzek Ore,Ores,1,250,3
+Xithricite Ore,Ores,1,300,3
+Basic Robotic Equipment,Production Goods,5,485,6
+Bearing Grease,Production Goods,1,50,12
+Commercial Textiles,Production Goods,1,65,9
+Coolant,Production Goods,1,125,12
+Dyes,Production Goods,1,100,5
+NanoFeed,Production Goods,1,60,5
+NanoPigments,Production Goods,1,100,7
+Replacement Hydraulic Fluid,Production Goods,1,50,12
+Ship Paint,Production Goods,1,45,12
+Simple Plastics,Production Goods,1,30,7
+Steel,Production Goods,1,200,5
+SynthWood,Production Goods,1,20,7
+Synthetic Diamonds,Production Goods,1,15,6
+Synthetic Hydrocarbons,Production Goods,1,90,5
+Vismetal,Production Goods,1,120,7
+Waste Treatment Chemicals,Production Goods,1,150,12
+XiRite Alloy,Production Goods,1,300,5
+Betheshee Spices,Comestibles and Beverages,1,25,6
+Dau Spices,Comestibles and Beverages,1,20,9
+Dau Wine,Comestibles and Beverages,1,100,9
+Deneb Rum,Comestibles and Beverages,1,100,9
+Divinia Spices,Comestibles and Beverages,1,15,7
+Dried Meat,Comestibles and Beverages,2,50,12
+Food,Comestibles and Beverages,1,20,5
+Metana Sweets,Comestibles and Beverages,1,15,9
+Pelatus Spices,Comestibles and Beverages,1,20,9
+Pherona Spices,Comestibles and Beverages,1,25,7
+Purified Water,Comestibles and Beverages,1,100,5
+Sedina Chocolates,Comestibles and Beverages,1,15,3
+Serco Ale,Comestibles and Beverages,1,100,12
+Textured Vegetable Protein,Comestibles and Beverages,3,200,12
+Verasi Koffee,Comestibles and Beverages,2,60,7
+Verasi Specialty Foods,Comestibles and Beverages,1,20,4
+BioCom Implants,Medical Equipment,2,140,7
+Biomedical Nanites,Medical Equipment,2,70,6
+Cybernetics Grade AA,Medical Equipment,2,120,6
+Cybernetics Grade BB,Medical Equipment,3,65,5
+Cybernetics Grade EE,Medical Equipment,2,85,6
+Medical Supplies,Medical Equipment,2,150,7
+Neural Nodule,Medical Equipment,1,35,4
+Pharmaceuticals,Medical Equipment,2,70,9
+Serco Cybernetic Implants,Medical Equipment,2,140,5
+Chemical Spill Kit,Industrial Goods,2,210,7
+Corrosive Chemicals,Industrial Goods,1,100,5
+Inert Chemicals,Industrial Goods,1,100,5
+Manufacturing Tools,Industrial Goods,3,600,7
+MicroTech Replicator,Industrial Goods,3,400,10
+Nanite Modulators,Industrial Goods,1,60,3
+Nanite Replicator,Industrial Goods,2,190,6
+Organic Solvents,Industrial Goods,1,100,7
+Plasteel,Industrial Goods,1,80,7
+Recycled Plastic,Industrial Goods,2,60,12
+Silksteel,Industrial Goods,1,90,7
+Unassembled Cargo Crates,Industrial Goods,6,50,12
+Volatile Chemicals,Industrial Goods,1,100,5
+Combat Simulators,Military Equipment,2,190,5
+Fitness Equipment,Military Equipment,3,150,7
+Refugee Support Kit,Military Equipment,5,150,12
+Doppler Array,Equipment Parts,8,490,5
+Gyroscopes,Equipment Parts,1,40,12
+Hydrogen Ion Collector,Equipment Parts,2,75,12
+Magnetometer,Equipment Parts,2,140,3
+Orion Drill Bits,Equipment Parts,1,320,7
+Orion Extractor Component,Equipment Parts,2,100,9
+Thermal Imagers,Equipment Parts,2,200,9
+Tunguska Mining Module,Equipment Parts,2,110,9

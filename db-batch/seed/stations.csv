@@ -1,0 +1,112 @@
+name,system,sector,station_type,faction,space
+Minutus Orbital,Artana Aquilus,E-11,Research,Itani,Itani
+Artana's Strength,Artana Aquilus,L-14,Barracks,Itani,Itani
+Cappus Mining,Artana Aquilus,N-03,Mining,Itani,Itani
+Tellus Research,Cantus,F-03,Research,Itani,Itani
+Oscree Garden,Cantus,F-11,Mining,Itani,Itani
+Botelli Hold,Cantus,M-05,Barracks,Itani,Itani
+Aeron's Patience,Deneb,I-12,Mining,Itani,Itani
+Deneb Meditation,Deneb,K-05,Research,Itani,Itani
+Ellias Stand,Deneb,O-03,Barracks,Itani,Itani
+Divine Horizon,Divinia,F-06,Capitol,Itani,Itani
+Divine Duty,Divinia,G-06,Capitol,Itani,Itani
+Marain Garden,Divinia,J-11,Mining,Itani,Itani
+Sutte Pathway,Divinia,K-03,Commercial,Itani,Itani
+Coranis Watch,Divinia,M-14,Barracks,Itani,Itani
+Vamis Hold,Eo,G-13,Commercial,Itani,Itani
+Denia Watch,Eo,I-07,Barracks,Itani,Itani
+Eo's Garden,Eo,J-11,Capitol,Itani,Itani
+Eo's Path,Eo,K-11,Capitol,Itani,Itani
+Esta Outpost,Eo,L-04,Mining,Itani,Itani
+Ramarak Hold,Itan,E-07,Mining,Itani,Itani
+Ramarak Monitoring,Itan,G-04,Research,Itani,Itani
+Armand's Dilligence,Itan,J-11,Capitol,Itani,Itani
+Armand's Reward,Itan,K-11,Capitol,Itani,Itani
+Omata Meditation,Itan,N-05,Research,Itani,Itani
+Jallik Garden,Jallik,C-12,Commercial,Itani,Itani
+Oro Mining,Jallik,D-04,Mining,Itani,Itani
+Jallik Watch,Jallik,E-15,Research,Itani,Itani
+Eo's Peace,Jallik,M-06,Commercial,Itani,Itani
+Rillia Mining,Metana,F-03,Mining,Itani,Itani
+Sorus Hold,Metana,G-14,Commercial,Itani,Itani
+Karrin Watch,Metana,M-06,Barracks,Itani,Itani
+Raehy Orbital,Pherona,J-03,Barracks,Itani,Itani
+Pherona Garden,Pherona,J-08,Commercial,Itani,Itani
+Setalli's Path,Setalli Shinas,E-13,Commercial,Itani,Itani
+Oan Research,Setalli Shinas,L-12,Research,Itani,Itani
+Meshora Depot,Betheshee,C-14,Mining,Serco,Serco
+Dominus Hold,Betheshee,M-14,Research,Serco,Serco
+Fort Betheshee,Betheshee,O-06,Barracks,Serco,Serco
+Dantia VI Orbital,Dantia,C-03,Mining,Serco,Serco
+Gamma Outpost,Dantia,J-15,Barracks,Serco,Serco
+Dantia Stronghold,Dantia,K-06,Barracks,Serco,Serco
+Balam Stronghold,Geira Rutilus,J-05,Commercial,Serco,Serco
+Geira Outpost,Geira Rutilus,J-08,Mining,Serco,Serco
+Geira Home Guard,Geira Rutilus,L-15,Barracks,Serco,Serco
+Geira Watch,Geira Rutilus,O-04,Barracks,Serco,Serco
+Helios Outpost,Helios,B-07,Mining,Serco,Grayspace
+Dettus Watch,Initros,G-14,Barracks,Serco,Serco
+Ironhold,Initros,I-02,Mining,Serco,Serco
+Arinos Stronghold,Initros,M-08,Barracks,Serco,Serco
+Initros Border Guard,Initros,O-12,Barracks,Serco,Serco
+Supay Outpost,Pyronis,D-04,Barracks,Serco,Serco
+Pyronis Stronghold,Pyronis,D-12,Capitol,Serco,Serco
+Pyronis Command,Pyronis,D-13,Capitol,Serco,Serco
+Catequil Orbital,Pyronis,I-06,Commercial,Serco,Serco
+Catequil Outpost,Pyronis,L-06,Research,Serco,Serco
+Pyronis Border,Pyronis,O-09,Barracks,Serco,Serco
+Tansus Outpost,Rhamus,E-15,Research,Serco,Serco
+Vanitus Stronghold,Rhamus,G-12,Barracks,Serco,Serco
+Rhamus IV Orbital,Rhamus,M-04,Mining,Serco,Serco
+Illapa Orbital,Sol II,B-12,Commercial,Serco,Serco
+SkyCommand,Sol II,H-13,Capitol,Serco,Serco
+Prime Command,Sol II,I-13,Capitol,Serco,Serco
+Fort Huaca,Sol II,K-08,Barracks,Serco,Serco
+Vichama Orbital,Sol II,M-04,Mining,Serco,Serco
+Arta Gateway,Arta Caelestis,B-07,Barracks,UIT,UIT
+Attus Command,Arta Caelestis,J-11,Capitol,UIT,UIT
+Attus Orbital,Arta Caelestis,J-12,Capitol,UIT,UIT
+Osteem Orbital,Dau,G-11,Mining,UIT,UIT
+Dau Senate,Dau,L-10,Capitol,UIT,UIT
+Aroan Executive,Dau,L-11,Capitol,UIT,UIT
+Caelestis Watch,Ukari,L-02,Barracks,UIT,Grayspace
+Oment Orbital,Arta Caelestis,C-04,Commercial,TPG,UIT
+Azek Developments,Azek,C-14,Commercial,TPG,UIT
+Arna Orbital,Azek,D-11,Mining,TPG,UIT
+Azek Manufacturing,Azek,I-12,Commercial,TPG,UIT
+Danieck Mining,Dau,G-02,Mining,TPG,UIT
+TPG Headquarters,Dau,K-10,Capitol,TPG,UIT
+Nyrius Distribution,Nyrius,G-02,Commercial,TPG,UIT
+Asuin Holdings,Nyrius,K-07,Commercial,TPG,UIT
+Remley Orbital,Latos,N-15,Commercial,TPG,Grayspace
+Enistan Orbital,Dau,I-07,Research,BioCom,UIT
+Asuin Tech,Nyrius,F-06,Research,BioCom,UIT
+Oretes Orbital,Dau,N-02,Research,Valent,UIT
+Sarkon Research,Nyrius,K-14,Research,Valent,UIT
+Kannik Hold,Verasi,C-04,Barracks,Valent,UIT
+Verasi Central,Verasi,E-14,Commercial,Valent,UIT
+Aputik Mining,Verasi,O-12,Mining,Valent,UIT
+Fenhall Mining,Azek,I-04,Mining,Orion,UIT
+Azek Central,Azek,M-04,Commercial,Orion,UIT
+Dau Research,Dau,D-09,Research,Orion,UIT
+Latos Mining,Latos,N-02,Mining,Orion,Grayspace
+Sikan Orbital,Arta Caelestis,L-02,Research,Axia,UIT
+Axia Mining,Dau,I-15,Mining,Axia,UIT
+Verasi Industrial,Verasi,I-05,Commercial,Axia,UIT
+Aputik Outpost,Verasi,L-15,Mining,Axia,UIT
+Bractus Stronghold,Bractus,D-09,Barracks,Corvus,Grayspace
+Odia Stronghold,Odia,J-09,Barracks,Corvus,Grayspace
+Odia Barracks,Odia,K-12,Barracks,Corvus,Grayspace
+Corvus Hold,Odia,M-14,Capitol,Corvus,Grayspace
+Sedina V Hold,Sedina,D-14,Research,Corvus,Grayspace
+Edras Command,Edras,G-11,Mining,Tunguska,Grayspace
+Fenos Outpost,Odia,H-06,Barracks,Tunguska,Grayspace
+Helios III,Helios,B-14,Barracks,Aeolus,Grayspace
+Ukari Command,Ukari,L-14,Barracks,Aeolus,Grayspace
+Bractus Watch,Bractus,C-05,Barracks,Ineubis,Grayspace
+Odia Mining,Odia,C-02,Mining,Ineubis,Grayspace
+Pelatus Bunker,Pelatus,O-15,Barracks,Ineubis,Grayspace
+Epsilon Hold,Latos,C-02,Barracks,Xang Xi,Grayspace
+Daltas Hold,Sedina,L-02,Barracks,Xang Xi,Grayspace
+Sedina II Orbital,Sedina,K-13,Research,Xang Xi,Grayspace
+Ukari Outpost,Ukari,M-05,Research,Xang Xi,Grayspace
