@@ -1,0 +1,149 @@
+"""Pydantic models for protocol v1 (docs/protocol.md).
+
+Only the message types the plugin sends in Phase 1 are accepted:
+hello, docked, station_snapshot and sector_changed. Other v1 types arrive
+in Phase 2 and get a nack until then.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
+
+SUPPORTED_VERSIONS = (1,)
+
+
+def _list_or_empty(value: Any) -> Any:
+    # The plugin's Lua JSON encoder cannot tell an empty array from an empty
+    # object, so an empty list arrives as {}.
+    if isinstance(value, dict) and not value:
+        return []
+    return value
+
+
+LuaList = BeforeValidator(_list_or_empty)
+
+
+class _Model(BaseModel):
+    # Extra fields are kept, so a newer plugin can add fields without a nack.
+    model_config = ConfigDict(extra="allow")
+
+
+class SystemName(_Model):
+    system_id: int
+    name: str
+
+
+class HelloPayload(_Model):
+    plugin_version: str
+    game_version: str | None = None
+    # The game's SystemNames table, used to check the seed list's system IDs.
+    systems: Annotated[list[SystemName], LuaList] = Field(default_factory=list)
+
+
+class DockedPayload(_Model):
+    station_id: int
+    station_name: str
+    sector_id: int
+    system_id: int
+    faction: int | None = None
+    station_type: int | str | None = None
+    credits: int | None = None
+    ship: str | None = None
+    cargo_max: int | None = None
+    cargo_used: int | None = None
+
+
+class MerchItem(_Model):
+    item_type_id: int
+    name: str
+    buy_price: int
+    volume: float | None = None
+    mass: float | None = None
+    sortgroup: str | None = None
+
+
+class SellableItem(_Model):
+    inventory_id: int
+    item_type_id: int
+    name: str
+    sell_price: int
+    quantity: int | None = None
+    location: int | None = None  # 0 = in the ship, else the station ID
+    unit_cost: int | None = None
+
+
+class StationSnapshotPayload(_Model):
+    station_id: int
+    reason: Literal["dock", "price_update"] = "dock"
+    merch: Annotated[list[MerchItem], LuaList] = Field(default_factory=list)
+    sellable: Annotated[list[SellableItem], LuaList] = Field(default_factory=list)
+    desired: Annotated[list[str], LuaList] = Field(default_factory=list)
+
+
+class SectorChangedPayload(_Model):
+    from_sector_id: int | None = None
+    to_sector_id: int
+    system_id: int
+    monitored_status: str | int | None = None
+
+
+class _Envelope(_Model):
+    v: int
+    id: Annotated[str, Field(min_length=1, max_length=100)]
+    ts: int
+    char: Annotated[str, Field(min_length=1, max_length=100)]
+    plugin: str | None = None
+
+
+class Hello(_Envelope):
+    type: Literal["hello"]
+    payload: HelloPayload
+
+
+class Docked(_Envelope):
+    type: Literal["docked"]
+    payload: DockedPayload
+
+
+class StationSnapshot(_Envelope):
+    type: Literal["station_snapshot"]
+    payload: StationSnapshotPayload
+
+
+class SectorChanged(_Envelope):
+    type: Literal["sector_changed"]
+    payload: SectorChangedPayload
+
+
+Message = Annotated[Hello | Docked | StationSnapshot | SectorChanged, Field(discriminator="type")]
+message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
+
+
+class MessageError(ValueError):
+    """A line that cannot be accepted. msg_id is set when the line had one."""
+
+    def __init__(self, reason: str, msg_id: str | None = None):
+        super().__init__(reason)
+        self.reason = reason
+        self.msg_id = msg_id
+
+
+def parse_message(data: Any) -> Message:
+    """Validate one decoded JSON line. Raises MessageError."""
+    if not isinstance(data, dict):
+        raise MessageError("message is not a JSON object")
+    msg_id = data.get("id") if isinstance(data.get("id"), str) else None
+    if data.get("v") not in SUPPORTED_VERSIONS:
+        raise MessageError(f"unsupported protocol version: {data.get('v')!r}", msg_id)
+    try:
+        return message_adapter.validate_python(data)
+    except ValueError as exc:
+        first = exc.errors()[0] if hasattr(exc, "errors") else None
+        if first:
+            where = ".".join(str(p) for p in first["loc"])
+            reason = f"{where}: {first['msg']}"
+        else:
+            reason = str(exc)
+        raise MessageError(reason, msg_id) from exc

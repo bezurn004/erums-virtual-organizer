@@ -1,16 +1,18 @@
 --[[
   VendettaTrade - records Vendetta Online market and cargo data.
 
-  Version 0.2.x is the Phase 0 build: probes that check what the game's
-  API really returns (/vtrade dump, events, cachetest, idscan) and a TCP
-  test (/vtrade ping). See docs/DESIGN.md, Phase 0, and
-  docs/api-findings.md for what 0.2.0 found in game.
+  Version 0.3.x is the Phase 1 build: it records each station's market
+  when you dock, and your jumps between sectors, and sends them to the
+  back end on this PC (docs/DESIGN.md, Phase 1). What the game's API
+  returns is in docs/api-findings.md.
 
   Files (loaded below with dofile):
-    main.lua   settings, window, /vtrade command, events
-    json.lua   minimal JSON encoder
-    net.lua    TCP test (/vtrade ping)
-    probe.lua  Phase 0 probes
+    main.lua     settings, window, /vtrade command, events
+    json.lua     minimal JSON encoder
+    outbox.lua   messages waiting for the back end, saved to a cache file
+    net.lua      back-end client, and the /vtrade ping test
+    capture.lua  game events -> protocol messages
+    probe.lua    debug probes (/vtrade dump, events)
 
   API notes (checked against the Vendetta Lua wiki and existing plugins):
     declare(name, value)            - creates a global the plugin sandbox allows
@@ -25,7 +27,7 @@ declare("VendettaTrade", VendettaTrade or {})
 
 local VT = VendettaTrade
 VT.name = "VendettaTrade"
-VT.version = "0.2.1"
+VT.version = "0.3.0"
 VT.command = "vtrade"
 
 -- Settings live in config.ini under this section.
@@ -37,6 +39,7 @@ VT.defaults = {
 	cargo_alert_pct = "90", -- placeholder for a future mining "cargo nearly full" alert
 	backend_host = "127.0.0.1", -- ingest service host; keep it local
 	backend_port = "47700",     -- ingest service TCP port
+	capture_enabled = "YES",    -- record and send market data
 	debug = "NO",               -- YES prints a dump to chat on every dock
 }
 
@@ -83,6 +86,10 @@ local validators = {
 		if n and n >= 1 and n <= 65535 and n == math.floor(n) then return tostring(n) end
 	end,
 	debug = function(v)
+		v = string.upper(tostring(v))
+		if v == "YES" or v == "NO" then return v end
+	end,
+	capture_enabled = function(v)
 		v = string.upper(tostring(v))
 		if v == "YES" or v == "NO" then return v end
 	end,
@@ -207,7 +214,9 @@ local function load_file(name)
 end
 
 load_file("json.lua")
+load_file("outbox.lua")
 load_file("net.lua")
+load_file("capture.lua")
 load_file("probe.lua")
 
 local function need(module, file)
@@ -221,14 +230,13 @@ end
 local function usage()
 	local c = "/" .. VT.command
 	msg(c .. "            open the window")
-	msg(c .. " status     plugin version, loaded files, back-end address")
+	msg(c .. " status     connection, unsent updates, loaded files")
+	msg(c .. " connect | disconnect   connect to the back end now, or stop")
 	msg(c .. " settings   list saved settings")
 	msg(c .. " set <key> <value>   change a setting")
 	msg(c .. " dump [all] print station, IDs and market data to chat")
 	msg(c .. " ping       send one test line to the back end")
 	msg(c .. " events on|all|off|save   show game events in chat (all = with best prices), or save them to a file")
-	msg(c .. " cachetest write [kb] | read | clear   test the cache file")
-	msg(c .. " idscan     list every station ID in every system (saved as CSV)")
 	msg(c .. " help       show this help")
 end
 
@@ -244,8 +252,29 @@ function VT.Status()
 	for _, name in ipairs(sorted_keys(VT.loaded)) do
 		msg("  " .. name .. ": " .. VT.loaded[name])
 	end
-	msg("  back end: " .. VT.settings.backend_host .. ":" .. VT.settings.backend_port)
-	msg("  debug (dump on dock): " .. VT.settings.debug)
+	msg("  capture: " .. (VT.settings.capture_enabled == "YES" and "on" or "off") ..
+		", debug (dump on dock): " .. VT.settings.debug)
+	if VT.net and VT.net.client then
+		for _, line in ipairs(VT.net.client.Status()) do msg("  " .. line) end
+	end
+	if VT.outbox then
+		local text = "  unsent updates: " .. VT.outbox.Count() ..
+			" (" .. math.floor(VT.outbox.Bytes() / 1024) .. " KB)"
+		if VT.outbox.Dropped() > 0 then
+			text = text .. ", dropped because the outbox was full: " .. VT.outbox.Dropped()
+		end
+		msg(text)
+		if VT.outbox.save_error then
+			msg("  cache file error: " .. VT.outbox.save_error)
+		end
+	end
+	if VT.capture then
+		local parts = {}
+		for _, k in ipairs(sorted_keys(VT.capture.sent)) do
+			parts[#parts + 1] = k .. " " .. VT.capture.sent[k]
+		end
+		msg("  captured this session: " .. (#parts > 0 and table.concat(parts, ", ") or "nothing yet"))
+	end
 	if VT.probe then
 		msg("  event display: " .. (VT.probe.events_on and "on" or "off") ..
 			", events recorded: " .. #VT.probe.event_log)
@@ -305,6 +334,9 @@ function VT.Command(_, args)
 		end
 		if VT.Set(args[2], args[3]) then
 			msg(args[2] .. " = " .. VT.settings[args[2]])
+			if args[2] == "capture_enabled" or args[2] == "backend_host" or args[2] == "backend_port" then
+				VT.StartCapture()
+			end
 		end
 	elseif sub == "dump" then
 		if need("probe", "probe.lua") then VT.probe.Dump(arg2 == "all") end
@@ -326,21 +358,43 @@ function VT.Command(_, args)
 		else
 			msg("Usage: /" .. VT.command .. " events on|all|off|save")
 		end
-	elseif sub == "cachetest" then
-		if not need("probe", "probe.lua") then return end
-		if arg2 == "write" then
-			VT.probe.CacheWrite(args[3] or 64)
-		elseif arg2 == "read" then
-			VT.probe.CacheRead()
-		elseif arg2 == "clear" then
-			VT.probe.CacheClear()
-		else
-			msg("Usage: /" .. VT.command .. " cachetest write [kb] | read | clear")
+	elseif sub == "connect" then
+		if not need("net", "net.lua") then return end
+		if VT.settings.capture_enabled ~= "YES" then
+			msg("Capture is off. /" .. VT.command .. " set capture_enabled yes to turn it on.")
+			return
 		end
-	elseif sub == "idscan" then
-		if need("probe", "probe.lua") then VT.probe.IDScan() end
+		VT.net.client.warned_down = false
+		VT.net.client.Disconnect()
+		VT.net.client.Connect()
+		msg("Connecting to " .. VT.settings.backend_host .. ":" .. VT.settings.backend_port .. " ...")
+	elseif sub == "disconnect" then
+		if not need("net", "net.lua") then return end
+		VT.net.client.Disconnect()
+		msg("Disconnected. Updates are kept until /" .. VT.command .. " connect.")
 	else
 		usage()
+	end
+end
+
+-- Capture -------------------------------------------------------------------
+
+-- Loads unsent updates from the cache file and connects to the back end.
+-- Runs when the player enters the game, after a settings change, and at
+-- load when the plugin is reloaded in game.
+function VT.StartCapture()
+	if not (VT.outbox and VT.net and VT.capture) then return end
+	local char = VT.capture.CharName()
+	if not char then return end -- not in game yet
+	local n = VT.outbox.Load(char)
+	if n > 0 then
+		msg(n .. " unsent updates from last time will be sent to the back end.")
+	end
+	VT.capture.Start()
+	if VT.settings.capture_enabled == "YES" then
+		VT.net.client.Connect()
+	else
+		VT.net.client.Disconnect()
 	end
 end
 
@@ -354,6 +408,13 @@ function VT:OnEvent(event, ...)
 		if VT.settings.open_on_login == "YES" then
 			VT.Open()
 		end
+		pcall(VT.StartCapture)
+	elseif event == "PLAYER_LOGGED_OUT" or event == "UNLOAD_INTERFACE" then
+		-- GUESS: both events are listed on the wiki's Eventtype page; not
+		-- yet seen in game. Saving here is a backstop: the outbox is also
+		-- saved a few seconds after every change.
+		if VT.outbox then pcall(VT.outbox.Save) end
+		if event == "PLAYER_LOGGED_OUT" and VT.net then pcall(VT.net.client.Disconnect) end
 	elseif event == "ENTERED_STATION" then
 		if VT.settings.debug == "YES" and VT.probe then
 			-- A one-second wait worked in 0.2.0. Whether the market is ready
@@ -381,7 +442,14 @@ RegisterUserCommand(VT.command, function(unused, args)
 	end
 end)
 RegisterEvent(VT, "PLAYER_ENTERED_GAME")
+RegisterEvent(VT, "PLAYER_LOGGED_OUT")
+RegisterEvent(VT, "UNLOAD_INTERFACE")
 RegisterEvent(VT, "ENTERED_STATION")
+if VT.capture then
+	VT.capture.RegisterEvents()
+end
 if VT.probe then
 	VT.probe.RegisterEvents()
 end
+-- After /lua ReloadInterface() the player is already in game.
+pcall(VT.StartCapture)

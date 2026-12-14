@@ -1,0 +1,40 @@
+[project]
+name = "vtrade"
+version = "0.3.0"
+description = "VendettaTrade back end: ingest service and database"
+requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
+dependencies = [
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.7",
+    "sqlalchemy[asyncio]>=2.0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "lupa>=2.0",
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+vtrade-ingest = "vtrade.ingest.server:main"
+vtrade-seed = "vtrade.seed:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vtrade = ["db/migrations/*.py", "db/migrations/*.mako", "db/migrations/versions/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"

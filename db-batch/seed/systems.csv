@@ -1,31 +1,31 @@
-name,space
-Arta Caelestis,UIT
-Artana Aquilus,Itani
-Azek,UIT
-Betheshee,Serco
-Bractus,Grayspace
-Cantus,Itani
-Dantia,Serco
-Dau,UIT
-Deneb,Itani
-Divinia,Itani
-Edras,Grayspace
-Eo,Itani
-Geira Rutilus,Serco
-Helios,Grayspace
-Initros,Serco
-Itan,Itani
-Jallik,Itani
-Latos,Grayspace
-Metana,Itani
-Nyrius,UIT
-Odia,Grayspace
-Pelatus,Grayspace
-Pherona,Itani
-Pyronis,Serco
-Rhamus,Serco
-Sedina,Grayspace
-Setalli Shinas,Itani
-Sol II,Serco
-Ukari,Grayspace
-Verasi,UIT
+system_id,name,space
+1,Sol II,Serco
+2,Betheshee,Serco
+3,Geira Rutilus,Serco
+4,Deneb,Itani
+5,Eo,Itani
+6,Cantus,Itani
+7,Metana,Itani
+8,Setalli Shinas,Itani
+9,Itan,Itani
+10,Pherona,Itani
+11,Artana Aquilus,Itani
+12,Divinia,Itani
+13,Jallik,Itani
+14,Edras,Grayspace
+15,Verasi,UIT
+16,Pelatus,Grayspace
+17,Bractus,Grayspace
+18,Nyrius,UIT
+19,Dau,UIT
+20,Sedina,Grayspace
+21,Ukari,Grayspace
+22,Helios,Grayspace
+23,Initros,Serco
+24,Pyronis,Serco
+25,Rhamus,Serco
+26,Dantia,Serco
+27,Azek,UIT
+28,Odia,Grayspace
+29,Latos,Grayspace
+30,Arta Caelestis,UIT

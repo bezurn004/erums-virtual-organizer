@@ -1,5 +1,6 @@
 --[[
-  VendettaTrade - networking (Phase 0: /vtrade ping only).
+  VendettaTrade - networking: the back-end client (Phase 1) and the
+  one-shot /vtrade ping test (Phase 0).
 
   TCPSocket facts from the Vendetta Lua wiki (page "TCPSocket"):
     sock = TCPSocket()
@@ -165,6 +166,272 @@ function net.Ping(host, port, line, timeout_ms, report, done)
 	if not ok then
 		finish({ ok = false, stage = "connect", detail = "internal error: " .. tostring(err) })
 	end
+end
+
+--[[
+  The back-end client (Phase 1).
+
+  Keeps one connection to the ingest service open while capture is on.
+  Messages wait in VT.outbox (outbox.lua) until the server acknowledges
+  them, so nothing is lost when the back end is down or restarts: on every
+  connect, a hello line and then the whole outbox are sent again in order,
+  and the server ignores messages it already has.
+
+  Replies are one JSON line each: {"ack": "<id>"} or
+  {"nack": "<id>", "error": "..."}. Both remove the message from the outbox
+  (a nacked message would be refused again). They are matched as plain text,
+  because the plugin has no JSON decoder.
+
+  Chat stays quiet: one line when the back end cannot be reached, one when
+  the connection comes back. /vtrade status shows the details.
+]]
+
+local CONNECT_TIMEOUT_MS = 5000 -- confirmed in Phase 0: no listener = no callback at all
+local RETRY_MIN_MS = 5000
+local RETRY_MAX_MS = 120000
+
+local client = {
+	state = "off", -- off | connecting | connected | waiting
+	sock = nil,
+	outbuf = "",
+	inbuf = "",
+	retry_ms = RETRY_MIN_MS,
+	acks = 0,
+	nacks = 0,
+	last_ack_time = nil,
+	last_error = nil,
+	warned_down = false,
+	sent_ids = {}, -- ids written to the socket on this connection
+}
+net.client = client
+
+local function say(text)
+	print("[VendettaTrade] " .. tostring(text))
+end
+
+local function now()
+	local ok, t = pcall(os.time)
+	return ok and t or 0
+end
+
+local function kill_timer(t)
+	if t then pcall(t.Kill, t) end
+end
+
+local function address()
+	return tostring(VT.settings.backend_host) .. ":" .. tostring(VT.settings.backend_port)
+end
+
+local function schedule_retry()
+	client.state = "waiting"
+	client.retry_timer = client.retry_timer or Timer()
+	local delay = client.retry_ms
+	client.retry_ms = math.min(client.retry_ms * 2, RETRY_MAX_MS)
+	client.retry_timer:SetTimeout(delay, function()
+		if client.state == "waiting" then
+			pcall(client.Connect)
+		end
+	end)
+end
+
+-- Ends the current connection. retry: try again later.
+local function drop(reason, retry)
+	kill_timer(client.connect_timer)
+	CloseSocket(client.sock)
+	client.sock = nil
+	client.outbuf = ""
+	client.inbuf = ""
+	client.sent_ids = {}
+	client.last_error = reason
+	if retry then
+		if not client.warned_down then
+			client.warned_down = true
+			local n = VT.outbox and VT.outbox.Count() or 0
+			say("Back end not reachable at " .. address() .. " (" .. tostring(reason) ..
+				"). Updates are kept and sent when it is back; " .. n .. " waiting.")
+		end
+		schedule_retry()
+	else
+		client.state = "off"
+	end
+end
+
+local function want_write()
+	if client.sock and #client.outbuf > 0 then
+		pcall(function() client.sock:SetWriteHandler(client.on_write) end)
+	end
+end
+
+-- Queues one encoded line (with its newline) for sending.
+local function push_line(line)
+	client.outbuf = client.outbuf .. line
+	want_write()
+end
+
+local function send_outbox()
+	if not VT.outbox then return end
+	for _, entry in ipairs(VT.outbox.Entries()) do
+		if not client.sent_ids[entry.id] then
+			client.sent_ids[entry.id] = true
+			push_line(entry.line .. "\n")
+		end
+	end
+end
+
+local function on_connected()
+	kill_timer(client.connect_timer)
+	client.state = "connected"
+	client.retry_ms = RETRY_MIN_MS
+	client.last_error = nil
+	if client.warned_down then
+		client.warned_down = false
+		local n = VT.outbox and VT.outbox.Count() or 0
+		say("Back end connected at " .. address() .. "; sending " .. n .. " waiting updates.")
+	end
+	if VT.capture and VT.capture.BuildHello then
+		local ok, line = pcall(VT.capture.BuildHello)
+		if ok and line then push_line(line .. "\n") end
+	end
+	send_outbox()
+end
+
+local function handle_reply(line)
+	local id = line:match('"ack"%s*:%s*"([^"]*)"')
+	if id then
+		client.acks = client.acks + 1
+		client.last_ack_time = now()
+		client.sent_ids[id] = nil
+		if VT.outbox then VT.outbox.Remove(id) end
+		return
+	end
+	id = line:match('"nack"%s*:%s*"([^"]*)"')
+	client.nacks = client.nacks + 1
+	local err = line:match('"error"%s*:%s*"(.-)"%s*[,}]') or line
+	client.last_nack = tostring(id) .. ": " .. err
+	if id then
+		client.sent_ids[id] = nil
+		if VT.outbox then VT.outbox.Remove(id) end
+	end
+	if VT.settings.debug == "YES" then
+		say("The back end refused update " .. tostring(id) .. ": " .. err)
+	end
+end
+
+function client.on_write()
+	local ok, err = pcall(function()
+		if client.state == "connecting" then
+			local serr = client.sock:GetSocketError()
+			if serr and serr ~= "" then
+				drop(serr, true)
+				return
+			end
+			on_connected()
+		end
+		if client.state ~= "connected" then return end
+		if #client.outbuf > 0 then
+			local n = client.sock:Send(client.outbuf)
+			if n == nil or n < 0 then
+				drop("send failed: " .. tostring(client.sock:GetSocketError()), true)
+				return
+			end
+			client.outbuf = client.outbuf:sub(n + 1)
+		end
+		if #client.outbuf == 0 and client.sock then
+			client.sock:SetWriteHandler(nil)
+		end
+	end)
+	if not ok then drop("internal error: " .. tostring(err), true) end
+end
+
+function client.on_read()
+	local ok, err = pcall(function()
+		if not client.sock then return end
+		local data, errcode = client.sock:Recv()
+		if data == nil then
+			drop("connection closed (" .. tostring(errcode) .. ")", true)
+			return
+		end
+		if data == "" then
+			-- GUESS: an empty read without an error code means the server
+			-- closed the connection, as in Phase 0's ping test.
+			if errcode == nil and client.state == "connected" then
+				drop("connection closed by the back end", true)
+			end
+			return
+		end
+		client.inbuf = client.inbuf .. data
+		while true do
+			local nl = client.inbuf:find("\n", 1, true)
+			if not nl then break end
+			local line = client.inbuf:sub(1, nl - 1)
+			client.inbuf = client.inbuf:sub(nl + 1)
+			handle_reply(line)
+		end
+	end)
+	if not ok then drop("internal error: " .. tostring(err), true) end
+end
+
+-- Starts connecting, unless already connected or connecting.
+function client.Connect()
+	if client.state == "connected" or client.state == "connecting" then return end
+	kill_timer(client.retry_timer)
+	local host = VT.settings.backend_host
+	local port = tonumber(VT.settings.backend_port)
+	local ok, err = pcall(function()
+		client.state = "connecting"
+		client.sent_ids = {}
+		client.outbuf = ""
+		client.inbuf = ""
+		client.sock = TCPSocket()
+		client.sock:SetReadHandler(client.on_read)
+		client.sock:SetWriteHandler(client.on_write)
+		local cok, cerr = client.sock:Connect(host, port)
+		if not cok then
+			drop(tostring(cerr), true)
+			return
+		end
+		client.connect_timer = client.connect_timer or Timer()
+		client.connect_timer:SetTimeout(CONNECT_TIMEOUT_MS, function()
+			if client.state == "connecting" then
+				drop("no answer within " .. (CONNECT_TIMEOUT_MS / 1000) .. " s", true)
+			end
+		end)
+	end)
+	if not ok then drop("internal error: " .. tostring(err), true) end
+end
+
+-- Closes the connection and stops retrying.
+function client.Disconnect()
+	kill_timer(client.retry_timer)
+	drop("disconnected by the player", false)
+	client.warned_down = false
+	client.retry_ms = RETRY_MIN_MS
+end
+
+-- Called by the outbox when a new message is added.
+function client.Notify()
+	if client.state == "connected" then
+		send_outbox()
+	end
+end
+
+function client.Status()
+	local lines = {}
+	local state = client.state
+	if state == "waiting" then state = "waiting to retry" end
+	lines[#lines + 1] = "connection: " .. state .. " (" .. address() .. ")"
+	if client.last_error then
+		lines[#lines + 1] = "last error: " .. client.last_error
+	end
+	local ack = "never"
+	if client.last_ack_time then
+		ack = (now() - client.last_ack_time) .. " s ago"
+	end
+	lines[#lines + 1] = "acks: " .. client.acks .. ", last " .. ack .. "; refused: " .. client.nacks
+	if client.last_nack then
+		lines[#lines + 1] = "last refused: " .. client.last_nack
+	end
+	return lines
 end
 
 VT.net = net

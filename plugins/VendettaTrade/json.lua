@@ -36,7 +36,9 @@ local function encode_number(n)
 		return "null"
 	end
 	if n == math.floor(n) and n >= -2^53 and n <= 2^53 then
-		return string.format("%d", n)
+		-- Not "%d": Lua 5.1 casts it to a C long, which is 32 bits on
+		-- Windows, and item type IDs go above 2^31 (3228163295).
+		return string.format("%.0f", n)
 	end
 	return string.format("%.14g", n)
 end

@@ -1,14 +1,16 @@
 --[[
-  VendettaTrade - Phase 0 probes.
+  VendettaTrade - debug probes (from Phase 0).
 
-  These commands find out what the game's API really returns, so the
-  results can be written into docs/api-findings.md:
+  These commands show what the game's API really returns, so the results
+  can be written into docs/api-findings.md:
 
     /vtrade dump              station, IDs, market, sellable and desired items
     /vtrade events on|off     print game events and their arguments to chat
     /vtrade events save       save the recent event log to a file
-    /vtrade cachetest ...     test a dedicated cache file (decision 0008)
-    /vtrade idscan            list every station ID the game knows (round 2)
+
+  The Phase 0 cache file test and station ID scan were removed in 0.3.0:
+  the cache file is now the outbox (outbox.lua), and the scan could not
+  find real stations (docs/api-findings.md, pattern 11).
 
   Function signatures come from the Vendetta Lua wiki (API_Index2 and
   Eventtype pages). Anything the wiki does not state is marked GUESS.
@@ -24,9 +26,8 @@ local probe = {}
 -- far above the real system IDs (about 1-30), so they should never clash
 -- with the player's own system notes.
 -- Confirmed in game (0.2.0): SaveSystemNotes accepts these IDs.
-probe.CACHE_NOTES_ID = 4770 -- outbox cache file test
+-- 4770 is the outbox cache file (outbox.lua).
 probe.LOG_NOTES_ID = 4771   -- copy of the last dump / event log
-probe.SCAN_NOTES_ID = 4772  -- /vtrade idscan results (CSV)
 
 local function msg(text)
 	print("[VendettaTrade] " .. tostring(text))
@@ -433,222 +434,6 @@ function probe.SaveEventLog()
 	else
 		msg("Could not save the event log: " .. tostring(err))
 	end
-end
-
--- Cache file test (decision 0008) ------------------------------------------
-
-local CACHE_INI = "VendettaTrade"
-
--- A simple checksum: sum of bytes, kept below 2^31.
-local function checksum(s)
-	local sum = 0
-	local len = #s
-	local chunk = 4096
-	for i = 1, len, chunk do
-		local bytes = { string.byte(s, i, math.min(i + chunk - 1, len)) }
-		for j = 1, #bytes do
-			sum = (sum + bytes[j]) % 2147483647
-		end
-	end
-	return sum
-end
-probe.checksum = checksum
-
--- Builds about kb kilobytes of outbox-like NDJSON text. The lines contain
--- quotes, backslashes, braces, "=" and ";" to check nothing gets mangled.
-function probe.BuildCacheText(kb)
-	local target = kb * 1024
-	local parts = {}
-	local size = 0
-	local i = 0
-	while size < target do
-		i = i + 1
-		local line = '{"v":1,"id":"cachetest-' .. i .. '","type":"station_snapshot","payload":' ..
-			'{"note":"a=b; c\\\\d \\"quoted\\"","n":' .. i .. '}}'
-		parts[#parts + 1] = line
-		size = size + #line + 1
-	end
-	return table.concat(parts, "\n") .. "\n", i
-end
-
-local function normalise(text)
-	local crs = 0
-	text = text:gsub("\r\n", function() crs = crs + 1 return "\n" end)
-	return text, crs
-end
-
--- Compares loaded text with what was written. Returns a short verdict.
-local function compare(text, expected_len, expected_sum)
-	if text == nil then
-		return false, "nothing loaded (nil)"
-	end
-	if type(text) ~= "string" then
-		return false, "loaded a " .. type(text) .. ", not a string"
-	end
-	local norm, crs = normalise(text)
-	local len, sum = #norm, checksum(norm)
-	local note = (crs > 0) and (" (" .. crs .. " Windows line endings converted)") or ""
-	if len == expected_len and sum == expected_sum then
-		return true, "OK: " .. len .. " bytes, checksum matches" .. note
-	end
-	local why = "DIFFERENT: got " .. len .. " bytes, expected " .. expected_len
-	if len < expected_len then
-		why = why .. " (cut off after " .. len .. " bytes?)"
-	end
-	return false, why .. ", checksum " .. sum .. " vs " .. expected_sum .. note
-end
-
-function probe.CacheWrite(kb)
-	kb = math.floor(tonumber(kb) or 64)
-	if kb < 1 or kb > 8192 then
-		msg("Size must be 1 to 8192 KB.")
-		return
-	end
-	local text, lines = probe.BuildCacheText(kb)
-	local expected_len, expected_sum = #text, checksum(text)
-	local started = clock()
-	local ok, err = save_notes(text, probe.CACHE_NOTES_ID)
-	local took = clock() - started
-	if not ok then
-		msg("Cache write FAILED: " .. tostring(err))
-		return
-	end
-	-- Remember what was written, so a read after a restart can check it.
-	pcall(gkini.WriteString, CACHE_INI, "cachetest_len", tostring(expected_len))
-	pcall(gkini.WriteString, CACHE_INI, "cachetest_sum", tostring(expected_sum))
-	msg(string.format("Wrote %d lines, %d bytes to system%dnotes.txt in %.2f s.",
-		lines, expected_len, probe.CACHE_NOTES_ID, took))
-	local lok, loaded = load_notes(probe.CACHE_NOTES_ID)
-	if not lok then
-		msg("Immediate read-back FAILED: " .. tostring(loaded))
-		return
-	end
-	local _, verdict = compare(loaded, expected_len, expected_sum)
-	msg("Immediate read-back: " .. verdict)
-	msg("Now quit the game fully, start it again and type /vtrade cachetest read")
-end
-
-function probe.CacheRead()
-	local okl, len = pcall(gkini.ReadString, CACHE_INI, "cachetest_len", "")
-	local oks, sum = pcall(gkini.ReadString, CACHE_INI, "cachetest_sum", "")
-	local expected_len, expected_sum = tonumber(okl and len or nil), tonumber(oks and sum or nil)
-	local started = clock()
-	local ok, loaded = load_notes(probe.CACHE_NOTES_ID)
-	local took = clock() - started
-	if not ok then
-		msg("Cache read FAILED: " .. tostring(loaded))
-		return
-	end
-	if not expected_len then
-		msg("No earlier cache write is recorded. Loaded " ..
-			(type(loaded) == "string" and (#loaded .. " bytes") or show(loaded)) .. ".")
-		return
-	end
-	local _, verdict = compare(loaded, expected_len, expected_sum)
-	msg(string.format("Cache read (%.2f s): %s", took, verdict))
-end
-
-function probe.CacheClear()
-	local ok, err = save_notes("", probe.CACHE_NOTES_ID)
-	pcall(gkini.WriteString, CACHE_INI, "cachetest_len", "")
-	pcall(gkini.WriteString, CACHE_INI, "cachetest_sum", "")
-	msg(ok and "Cache test file emptied." or ("Could not empty the cache file: " .. tostring(err)))
-end
-
--- Station ID scan (round 2) ------------------------------------------------
-
---[[
-  Tries every station ID the formula allows, sectorid * 256 + n with n = 1
-  to 4, in every system in SystemNames, and records the ones the game
-  names. The result is CSV text for the seed files (decision 0006).
-  One system is scanned per timer tick, so the game does not stall.
-  Round 2 found that GetStationName returns a name for every ID tried
-  (over 30,000), so this scan cannot tell real stations apart. Kept only
-  as a record; see docs/api-findings.md, pattern 11.
-]]
-probe.SCAN_MAX_N = 4
-
--- Returns a sorted list of numeric system IDs from SystemNames.
-function probe.SystemIDs()
-	local ids = {}
-	try(function()
-		for k, v in pairs(SystemNames) do
-			if type(k) == "number" and type(v) == "string" then ids[#ids + 1] = k end
-		end
-	end)
-	table.sort(ids)
-	return ids
-end
-
--- Scans one system. Returns a list of CSV lines.
-function probe.ScanSystem(sysid)
-	local rows = {}
-	local _, sysname = try(function() return SystemNames[sysid] end)
-	for v = 1, 16 do
-		for h = 1, 16 do
-			local secid = probe.SectorIDFormula(sysid, h, v)
-			for n = 1, probe.SCAN_MAX_N do
-				local stid = secid * 256 + n
-				local ok, name = try(function() return GetStationName(stid) end)
-				if ok and type(name) == "string" and name ~= "" then
-					local _, faction = try(function() return GetStationFaction(stid) end)
-					local _, check = try(function() return GetSectorIDOfStation(stid) end)
-					rows[#rows + 1] = table.concat({
-						tostring(sysid), '"' .. tostring(sysname) .. '"', tostring(secid),
-						probe.GridLabel(h, v), tostring(stid), '"' .. name:gsub('"', '""') .. '"',
-						tostring(faction), tostring(check == secid),
-					}, ",")
-				end
-			end
-		end
-	end
-	return rows
-end
-
-probe.SCAN_HEADER = "system_id,system_name,sector_id,grid,station_id,station_name,faction,sector_check"
-
-function probe.IDScan(done)
-	if probe.scan_running then
-		msg("A scan is already running.")
-		return
-	end
-	local systems = probe.SystemIDs()
-	if #systems == 0 then
-		msg("SystemNames has no numeric system IDs; cannot scan.")
-		return
-	end
-	msg("Scanning " .. #systems .. " systems for stations, one system per tick...")
-	local lines = { probe.SCAN_HEADER }
-	local i = 0
-	local found = 0
-	probe.scan_running = true
-	local timer = Timer()
-	local function step()
-		local ok, err = pcall(function()
-			i = i + 1
-			local sysid = systems[i]
-			local rows = probe.ScanSystem(sysid)
-			for _, r in ipairs(rows) do lines[#lines + 1] = r end
-			found = found + #rows
-		end)
-		if not ok then
-			msg("Scan stopped at system " .. tostring(systems[i]) .. ": " .. tostring(err))
-			probe.scan_running = false
-			return
-		end
-		if i < #systems then
-			timer:SetTimeout(50, step)
-			return
-		end
-		probe.scan_running = false
-		local text = table.concat(lines, "\n") .. "\n"
-		local saved, serr = save_notes(text, probe.SCAN_NOTES_ID)
-		msg("Scan done: " .. found .. " stations in " .. #systems .. " systems.")
-		msg(saved and ("Saved as CSV in settings/<character>/system" .. probe.SCAN_NOTES_ID .. "notes.txt")
-			or ("Could not save the results: " .. tostring(serr)))
-		if done then pcall(done, lines) end
-	end
-	timer:SetTimeout(50, step)
 end
 
 VT.probe = probe

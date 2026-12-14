@@ -1,0 +1,17 @@
+# Lint and format settings for all Python in the repo (backend, tools, tests).
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# Long lines are left to the formatter; some strings (Lua stubs, commands) are long.
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Scripts and tests that put a repo folder on sys.path before importing from it.
+"plugins/tests/*" = ["E402"]
+"backend/tests/*" = ["E402"]
+"db-batch/*" = ["E402"]
+
+[lint.isort]
+known-first-party = ["vtrade"]

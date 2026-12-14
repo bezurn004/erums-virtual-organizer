@@ -138,3 +138,4 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 |---|---|---|---|
 | 2026-12-14 | 0.2.0 | Phase 0 round 1: tests 1–7 in Eo and Deneb | All passed. Findings above. |
 | 2026-12-14 | 0.2.1 | Phase 0 round 2: tests 8–13 in Deneb and Verasi | 8, 9, 10, 12, 13 passed. 11 (`idscan`) showed `GetStationName` answers for any ID (pattern 11). |
+| 2026-12-14 | 0.3.0 | Phase 1: tests 1–8 in [phase1-testing.md](phase1-testing.md), Verasi, with the Docker back end on Windows | All passed. No seed ID warnings. The back end closing a connection shows up as `Recv()` returning `nil` with error 0. |
