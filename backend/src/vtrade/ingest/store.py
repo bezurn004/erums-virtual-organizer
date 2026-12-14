@@ -16,22 +16,29 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from vtrade import config, ids, seed
 from vtrade.db.schema import (
+    best_price_observations,
     characters,
     commodities,
     desired_items,
+    inventory_items,
+    inventory_snapshots,
     price_observations,
     raw_events,
     sector_links,
     sectors,
     stations,
     systems,
+    transactions,
 )
 from vtrade.models.messages import (
+    BestPrice,
     Docked,
     Hello,
+    InventorySnapshot,
     Message,
     SectorChanged,
     StationSnapshot,
+    Transaction,
 )
 
 log = logging.getLogger("vtrade.ingest")
@@ -78,6 +85,12 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _station_snapshot(conn, msg)
         case SectorChanged():
             await _sector_changed(conn, msg)
+        case Transaction():
+            await _transaction(conn, msg)
+        case InventorySnapshot():
+            await _inventory_snapshot(conn, msg)
+        case BestPrice():
+            await _best_price(conn, msg)
     return True
 
 
@@ -389,5 +402,102 @@ async def _sector_changed(conn: AsyncConnection, msg: SectorChanged) -> None:
                 "last_seen": func.greatest(sector_links.c.last_seen, at),
                 "times_seen": sector_links.c.times_seen + 1,
             },
+        )
+    )
+
+
+# Phase 2: transaction, inventory_snapshot, best_price -----------------------
+
+
+async def _item_type_by_name(conn: AsyncConnection, name: str | None) -> int | None:
+    """The plugin may not know an inventory item's type; the name usually does."""
+    if not name:
+        return None
+    return (
+        await conn.execute(
+            select(commodities.c.item_type_id).where(commodities.c.item_name == name)
+        )
+    ).scalar()
+
+
+async def _transaction(conn: AsyncConnection, msg: Transaction) -> None:
+    p = msg.payload
+    item_type_id = p.item_type_id or await _item_type_by_name(conn, p.item_name)
+    if p.station_id is not None:
+        await _ensure_station(conn, p.station_id)
+    await conn.execute(
+        insert(transactions).values(
+            char=msg.char,
+            ts=_time(msg.ts),
+            kind=p.kind,
+            station_id=p.station_id,
+            inventory_id=p.inventory_id,
+            item_type_id=item_type_id,
+            item_name=p.item_name,
+            quantity=p.quantity,
+            unit_price=p.unit_price,
+            unit_cost=p.unit_cost,
+            credits_change=p.credits_change,
+            credits_after=p.credits_after,
+            msg_id=msg.id,
+        )
+    )
+
+
+async def _inventory_snapshot(conn: AsyncConnection, msg: InventorySnapshot) -> None:
+    p = msg.payload
+    snapshot_id = (
+        await conn.execute(
+            insert(inventory_snapshots)
+            .values(char=msg.char, taken_at=_time(msg.ts), reason=p.reason, msg_id=msg.id)
+            .returning(inventory_snapshots.c.id)
+        )
+    ).scalar_one()
+    if not p.items:
+        return
+    names = {i.name for i in p.items if i.item_type_id is None and i.name}
+    by_name: dict[str, int] = {}
+    if names:
+        rows = await conn.execute(
+            select(commodities.c.item_name, commodities.c.item_type_id).where(
+                commodities.c.item_name.in_(names), commodities.c.item_type_id.is_not(None)
+            )
+        )
+        by_name = {r.item_name: r.item_type_id for r in rows}
+    await conn.execute(
+        insert(inventory_items),
+        [
+            {
+                "snapshot_id": snapshot_id,
+                "inventory_id": i.inventory_id,
+                "item_type_id": i.item_type_id or by_name.get(i.name or ""),
+                "item_name": i.name,
+                "item_kind": i.type,
+                "quantity": i.quantity,
+                "location_station_id": i.location or None,  # 0 = in the ship
+                "unit_cost": i.unit_cost,
+            }
+            for i in p.items
+        ],
+    )
+
+
+async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
+    p = msg.payload
+    if p.location_id is not None and ids.station_of_location(p.location_id) != p.station_id:
+        log.warning("best price location %s does not match station %s", p.location_id, p.station_id)
+    await _ensure_station(conn, p.station_id)
+    item_type_id = p.item_type_id or await _item_type_by_name(conn, p.item_name)
+    system_id = p.system_id or ids.split_sector_id(ids.sector_of_station(p.station_id))[0]
+    await conn.execute(
+        insert(best_price_observations).values(
+            observed_at=_time(msg.ts),
+            system_id=system_id,
+            station_id=p.station_id,
+            item_type_id=item_type_id,
+            item_name=p.item_name,
+            price=p.price,
+            char=msg.char,
+            msg_id=msg.id,
         )
     )

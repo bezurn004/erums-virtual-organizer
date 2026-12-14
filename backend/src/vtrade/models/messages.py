@@ -1,8 +1,8 @@
 """Pydantic models for protocol v1 (docs/protocol.md).
 
-Only the message types the plugin sends in Phase 1 are accepted:
-hello, docked, station_snapshot and sector_changed. Other v1 types arrive
-in Phase 2 and get a nack until then.
+Phase 1 types: hello, docked, station_snapshot, sector_changed.
+Phase 2 types: transaction, inventory_snapshot, best_price.
+Any other type gets a nack.
 """
 
 from __future__ import annotations
@@ -89,6 +89,50 @@ class SectorChangedPayload(_Model):
     monitored_status: str | int | None = None
 
 
+class TransactionPayload(_Model):
+    # Built by the plugin from an INVENTORY_* event plus the change in
+    # credits (api-findings pattern 8). Fields it could not work out are
+    # left out, so only kind and credits_change are required.
+    kind: Literal["buy", "sell", "other"]
+    credits_change: int
+    credits_after: int | None = None
+    inventory_id: int | None = None
+    item_type_id: int | None = None
+    item_name: str | None = None
+    quantity: int | None = None
+    unit_price: int | None = None
+    unit_cost: int | None = None  # what the player paid per unit, for sales
+    station_id: int | None = None
+
+
+class InventoryItem(_Model):
+    inventory_id: int
+    item_type_id: int | None = None
+    name: str | None = None
+    quantity: int | None = None
+    location: int | None = None  # 0 = in the ship, else the station ID
+    unit_cost: int | None = None
+    type: str | None = None  # "commodities", "ship", ... when the game says
+
+
+class InventorySnapshotPayload(_Model):
+    reason: Literal["login", "dock", "sync"] = "sync"
+    items: Annotated[list[InventoryItem], LuaList] = Field(default_factory=list)
+
+
+class BestPricePayload(_Model):
+    # SYSTEM_BEST_PRICE: the best price in the current system for an item
+    # in the ship. location_id is the game's sectorid * 100 + n; the plugin
+    # converts it to station_id (api-findings pattern 3).
+    price: int
+    station_id: int
+    location_id: int | None = None
+    inventory_id: int | None = None
+    item_type_id: int | None = None
+    item_name: str | None = None
+    system_id: int | None = None
+
+
 class _Envelope(_Model):
     v: int
     id: Annotated[str, Field(min_length=1, max_length=100)]
@@ -117,7 +161,25 @@ class SectorChanged(_Envelope):
     payload: SectorChangedPayload
 
 
-Message = Annotated[Hello | Docked | StationSnapshot | SectorChanged, Field(discriminator="type")]
+class Transaction(_Envelope):
+    type: Literal["transaction"]
+    payload: TransactionPayload
+
+
+class InventorySnapshot(_Envelope):
+    type: Literal["inventory_snapshot"]
+    payload: InventorySnapshotPayload
+
+
+class BestPrice(_Envelope):
+    type: Literal["best_price"]
+    payload: BestPricePayload
+
+
+Message = Annotated[
+    Hello | Docked | StationSnapshot | SectorChanged | Transaction | InventorySnapshot | BestPrice,
+    Field(discriminator="type"),
+]
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
 
 

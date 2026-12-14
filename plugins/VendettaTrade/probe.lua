@@ -308,6 +308,44 @@ function probe.CollectDump(max_items)
 	end)
 	if b == 0 then add("  (no cargo to check)") end
 
+	-- Phase 2: the whole inventory, for inventory_snapshot. Checks what
+	-- PlayerInventoryPairs gives and whether its itemtype matches the
+	-- sellable list's (GUESS in capture.lua).
+	add("--- Inventory (PlayerInventoryPairs) ---")
+	local sell_types = {}
+	try(function()
+		for itemid, info in StationSellableInventoryPairs() do
+			if type(info) == "table" then sell_types[itemid] = info.itemtype end
+		end
+	end)
+	local n = 0
+	local i_ok, i_err = try(function()
+		for itemid, info in PlayerInventoryPairs() do
+			n = n + 1
+			if n == 1 then add("  fields of item 1: " .. keys_of(info)) end
+			if n <= max_items then
+				local t = (type(info) == "table") and info or {}
+				local _, gtype = try(function() return GetInventoryItemType(itemid) end)
+				local _, iname = try(function() return GetInventoryItemName(itemid) end)
+				local _, qty = try(function() return GetInventoryItemQuantity(itemid) end)
+				local _, where = try(function() return GetInventoryItemLocation(itemid) end)
+				local check = ""
+				if sell_types[itemid] ~= nil then
+					check = (sell_types[itemid] == t.itemtype) and "  (MATCHES sellable itemtype)"
+						or ("  (sellable itemtype " .. show(sell_types[itemid]) .. ")")
+				end
+				add(string.format("  itemid=%s info.itemtype=%s GetInventoryItemType=%s info.type=%s name=%s qty=%s location=%s%s",
+					show(itemid), show(t.itemtype), show(gtype), show(t.type), show(iname or t.name),
+					show(qty), show(where), check))
+			end
+		end
+	end)
+	if not i_ok then
+		add("PlayerInventoryPairs(): ERROR " .. i_err)
+	else
+		add("  inventory items: " .. n .. (n > max_items and " (first " .. max_items .. " shown)" or ""))
+	end
+
 	return out
 end
 

@@ -74,3 +74,10 @@ def test_seed_commodities():
         "mass_kg",
         "trade_xp",
     }
+
+
+def test_best_price_location_to_station():
+    # api-findings pattern 3: 84301 = Deneb K-5 station 1 = Deneb Meditation.
+    assert ids.station_of_location(84301) == 215809
+    assert ids.station_of_location(81501) == 208641
+    assert ids.station_of_location(369501) == 945921

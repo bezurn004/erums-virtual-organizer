@@ -22,7 +22,7 @@ VendettaTrade records Vendetta Online market and cargo data automatically. A Lua
 - **Docs:** user-facing text in plain language. Keep README install and usage steps current.
 
 ## Useful commands (once they exist)
-- `docker compose up -d` starts db and ingest (api arrives in Phase 2)
+- `docker compose up -d` starts db, ingest and api (API docs at http://127.0.0.1:8000/docs)
 - `docker compose exec ingest pytest` runs the back-end tests in Docker; locally, `pytest` in `backend/` with `VTRADE_TEST_DATABASE_URL` set
 - `pytest plugins/tests -p no:asyncio` runs the plugin tests (Lua 5.1 through lupa)
 - `python tools/fake_client.py samples/*.ndjson` replays captured messages into ingest

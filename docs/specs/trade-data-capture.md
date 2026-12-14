@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Component:** Lua plugin, `plugins/VendettaTrade`
 - **Roadmap:** Phase 0 (prove the API), Phase 1 (send core messages), Phase 2 (ledger and inventory messages)
-- **Status:** Phase 1 done (plugin 0.3.0, tested in game 2026-12-14)
+- **Status:** Phase 1 done (plugin 0.3.0, tested in game 2026-12-14). Phase 2 built in 0.4.0, waiting for the in-game test
 
 ## Goal
 
@@ -95,6 +95,28 @@ Still marked `GUESS:` in the code. The Phase 1 test did not check these directly
 - `PLAYER_LOGGED_OUT` and `UNLOAD_INTERFACE` fire (the outbox is saved 3 s after each change anyway)
 - `GetPlayerName()` returns nothing before login, so the plugin waits for `PLAYER_ENTERED_GAME`
 
+## Phase 2 build (0.4.0)
+
+What it sends is in [protocol.md](../protocol.md#phase-2-types).
+
+| Event | Messages |
+|---|---|
+| Entering the game (and a reload in game) | `inventory_snapshot` (`reason` `login`) |
+| `ENTERED_STATION` | `docked`, `station_snapshot`, `inventory_snapshot` (`reason` `dock`) |
+| `/vtrade sync` | `inventory_snapshot` (`reason` `sync`) |
+| `INVENTORY_ADD`, `INVENTORY_UPDATE`, `INVENTORY_REMOVE` | nothing yet: the plugin notes how the stack's quantity changed |
+| `TRANSACTION_COMPLETED` with a change in credits | `transaction`, built from the noted change and the change in credits |
+| `SYSTEM_BEST_PRICE` | `best_price`, only when that item's price or station differs from the last one sent |
+| `STATION_UPDATE_PRICE` | `station_snapshot` (`reason` `price_update`), unchanged from Phase 1 ([decision 0011](../decisions/0011-price-updates-as-snapshots.md)) |
+
+The plugin remembers, per inventory ID, the item type (from the sellable list's `itemtype`, confirmed in round 2), the last quantity, the price paid and the name. A sale's `unit_cost` is the price paid before the sale. The credits baseline is read on docking and after every trade, so credits that change while undocked (a mission reward) are not counted as a trade.
+
+New `GUESS:` marks in 0.4.0, checked by [phase2-testing.md](../phase2-testing.md); `/vtrade dump` now prints an inventory section to check the first two:
+
+- `PlayerInventoryPairs()` iterates `itemid, iteminfo` (wiki API index), and `iteminfo.itemtype` matches the sellable list's `itemtype`. Without it, no `inventory_snapshot` is sent and `/vtrade sync` says so; ingest also matches item types by name.
+- `GetInventoryItemType(itemid)` is printed by the dump for comparison only; the plugin does not use it, because the wiki does not say whether it is the item type ID.
+- A newly bought stack shows up in `StationSellableInventoryPairs()` straight away, so its item type is known for the `transaction` message (ingest falls back to the name).
+
 ## Outbox and offline behaviour
 
 - Every captured event becomes a message with a unique `id` and is added to an in-memory **outbox**.
@@ -112,15 +134,27 @@ New commands (extending the existing `/vtrade`):
 
 | Command | Purpose |
 |---|---|
-| `/vtrade status` | Connection state, outbox size, last ack, back-end address (0.3.0) |
+| `/vtrade status` | A short summary (0.4.0): version and how many Lua files loaded; the connection; acks, last ack, refusals and unsent updates; capture, debug and event-display settings; what was captured this session |
+| `/vtrade status files` | Each Lua file and whether it loaded (0.4.0) |
 | `/vtrade connect` / `disconnect` | Manual control (0.3.0). `disconnect` keeps capturing into the outbox. |
-| `/vtrade sync` | Send a full inventory snapshot now (Phase 2) |
+| `/vtrade sync` | Send a full inventory snapshot now (0.4.0) |
 | `/vtrade dump [all]` | Phase 0 debug: print what would be captured at this station to chat (built in 0.2.0) |
 | `/vtrade ping` | Phase 0: connect to the back end, send one `hello` line, show the reply (built in 0.2.0) |
 | `/vtrade events on\|all\|off\|save` | Phase 0: show game events and their arguments in chat (`all` includes `SYSTEM_BEST_PRICE`), or save the last 1,000 to a file (built in 0.2.0, extended in 0.2.1) |
 | `/vtrade idscan`, `/vtrade cachetest` | Phase 0 only; removed in 0.3.0. The scan could not find real stations, and the cache file is now the outbox. |
 
-In 0.3.0, `/vtrade status` shows the plugin version, which files loaded, the connection state and last error, acks and refusals, unsent updates, and what was captured this session.
+In 0.4.0, `/vtrade status` is five or six lines:
+
+```
+VendettaTrade 0.4.0
+  Lua files loaded [5]: verbose check file status with '/vtrade status files'
+  connection: connected (127.0.0.1:47700)
+  acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
+  capture: on, debug (dump on dock): off, events display: off, event records 40
+  captured this session: docked 1, inventory_snapshot 2, station_snapshot 1
+```
+
+A file that failed to load is counted on the second line, and the last connection error is added to the connection line. The last refused update, dropped updates, a cache file error and the last ping each add a line only when there is one.
 
 New settings (in `config.ini` under `[VendettaTrade]`):
 

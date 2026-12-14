@@ -1,12 +1,19 @@
 --[[
-  VendettaTrade - capture (Phase 1): turns game events into protocol v1
-  messages (docs/protocol.md) and adds them to the outbox.
+  VendettaTrade - capture: turns game events into protocol v1 messages
+  (docs/protocol.md) and adds them to the outbox.
 
   Phase 1 messages:
     hello             on every connect (built here, sent by net.lua)
     docked            ENTERED_STATION
     station_snapshot  ENTERED_STATION, and again on STATION_UPDATE_PRICE
+                      (reason "price_update"; decision 0011)
     sector_changed    SECTOR_CHANGED
+
+  Phase 2 messages (0.4.0):
+    inventory_snapshot  entering the game, ENTERED_STATION, /vtrade sync
+    transaction         TRANSACTION_COMPLETED with a change in credits,
+                        described by the INVENTORY_* event before it
+    best_price          SYSTEM_BEST_PRICE, only when a price or station changes
 
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
@@ -20,6 +27,15 @@ local capture = {
 	session = nil,
 	last_sector = nil,
 	sent = {}, -- count per message type, for /vtrade status
+	-- What the plugin knows about the player's own items, by inventory ID.
+	-- Inventory IDs belong to one stack of goods (api-findings pattern 4).
+	item_type = {}, -- inventory ID -> item type ID (the merch itemid)
+	quantity = {},  -- inventory ID -> last quantity seen
+	unit_cost = {}, -- inventory ID -> price paid per unit
+	item_name = {}, -- inventory ID -> name, kept after the item is gone
+	money = nil,    -- credits after the last trade or dock
+	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
+	best = {},      -- inventory ID -> "price@station" last sent
 }
 
 -- Calls fn(...) and returns its first result, or nil if it fails.
@@ -151,6 +167,14 @@ local function sellable_list()
 		for id, info in StationSellableInventoryPairs() do
 			-- GUESS: sellable info.type uses the same names as merch
 			-- ("commodities"). Items without a type are kept.
+			if type(info) == "table" and info.itemtype then
+				-- Remember the link from inventory ID to item type, for
+				-- transaction and best_price messages.
+				capture.item_type[id] = info.itemtype
+				if info.name then capture.item_name[id] = info.name end
+				if info.unitcost then capture.unit_cost[id] = info.unitcost end
+				capture.quantity[id] = get(GetInventoryItemQuantity, id) or capture.quantity[id]
+			end
 			if type(info) == "table" and info.itemtype and info.price
 				and (info.type == nil or info.type == "commodities") then
 				list[#list + 1] = {
@@ -209,20 +233,183 @@ function capture.SectorChanged(sector)
 	})
 end
 
+-- inventory_snapshot ------------------------------------------------------
+
+-- Reads one item with the calls confirmed in Phase 0, and remembers it.
+local function read_item(id, info)
+	info = type(info) == "table" and info or {}
+	local name = info.name or get(GetInventoryItemName, id)
+	local qty = get(GetInventoryItemQuantity, id)
+	local cost = get(GetInventoryItemUnitCost, id) or info.unitcost
+	-- GUESS: PlayerInventoryPairs' iteminfo has the same itemtype field as
+	-- the sellable list's (confirmed there). Otherwise use the type learned
+	-- from the sellable list; ingest also matches commodities by name.
+	local item_type = info.itemtype or capture.item_type[id]
+	if name then capture.item_name[id] = name end
+	if item_type then capture.item_type[id] = item_type end
+	capture.quantity[id] = qty
+	capture.unit_cost[id] = cost
+	return {
+		inventory_id = id,
+		item_type_id = item_type,
+		name = name,
+		quantity = qty,
+		location = get(GetInventoryItemLocation, id),
+		unit_cost = cost,
+		type = info.type,
+	}
+end
+
+-- Every item the player owns, in the ship and at every station.
+-- Returns the line, or nil when the game gave no inventory.
+function capture.Inventory(reason)
+	if type(PlayerInventoryPairs) ~= "function" then return nil end
+	local items = {}
+	local ok = pcall(function()
+		-- GUESS: PlayerInventoryPairs() iterates (itemid, iteminfo), per the
+		-- wiki's API index. Not yet run in game.
+		for id, info in PlayerInventoryPairs() do
+			if type(id) == "number" then
+				items[#items + 1] = read_item(id, info)
+			end
+		end
+	end)
+	if not ok then return nil end
+	capture.InventoryCount = #items
+	return emit("inventory_snapshot", { reason = reason or "sync", items = items })
+end
+
+-- transaction ---------------------------------------------------------------
+
+-- The item type of one of the player's items: learned from the sellable
+-- list (confirmed in round 2), read again from it if not known yet.
+local function type_of(id)
+	if capture.item_type[id] then return capture.item_type[id] end
+	if get(GetCurrentStationID) then pcall(sellable_list) end
+	return capture.item_type[id]
+end
+
+-- INVENTORY_ADD / UPDATE / REMOVE: note how the quantity changed. The trade
+-- itself is only known when TRANSACTION_COMPLETED shows the credits moved
+-- (api-findings pattern 8).
+function capture.InventoryChanged(event, id)
+	if type(id) ~= "number" then return end
+	local before = capture.quantity[id]
+	local after
+	if event == "INVENTORY_ADD" then
+		before = 0
+		after = get(GetInventoryItemQuantity, id)
+	elseif event == "INVENTORY_REMOVE" then
+		after = 0
+	else
+		after = get(GetInventoryItemQuantity, id)
+	end
+	if after == nil or before == after then return end -- e.g. the ship (no quantity change)
+	local name = get(GetInventoryItemName, id) or capture.item_name[id]
+	if name then capture.item_name[id] = name end
+	capture.pending[#capture.pending + 1] = {
+		id = id,
+		before = before,
+		after = after,
+		unit_cost = capture.unit_cost[id], -- what was paid, before a sale
+	}
+	if event == "INVENTORY_REMOVE" then
+		capture.quantity[id] = nil
+	else
+		capture.quantity[id] = after
+		capture.unit_cost[id] = get(GetInventoryItemUnitCost, id) or capture.unit_cost[id]
+	end
+end
+
+-- TRANSACTION_COMPLETED: if credits changed, send one transaction message.
+-- It also fires when nothing was traded, with no change in credits.
+function capture.TransactionCompleted()
+	local money = get(GetMoney)
+	local last = capture.money
+	local pending = capture.pending
+	capture.pending = {}
+	if type(money) ~= "number" then return nil end
+	capture.money = money
+	if type(last) ~= "number" or money == last then return nil end
+	local change = money - last
+	local payload = {
+		kind = "other",
+		credits_change = change,
+		credits_after = money,
+		station_id = get(GetCurrentStationID),
+	}
+	-- One stack changed: that is the trade. Anything else stays "other".
+	if #pending == 1 then
+		local p = pending[1]
+		payload.inventory_id = p.id
+		payload.item_type_id = type_of(p.id)
+		payload.item_name = capture.item_name[p.id]
+		if p.before then
+			local moved = p.after - p.before
+			if moved > 0 and change < 0 then
+				payload.kind = "buy"
+			elseif moved < 0 and change > 0 then
+				payload.kind = "sell"
+				payload.unit_cost = p.unit_cost
+			end
+			if payload.kind ~= "other" then
+				payload.quantity = math.abs(moved)
+				payload.unit_price = math.floor(math.abs(change) / payload.quantity + 0.5)
+			end
+		end
+	end
+	return emit("transaction", payload)
+end
+
+-- best_price ----------------------------------------------------------------
+
+-- SYSTEM_BEST_PRICE(inventory id, price, location): the best price in this
+-- system for an item in the ship. location is sectorid * 100 + n
+-- (api-findings pattern 3); station IDs are sectorid * 256 + n.
+function capture.BestPrice(id, price, location)
+	if type(id) ~= "number" or type(price) ~= "number" or type(location) ~= "number" then
+		return nil
+	end
+	local station = math.floor(location / 100) * 256 + location % 100
+	local key = price .. "@" .. station
+	if capture.best[id] == key then return nil end -- the same as last time
+	capture.best[id] = key
+	local name = get(GetInventoryItemName, id) or capture.item_name[id]
+	if name then capture.item_name[id] = name end
+	return emit("best_price", {
+		price = price,
+		station_id = station,
+		location_id = location,
+		inventory_id = id,
+		item_type_id = type_of(id),
+		item_name = name,
+		system_id = get(GetCurrentSystemid),
+	})
+end
+
 -- Events ------------------------------------------------------------------
 
 capture.listener = {}
 
-function capture.listener:OnEvent(event, a)
+function capture.listener:OnEvent(event, a, b, c)
 	local ok, err = pcall(function()
 		if event == "ENTERED_STATION" then
 			-- Confirmed in Phase 0: the market is ready when this fires.
+			capture.money = get(GetMoney)
+			capture.pending = {}
 			capture.Docked()
 			capture.Snapshot("dock")
+			capture.Inventory("dock")
 		elseif event == "STATION_UPDATE_PRICE" then
 			capture.Snapshot("price_update")
 		elseif event == "SECTOR_CHANGED" then
 			capture.SectorChanged(tonumber(a))
+		elseif event == "INVENTORY_ADD" or event == "INVENTORY_UPDATE" or event == "INVENTORY_REMOVE" then
+			capture.InventoryChanged(event, tonumber(a))
+		elseif event == "TRANSACTION_COMPLETED" then
+			capture.TransactionCompleted()
+		elseif event == "SYSTEM_BEST_PRICE" then
+			capture.BestPrice(tonumber(a), tonumber(b), tonumber(c))
 		end
 	end)
 	if not ok and VT.settings.debug == "YES" then
@@ -231,7 +418,11 @@ function capture.listener:OnEvent(event, a)
 end
 
 function capture.RegisterEvents()
-	for _, name in ipairs({ "ENTERED_STATION", "STATION_UPDATE_PRICE", "SECTOR_CHANGED" }) do
+	for _, name in ipairs({
+		"ENTERED_STATION", "STATION_UPDATE_PRICE", "SECTOR_CHANGED",
+		"INVENTORY_ADD", "INVENTORY_UPDATE", "INVENTORY_REMOVE",
+		"TRANSACTION_COMPLETED", "SYSTEM_BEST_PRICE",
+	}) do
 		RegisterEvent(capture.listener, name)
 	end
 end
@@ -239,6 +430,9 @@ end
 -- Called when the player enters the game (or the plugin reloads in game).
 function capture.Start()
 	capture.last_sector = get(GetCurrentSectorid)
+	capture.money = get(GetMoney)
+	capture.pending = {}
+	capture.Inventory("login")
 end
 
 VT.capture = capture

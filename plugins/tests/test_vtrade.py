@@ -251,11 +251,33 @@ def all_chat(lua):
 
 
 def test_all_files_load(game):
-    lines = run(game, "status")
+    lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "VendettaTrade 0.3.0" in text
+    assert "VendettaTrade 0.4.0" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua"):
         assert f"{name}: loaded" in text
+
+
+def test_status_is_short(game):
+    lines = [line.removeprefix("[VendettaTrade] ") for line in run(game, "status")]
+    assert lines[0] == "VendettaTrade 0.4.0"
+    assert lines[1] == (
+        "  Lua files loaded [5]: verbose check file status with '/vtrade status files'"
+    )
+    assert lines[2].startswith("  connection: off (127.0.0.1:")
+    assert lines[3] == ("  acks: 0, last: never, refused: 0, unsent updates: 0 (0 KB)")
+    assert lines[4] == (
+        "  capture: off, debug (dump on dock): off, events display: off, event records 0"
+    )
+    assert lines[5] == "  captured this session: nothing yet"
+    assert len(lines) == 6
+
+
+def test_status_shows_a_failed_file(game):
+    game.execute('VendettaTrade.loaded["extra.lua"] = "FAILED: boom"')
+    text = "\n".join(run(game, "status"))
+    assert "Lua files loaded [5], FAILED [1]" in text
+    assert "extra.lua: FAILED: boom" in "\n".join(run(game, "status", "files"))
 
 
 def test_json_encoder(game):
@@ -516,7 +538,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.3.0"
+    assert hello["payload"]["plugin_version"] == "0.4.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -726,3 +748,183 @@ def test_connect_and_disconnect_commands(live, ingest):
     run(live, "connect")
     assert pump(live, lambda: outbox_count(live) == 0)
     assert ingest.connections == 2
+
+
+# Phase 2: inventory, trades and best prices ---------------------------------
+
+# Round 2's trade at Ellias Stand (api-findings pattern 8): buy 3 Consumer
+# Electronics at 466, sell 2 at 442, then the last one.
+TRADE_STUBS = """
+money = 100000
+function GetMoney() return money end
+qty = { [501] = 5 }
+function GetInventoryItemQuantity(id) return qty[id] end
+names = { [501] = "Ferric Ore", [188] = "Consumer Electronics", [108] = "Centaur" }
+function GetInventoryItemName(id) return names[id] end
+costs = { [501] = 12 }
+function GetInventoryItemUnitCost(id) return costs[id] end
+"""
+
+INVENTORY_STUB = """
+function PlayerInventoryPairs()
+  local items = {
+    [501] = { name = "Ferric Ore", itemtype = 9001, type = "commodities" },
+    [108] = { name = "Centaur", type = "ship" },
+  }
+  return pairs(items)
+end
+"""
+
+
+def payloads(srv, type_):
+    return [m["payload"] for m in srv.lines if m["type"] == type_]
+
+
+def test_trades_become_transactions(live, ingest):
+    live.execute(TRADE_STUBS)
+    g = live.globals()
+    g.fire("ENTERED_STATION")  # credits baseline: 100000
+    # Docking without trading: TRANSACTION_COMPLETED but no credit change.
+    g.fire("TRANSACTION_COMPLETED", 1)
+    # Buy 3: a new stack.
+    live.execute("qty[188] = 3; costs[188] = 466; money = money - 1398")
+    live.execute(
+        'sellable[188] = { name = "Consumer Electronics", price = 442, itemtype = 2700000003, unitcost = 466 }'
+    )
+    g.fire("INVENTORY_ADD", 188)
+    g.fire("TRANSACTION_COMPLETED", 2)
+    # Sell 2: the stack shrinks.
+    live.execute("qty[188] = 1; money = money + 884")
+    g.fire("INVENTORY_UPDATE", 188)
+    g.fire("INVENTORY_UPDATE", 108)  # the ship: no quantity change, ignored
+    g.fire("TRANSACTION_COMPLETED", 3)
+    # Sell the last one: the stack is removed.
+    live.execute("qty[188] = nil; names[188] = nil; money = money + 442")
+    g.fire("INVENTORY_REMOVE", 188)
+    g.fire("TRANSACTION_COMPLETED", 4)
+    # Credits change with no item (a mission reward, say).
+    live.execute("money = money + 1000")
+    g.fire("TRANSACTION_COMPLETED", 5)
+    assert pump(live, lambda: len(payloads(ingest, "transaction")) == 4)
+    base = {
+        "station_id": 215809,
+        "inventory_id": 188,
+        "item_type_id": 2700000003,
+        "item_name": "Consumer Electronics",
+    }
+    t = payloads(ingest, "transaction")
+    assert t[0] == base | {
+        "kind": "buy",
+        "quantity": 3,
+        "unit_price": 466,
+        "credits_change": -1398,
+        "credits_after": 98602,
+    }
+    assert t[1] == base | {
+        "kind": "sell",
+        "quantity": 2,
+        "unit_price": 442,
+        "unit_cost": 466,
+        "credits_change": 884,
+        "credits_after": 99486,
+    }
+    assert t[2] == base | {
+        "kind": "sell",
+        "quantity": 1,
+        "unit_price": 442,
+        "unit_cost": 466,
+        "credits_change": 442,
+        "credits_after": 99928,
+    }
+    assert t[3] == {
+        "kind": "other",
+        "station_id": 215809,
+        "credits_change": 1000,
+        "credits_after": 100928,
+    }
+
+
+def test_best_price_sent_only_on_change(live, ingest):
+    g = live.globals()
+    g.fire("ENTERED_STATION")  # learns that inventory item 501 is item type 9001
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)  # the next burst, same price
+    g.fire("SYSTEM_BEST_PRICE", 501, 45, 81501)
+    g.fire("SYSTEM_BEST_PRICE", 501, "bad", None)  # ignored
+    assert pump(live, lambda: len(payloads(ingest, "best_price")) == 2)
+    pump(live, lambda: False, timeout=0.1)
+    first, second = payloads(ingest, "best_price")
+    assert first == {
+        "price": 42,
+        "station_id": 208641,  # Deneb O-3 station 1 = Ellias Stand
+        "location_id": 81501,
+        "inventory_id": 501,
+        "item_type_id": 9001,
+        "item_name": "Ferric Ore",
+        "system_id": 4,
+    }
+    assert second["price"] == 45
+    assert len(payloads(ingest, "best_price")) == 2
+
+
+def test_inventory_snapshot_on_dock_and_sync(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB)
+    live.execute(
+        "function GetInventoryItemLocation(id) if id == 501 then return 215809 end return 0 end"
+    )
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    text = "\n".join(run(live, "sync"))
+    assert "Inventory queued for the back end: 2 items." in text
+    assert pump(live, lambda: len(payloads(ingest, "inventory_snapshot")) == 2)
+    dock, sync = payloads(ingest, "inventory_snapshot")
+    assert dock["reason"] == "dock" and sync["reason"] == "sync"
+    items = sorted(sync["items"], key=lambda i: i["inventory_id"])
+    assert items == [
+        {"inventory_id": 108, "name": "Centaur", "location": 0, "type": "ship"},
+        {
+            "inventory_id": 501,
+            "item_type_id": 9001,
+            "name": "Ferric Ore",
+            "quantity": 5,
+            "location": 215809,
+            "unit_cost": 12,
+            "type": "commodities",
+        },
+    ]
+
+
+def test_sync_without_inventory_api(live, ingest):
+    assert "The game gave no inventory list" in "\n".join(run(live, "sync"))
+    run(live, "set", "capture_enabled", "no")
+    assert "Capture is off" in "\n".join(run(live, "sync"))
+
+
+def test_dump_checks_the_inventory_api(game):
+    game.execute(INVENTORY_STUB + "function GetInventoryItemType(id) return 77 end")
+    text = "\n".join(run(game, "dump"))
+    assert "--- Inventory (PlayerInventoryPairs) ---" in text
+    assert "itemid=501 info.itemtype=9001 GetInventoryItemType=77" in text
+    assert "(MATCHES sellable itemtype)" in text
+    assert "inventory items: 2" in text
+
+
+@pytest.mark.skipif(parse_message is None, reason="back-end packages not installed")
+def test_phase2_messages_pass_ingest_validation(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB)
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    live.execute("qty[501] = 2; money = money + 90")
+    g.fire("INVENTORY_UPDATE", 501)
+    g.fire("TRANSACTION_COMPLETED", 1)
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
+    assert pump(live, lambda: len(ingest.lines) == 6)
+    assert ingest.types()[1:] == [
+        "docked",
+        "station_snapshot",
+        "inventory_snapshot",
+        "transaction",
+        "best_price",
+    ]
+    for m in ingest.lines:
+        parse_message(m)

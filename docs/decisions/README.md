@@ -26,3 +26,4 @@ A decision is never edited to say something different. To change one, write a ne
 | [0008](0008-outbox-persistence.md) | Save the outbox to a dedicated file; warn gently if that fails | Accepted |
 | [0009](0009-seed-station-ids.md) | Compute seed station IDs from the formula; confirm them on docking | Accepted |
 | [0010](0010-outbox-limits.md) | Outbox limits (5,000 messages, 4 MB) and when the cache file is written | Accepted |
+| [0011](0011-price-updates-as-snapshots.md) | Send price changes as full station snapshots, not a separate message | Proposed |

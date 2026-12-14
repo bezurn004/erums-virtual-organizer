@@ -415,23 +415,19 @@ function client.Notify()
 	end
 end
 
-function client.Status()
-	local lines = {}
+-- Connection details for /vtrade status.
+function client.Info()
 	local state = client.state
 	if state == "waiting" then state = "waiting to retry" end
-	lines[#lines + 1] = "connection: " .. state .. " (" .. address() .. ")"
-	if client.last_error then
-		lines[#lines + 1] = "last error: " .. client.last_error
-	end
-	local ack = "never"
-	if client.last_ack_time then
-		ack = (now() - client.last_ack_time) .. " s ago"
-	end
-	lines[#lines + 1] = "acks: " .. client.acks .. ", last " .. ack .. "; refused: " .. client.nacks
-	if client.last_nack then
-		lines[#lines + 1] = "last refused: " .. client.last_nack
-	end
-	return lines
+	return {
+		state = state,
+		address = address(),
+		last_error = client.last_error,
+		acks = client.acks,
+		last_ack_age = client.last_ack_time and (now() - client.last_ack_time) or nil,
+		nacks = client.nacks,
+		last_nack = client.last_nack,
+	}
 end
 
 VT.net = net

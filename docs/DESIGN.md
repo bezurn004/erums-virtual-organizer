@@ -18,6 +18,7 @@ Start here. This page gives the goals, the architecture and the roadmap. Details
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
 | [`docs/phase0-testing.md`](phase0-testing.md) | Step-by-step in-game tests for Phase 0 |
 | [`docs/phase1-testing.md`](phase1-testing.md) | Step-by-step tests for Phase 1: back end and plugin together |
+| [`docs/phase2-testing.md`](phase2-testing.md) | Step-by-step tests for Phase 2: trades, inventory, best prices and the API |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the roadmap checkbox here when an item is finished.
 
@@ -116,6 +117,7 @@ vendetta-trade-plugin/
 │   ├── api-findings.md        # Phase 0 results: what each VO API call really returns
 │   ├── phase0-testing.md      # in-game test steps for Phase 0
 │   ├── phase1-testing.md      # test steps for Phase 1
+│   ├── phase2-testing.md      # test steps for Phase 2
 │   ├── decisions/             # decision records
 │   └── specs/                 # one spec per epic or component
 ├── plugins/
@@ -133,12 +135,12 @@ vendetta-trade-plugin/
 │   ├── alembic.ini
 │   ├── src/vtrade/
 │   │   ├── ingest/            # asyncio TCP server
-│   │   ├── api/               # FastAPI app
+│   │   ├── api/               # FastAPI app (read-only)
 │   │   ├── models/            # Pydantic message models
 │   │   ├── db/                # SQLAlchemy tables, Alembic migrations
 │   │   ├── ids.py             # the game's ID formulas
 │   │   ├── seed.py            # loads db-batch/seed/
-│   │   └── analysis/          # routes, producer map, recovery
+│   │   └── analysis/          # route ranking, producer map, ledger totals
 │   └── tests/
 ├── db-batch/
 │   ├── add_ids.py             # writes the game's IDs into the seed CSVs
@@ -207,10 +209,13 @@ Phase 1 is complete (2026-12-14): all eight tests in [phase1-testing.md](phase1-
 
 ### Phase 2: API and core analysis
 
-- [ ] FastAPI service in compose: `/health`, `/stations`, `/prices/latest`, `/prices/history`, `/routes` (v1 ranking), `/producer-map`.
-- [ ] Plugin: `transaction`, `inventory_snapshot`, `best_price` and `price_update` messages.
-- [ ] `/stockpile` and `/ledger` endpoints.
-- [ ] Tests for route ranking with fixed data.
+Specs: [api-and-analysis.md](specs/api-and-analysis.md), [trade-data-capture.md](specs/trade-data-capture.md#phase-2-build-040). Plugin 0.4.0 and back end 0.4.0 are built; Blair tests them on Windows in game following [phase2-testing.md](phase2-testing.md).
+
+- [x] FastAPI service in compose: `/health`, `/stations`, `/prices/latest`, `/prices/history`, `/routes` (v1 ranking), `/producer-map`. Also `/shortages`. `WS /live` moved to Phase 3 with the live dock panel.
+- [ ] Plugin: `transaction`, `inventory_snapshot`, `best_price` and `price_update` messages. Built in 0.4.0; tick after the in-game test. Price updates stay full station snapshots ([decision 0011](decisions/0011-price-updates-as-snapshots.md)).
+- [x] `/stockpile` and `/ledger` endpoints.
+- [x] Tests for route ranking with fixed data.
+- [x] Housekeeping: shorter `/vtrade status`, with `/vtrade status files` for the file list.
 
 **Exit check:** `/routes` returns sensible ranked trades from real captured data, matching what you would work out by hand.
 
@@ -218,7 +223,7 @@ Phase 1 is complete (2026-12-14): all eight tests in [phase1-testing.md](phase1-
 
 - [ ] Confirm the front-end choice ([web-ui.md](specs/web-ui.md)).
 - [ ] Market board, route planner, price history, stockpile and ledger views.
-- [ ] Live dock panel using `WS /live`.
+- [ ] `WS /live` in the API, and the live dock panel that uses it.
 
 **Exit check:** a play session can be run with the browser open beside the game, and it shows where to go next.
 

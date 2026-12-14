@@ -2,8 +2,8 @@
 
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/ingest`, PostgreSQL 16, Alembic migrations
-- **Roadmap:** Phase 1
-- **Status:** Phase 1 done (0.3.0, tested in game 2026-12-14)
+- **Roadmap:** Phase 1, Phase 2 message types
+- **Status:** Phase 1 done (0.3.0, tested in game 2026-12-14). Phase 2 types built in 0.4.0
 
 ## Goal
 
@@ -14,7 +14,7 @@ Receive every plugin message, store it unchanged, and keep the working tables up
 Built in Phase 1: `backend/src/vtrade/ingest/`.
 
 - `asyncio` TCP server listening on `0.0.0.0:47700` inside the container. It is published to the host as `127.0.0.1:47700` only, never exposed to the network.
-- Validates each line against **Pydantic** models per message type (`vtrade/models/messages.py`). Phase 1 accepts `hello`, `docked`, `station_snapshot` and `sector_changed`; other types get a nack until Phase 2.
+- Validates each line against **Pydantic** models per message type (`vtrade/models/messages.py`). Phase 1 accepts `hello`, `docked`, `station_snapshot` and `sector_changed`; Phase 2 adds `inventory_snapshot`, `transaction` and `best_price`. Other types get a nack.
 - In one database transaction:
   1. Insert into `raw_events`. A unique constraint on `msg_id` makes duplicates a no-op (they are still acked).
   2. Update the working tables.
@@ -50,20 +50,22 @@ Phase 1 tables (migration `0001`):
 | `price_observations` | `station_id`, `item_type_id`, `observed_at`, `buy_price`, `sell_price`, `source` (`dock` / `price_update`), `char`, `msg_id` | One row per item type per snapshot, joining merch and sellable prices. The core time series. |
 | `desired_items` | `observed_at`, `rank`, `item_name`, `msg_id` | The shortage list is the same at every station ([api-findings](../api-findings.md#summary-of-patterns), pattern 10), so it is stored once per change, not per station |
 
-Later tables (Phase 2):
+Phase 2 tables (migration `0002`):
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `best_price_observations` | `system_id`, `item_type_id`, `station_id`, `price`, `observed_at` | From the jettison-screen data |
-| `transactions` | `char`, `ts`, `kind`, `item_type_id`, `quantity`, `unit_price`, `station_id`, `credits_after` | The ledger |
-| `inventory_snapshots` | `char`, `taken_at`, `item_type_id`, `quantity`, `location_station_id`, `unit_cost` | Latest snapshot = current stockpile |
+| `best_price_observations` | `observed_at`, `system_id`, `station_id`, `item_type_id`, `item_name`, `price`, `char`, `msg_id` | From `best_price`: what another station in the system pays. `item_type_id` is null when neither the plugin nor the commodity list knows the item |
+| `transactions` | `char`, `ts`, `kind`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost`, `credits_change`, `credits_after`, `msg_id` | The ledger. `unit_cost` (what was paid) is filled in on sales |
+| `inventory_snapshots` | `char`, `taken_at`, `reason`, `msg_id` | One row per `inventory_snapshot`; the newest per character is the current stockpile |
+| `inventory_items` | `snapshot_id`, `inventory_id`, `item_type_id`, `item_name`, `item_kind`, `quantity`, `location_station_id` (null = in the ship), `unit_cost` | The snapshot's items, ships and weapons included |
 
-**Views** (plain or materialized, Phase 2):
+When a Phase 2 message has an item name but no item type, ingest looks the name up in `commodities`.
 
-- `latest_prices`: newest buy and sell price per station and item.
-- `producer_map`: station × item, classed as "produces (cheap)" or "pays a premium".
-- `route_candidates`: buy at A, sell at B, with profit per unit, per cu and per hold (per ship), capital needed, and price age.
-- `price_recovery`: sell-price series after each large `transaction` sale, used to estimate recovery rate.
+**Views:**
+
+- `latest_prices` (migration `0002`): newest buy and newest sell price per station and item, each with its time; sell prices include `best_price` observations. See [api-and-analysis.md](api-and-analysis.md#latest-prices).
+- Producer map and route candidates are worked out in Python (`vtrade/analysis/`) over `latest_prices`, not as views, so they can be tested with fixed data.
+- Later (Phase 4): `price_recovery`, the sell-price series after each large `transaction` sale, to estimate the recovery rate.
 
 ## Reference data
 

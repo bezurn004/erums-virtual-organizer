@@ -1,9 +1,10 @@
 --[[
   VendettaTrade - records Vendetta Online market and cargo data.
 
-  Version 0.3.x is the Phase 1 build: it records each station's market
-  when you dock, and your jumps between sectors, and sends them to the
-  back end on this PC (docs/DESIGN.md, Phase 1). What the game's API
+  Version 0.4.x is the Phase 2 build: it records each station's market
+  when you dock, your jumps between sectors, your trades, your inventory
+  and the best prices the game reports for your cargo, and sends them to
+  the back end on this PC (docs/DESIGN.md, Phase 2). What the game's API
   returns is in docs/api-findings.md.
 
   Files (loaded below with dofile):
@@ -27,7 +28,7 @@ declare("VendettaTrade", VendettaTrade or {})
 
 local VT = VendettaTrade
 VT.name = "VendettaTrade"
-VT.version = "0.3.0"
+VT.version = "0.4.0"
 VT.command = "vtrade"
 
 -- Settings live in config.ini under this section.
@@ -230,7 +231,8 @@ end
 local function usage()
 	local c = "/" .. VT.command
 	msg(c .. "            open the window")
-	msg(c .. " status     connection, unsent updates, loaded files")
+	msg(c .. " status [files]   connection, unsent updates, settings; 'files' lists the Lua files")
+	msg(c .. " sync       send your full inventory to the back end now")
 	msg(c .. " connect | disconnect   connect to the back end now, or stop")
 	msg(c .. " settings   list saved settings")
 	msg(c .. " set <key> <value>   change a setting")
@@ -247,37 +249,66 @@ local function sorted_keys(t)
 	return keys
 end
 
-function VT.Status()
-	msg("VendettaTrade " .. VT.version)
-	for _, name in ipairs(sorted_keys(VT.loaded)) do
-		msg("  " .. name .. ": " .. VT.loaded[name])
+local function on_off(v) return v and "on" or "off" end
+
+-- /vtrade status: a few lines. /vtrade status files lists each Lua file.
+function VT.Status(detail)
+	if detail == "files" then
+		msg("VendettaTrade " .. VT.version .. " Lua files:")
+		for _, name in ipairs(sorted_keys(VT.loaded)) do
+			msg("  " .. name .. ": " .. VT.loaded[name])
+		end
+		return
 	end
-	msg("  capture: " .. (VT.settings.capture_enabled == "YES" and "on" or "off") ..
-		", debug (dump on dock): " .. VT.settings.debug)
+
+	msg("VendettaTrade " .. VT.version)
+	local n, failed = 0, 0
+	for _, state in pairs(VT.loaded) do
+		if state == "loaded" then n = n + 1 else failed = failed + 1 end
+	end
+	local files = "  Lua files loaded [" .. n .. "]"
+	if failed > 0 then files = files .. ", FAILED [" .. failed .. "]" end
+	msg(files .. ": verbose check file status with '/" .. VT.command .. " status files'")
+
+	local unsent = "unsent updates: ?"
+	if VT.outbox then
+		unsent = "unsent updates: " .. VT.outbox.Count() ..
+			" (" .. math.floor(VT.outbox.Bytes() / 1024) .. " KB)"
+	end
 	if VT.net and VT.net.client then
-		for _, line in ipairs(VT.net.client.Status()) do msg("  " .. line) end
+		local info = VT.net.client.Info()
+		local line = "  connection: " .. info.state .. " (" .. info.address .. ")"
+		if info.last_error then line = line .. ", last error: " .. info.last_error end
+		msg(line)
+		local last = info.last_ack_age and (info.last_ack_age .. " secs ago") or "never"
+		msg("  acks: " .. info.acks .. ", last: " .. last .. ", refused: " .. info.nacks .. ", " .. unsent)
+		if info.last_nack then msg("  last refused: " .. info.last_nack) end
+	else
+		msg("  " .. unsent)
 	end
 	if VT.outbox then
-		local text = "  unsent updates: " .. VT.outbox.Count() ..
-			" (" .. math.floor(VT.outbox.Bytes() / 1024) .. " KB)"
 		if VT.outbox.Dropped() > 0 then
-			text = text .. ", dropped because the outbox was full: " .. VT.outbox.Dropped()
+			msg("  dropped because the outbox was full: " .. VT.outbox.Dropped())
 		end
-		msg(text)
 		if VT.outbox.save_error then
 			msg("  cache file error: " .. VT.outbox.save_error)
 		end
 	end
+
+	local flags = "  capture: " .. on_off(VT.settings.capture_enabled == "YES") ..
+		", debug (dump on dock): " .. on_off(VT.settings.debug == "YES")
+	if VT.probe then
+		flags = flags .. ", events display: " .. on_off(VT.probe.events_on) ..
+			", event records " .. #VT.probe.event_log
+	end
+	msg(flags)
+
 	if VT.capture then
 		local parts = {}
 		for _, k in ipairs(sorted_keys(VT.capture.sent)) do
 			parts[#parts + 1] = k .. " " .. VT.capture.sent[k]
 		end
 		msg("  captured this session: " .. (#parts > 0 and table.concat(parts, ", ") or "nothing yet"))
-	end
-	if VT.probe then
-		msg("  event display: " .. (VT.probe.events_on and "on" or "off") ..
-			", events recorded: " .. #VT.probe.event_log)
 	end
 	if VT.last_ping then
 		msg("  last ping: " .. VT.last_ping)
@@ -322,7 +353,18 @@ function VT.Command(_, args)
 	if sub == nil or sub == "open" then
 		VT.Open()
 	elseif sub == "status" then
-		VT.Status()
+		VT.Status(arg2)
+	elseif sub == "sync" then
+		if not need("capture", "capture.lua") then return end
+		if VT.settings.capture_enabled ~= "YES" then
+			msg("Capture is off. /" .. VT.command .. " set capture_enabled yes to turn it on.")
+			return
+		end
+		if VT.capture.Inventory("sync") then
+			msg("Inventory queued for the back end: " .. VT.capture.InventoryCount .. " items.")
+		else
+			msg("The game gave no inventory list, so nothing was sent.")
+		end
 	elseif sub == "settings" then
 		for _, key in ipairs(sorted_keys(VT.defaults)) do
 			msg(key .. " = " .. tostring(VT.settings[key]))

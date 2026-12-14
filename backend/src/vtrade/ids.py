@@ -47,3 +47,8 @@ def station_id(sid: int, n: int = 1) -> int:
 
 def sector_of_station(station: int) -> int:
     return station // 256
+
+
+def station_of_location(location: int) -> int:
+    """Best-price location (sector_id * 100 + n) to station ID (sector_id * 256 + n)."""
+    return station_id(location // 100, location % 100)

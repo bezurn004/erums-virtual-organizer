@@ -2,7 +2,7 @@
 
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan.
 
-**Status:** v0.3.0, the Phase 1 build. When you dock, the plugin records the station's prices and sends them to a small database on your own PC; it also records your jumps between sectors. There is no screen to view the data yet (that is Phase 2 and 3). Test steps: [docs/phase1-testing.md](docs/phase1-testing.md).
+**Status:** v0.4.0, the Phase 2 build. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/phase2-testing.md](docs/phase2-testing.md).
 
 It has two parts: the **plugin** in the game, and the **back end**, which runs in Docker on the same PC and stores what the plugin sends. The plugin only watches and records. It never buys, sells or flies for you.
 
@@ -16,13 +16,14 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on W
    ```
    docker compose up -d --build
    ```
-4. `docker compose ps` should show `db` and `ingest` running. The back end starts again by itself when Docker Desktop starts.
+4. `docker compose ps` should show `db`, `ingest` and `api` running. The back end starts again by itself when Docker Desktop starts.
 
-It listens on `127.0.0.1:47700`, which only programs on your own PC can reach. Your data is kept in a Docker volume, so `docker compose down` and `up` keep it. Useful commands:
+The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; only programs on your own PC can reach them. Your data is kept in a Docker volume, so `docker compose down` and `up` keep it. Useful commands:
 
 | Command | What it does |
 | --- | --- |
 | `docker compose logs ingest` | What the back end received, and any warnings about the station list |
+| `docker compose logs api` | Requests to the API, and any errors |
 | `docker compose exec db psql -U vtrade -d vtrade` | Open the database to run SQL queries |
 | `docker compose exec ingest pytest` | Run the back-end tests (they use a separate test database) |
 | `docker compose down` | Stop the back end (data is kept) |
@@ -37,16 +38,32 @@ It listens on `127.0.0.1:47700`, which only programs on your own PC can reach. Y
 3. Copy the `plugins/VendettaTrade` folder from this repository into that plugins folder, so you end up with `.../plugins/VendettaTrade/main.lua` and the other `.lua` files beside it.
 4. Start the game, or type `/lua ReloadInterface()` if it is already running.
 
-## Use
+## See your data
+
+Open http://127.0.0.1:8000/docs for the full list of questions the API answers, with a **Try it out** button on each. The main ones:
+
+| Address | What it shows |
+| --- | --- |
+| http://127.0.0.1:8000/routes | The best trades for your hold: buy here, sell there, profit per hold and per unit, and jumps. Add `?cargo_cu=60&credits=50000` to set your cargo space and budget; Grayspace and Serco are left out unless you add `allow_grayspace=true` or `allow_serco=true`. |
+| http://127.0.0.1:8000/stockpile | What you own and where, with the best known price for it |
+| http://127.0.0.1:8000/ledger | Your trades, credits spent and earned, and profit |
+| http://127.0.0.1:8000/prices/latest?item=Optics | The latest prices for one item at every station |
+| http://127.0.0.1:8000/stations?confirmed=true | Stations you have docked at |
+
+`buy_price` is what a station charges you; `sell_price` is what it pays you. Prices older than 7 days are left out unless you add `max_age_days`.
+
+## Use the plugin
 
 | Command | What it does |
 | --- | --- |
 | `/vtrade` | Open the VendettaTrade window |
-| `/vtrade status` | Show the version, loaded files, the back-end connection, unsent updates and what was recorded this session |
+| `/vtrade status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
+| `/vtrade status files` | List the plugin's Lua files and whether each loaded |
+| `/vtrade sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/vtrade connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
 | `/vtrade settings` | List the saved settings in chat |
 | `/vtrade set <key> <value>` | Change a setting |
-| `/vtrade dump` | Print the station, its IDs and its market to chat (`/vtrade dump all` for every item) |
+| `/vtrade dump` | Print the station, its IDs, its market and your inventory to chat (`/vtrade dump all` for every item) |
 | `/vtrade ping` | Send one test line to the back end and show the reply |
 | `/vtrade events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 | `/vtrade help` | Show the command list |
@@ -72,7 +89,7 @@ Settings are saved in the game's `config.ini` under the `[VendettaTrade]` sectio
 
 - The plugin's entry point is `plugins/VendettaTrade/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` with `dofile`.
 - After editing, reload it in game with `/lua ReloadInterface()`.
-- The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, and Pydantic models of the [wire protocol](docs/protocol.md). Install it locally with `pip install -e "backend[dev]"`.
+- The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, Pydantic models of the [wire protocol](docs/protocol.md), and a read-only FastAPI service (`vtrade-api`) with the analysis in `vtrade/analysis/`. Install it locally with `pip install -e "backend[dev]"`.
 - Tests: `pytest plugins/tests -p no:asyncio` runs the plugin outside the game, in Lua 5.1 (lupa) with stand-ins for the game's API. `pytest` in `backend/` runs the back-end tests; the database tests need an empty PostgreSQL database named by `VTRADE_TEST_DATABASE_URL`, which they wipe. CI runs both, plus `ruff check .` and `ruff format --check .`.
 - `python tools/fake_client.py samples/*.ndjson` replays recorded messages into ingest, for testing without the game. Use it against a test back end, not your real data.
 - `python tools/listen.py` starts a simple test listener on `127.0.0.1:47700` for `/vtrade ping`.
