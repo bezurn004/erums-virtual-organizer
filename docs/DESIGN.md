@@ -157,12 +157,12 @@ Each phase ends with a clear **exit check**. Keep the phases small; each should 
 
 Spec: [trade-data-capture.md](specs/trade-data-capture.md). Blair tests each item in game, following [phase0-testing.md](phase0-testing.md). Plugin 0.2.0 has all the Phase 0 commands; tick an item once its in-game test passes.
 
-- [ ] `/vtrade dump` prints to chat on docking: station ID and name, the first 10 merch items with prices, sellable items with prices, and the desired-items list.
-- [ ] `/vtrade dump` also prints the system ID, sector ID and the result of `SplitSectorID`, checked against the grid label shown in game (e.g. `Itan J-11`), to confirm how IDs map to names ([decision 0006](decisions/0006-game-ids-as-keys.md)).
+- [x] `/vtrade dump` prints to chat on docking: station ID and name, the first 10 merch items with prices, sellable items with prices, and the desired-items list.
+- [x] `/vtrade dump` also prints the system ID, sector ID and the result of `SplitSectorID`, checked against the grid label shown in game (e.g. `Itan J-11`), to confirm how IDs map to names ([decision 0006](decisions/0006-game-ids-as-keys.md)).
 - [ ] Log what each event in the capture spec delivers. Write the results in `docs/api-findings.md`, including surprises.
-- [ ] Minimal TCP test: on `/vtrade ping`, connect to `127.0.0.1:47700` and send one line. On Windows, run a listener with `python -c` using `socket`, or `ncat -l 47700`, and confirm it arrives. Also test against a port published from a Docker container.
-- [ ] Outbox cache file test: write the outbox to a dedicated file (likely `SaveSystemNotes` with a reserved ID), restart the game and read it back. Record the size limit found ([decision 0008](decisions/0008-outbox-persistence.md)).
-- [ ] Test whether multi-file plugins (`dofile`) work.
+- [x] Minimal TCP test: on `/vtrade ping`, connect to `127.0.0.1:47700` and send one line. On Windows, run a listener with `python -c` using `socket`, or `ncat -l 47700`, and confirm it arrives. Also test against a port published from a Docker container.
+- [x] Outbox cache file test: write the outbox to a dedicated file (likely `SaveSystemNotes` with a reserved ID), restart the game and read it back. Record the size limit found ([decision 0008](decisions/0008-outbox-persistence.md)).
+- [x] Test whether multi-file plugins (`dofile`) work.
 
 **Exit check:** docking prints real market data and IDs, and one line reaches a listener on the host.
 
