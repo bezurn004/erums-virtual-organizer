@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/ingest`, PostgreSQL 16, Alembic migrations
 - **Roadmap:** Phase 1
-- **Status:** Phase 1 built (0.3.0); in-game test pending
+- **Status:** Phase 1 done (0.3.0, tested in game 2026-12-14)
 
 ## Goal
 

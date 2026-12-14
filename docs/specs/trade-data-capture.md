@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Component:** Lua plugin, `plugins/VendettaTrade`
 - **Roadmap:** Phase 0 (prove the API), Phase 1 (send core messages), Phase 2 (ledger and inventory messages)
-- **Status:** Phase 1 built (plugin 0.3.0); in-game test pending
+- **Status:** Phase 1 done (plugin 0.3.0, tested in game 2026-12-14)
 
 ## Goal
 
@@ -87,7 +87,7 @@ Files: `outbox.lua` (outbox and cache file), `net.lua` (back-end client), `captu
 | `STATION_UPDATE_PRICE` | `station_snapshot` (`reason` `price_update`) |
 | `SECTOR_CHANGED` | `sector_changed`, with the previous sector the plugin remembered |
 
-Still marked `GUESS:` in the code, to check in the Phase 1 in-game test ([phase1-testing.md](../phase1-testing.md)):
+Still marked `GUESS:` in the code. The Phase 1 test did not check these directly; check them when Phase 2 work touches them:
 
 - sellable items' `type` is `"commodities"` for trade goods, as in merch (items with no `type` are kept)
 - `SHA1()` exists and returns a hex string (there is a fallback)

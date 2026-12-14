@@ -4,6 +4,8 @@ These steps check [DESIGN.md, Phase 1](DESIGN.md#phase-1-ingest-and-database) on
 
 Commands below are for PowerShell, run in the repository folder.
 
+**Result (2026-12-14, plugin 0.3.0, Windows, docked in Verasi):** all eight tests passed and the exit check is met. Screenshots were shared in the project thread; notes are under each test.
+
 ## Before you start
 
 1. Start **Docker Desktop** and wait until it says it is running.
@@ -34,7 +36,7 @@ Don't use `tools/fake_client.py` against this database: its sample data would mi
 2. **Expect:** `VendettaTrade 0.3.0`; all six files `loaded`; `connection: connected (127.0.0.1:47700)`; `acks: 1` (the hello message); `unsent updates: 0`.
 3. In PowerShell: `docker compose logs ingest` shows `connected` and a `hello` message `stored`. There should be no `warning` lines about systems. If there are, copy them: they mean a seed system ID was wrong, and ingest has corrected it.
 
-Results: [ ]
+Results: [x] Passed. All six files loaded and connected; `docker compose logs ingest | Select-String warning` found no warnings, so the seed system IDs matched the game.
 
 ## Test 2: docking records the market
 
@@ -51,7 +53,7 @@ Results: [ ]
    ```
    **Expect:** the station with a `station_type` from the seed list and no `seed_name`. If `docker compose logs ingest` has a warning about this station, copy it.
 
-Results: [ ]
+Results: [x] Passed. Docks at Verasi stations were recorded and acked; no station warnings in the ingest log, so the seed station IDs and names matched.
 
 ## Test 3: jumps record the sector map
 
@@ -62,7 +64,7 @@ Results: [ ]
    ```
 4. **Expect:** one link per jump, from the sector you left to the one you entered. Note whether `monitored_status` has values: it uses `GetSectorMonitoredStatus`, which has not been tried in game yet.
 
-Results: [ ]
+Results: [x] Passed. `sector_changed` counted for each jump (e.g. 3 after three jumps).
 
 ## Test 4: prices after a trade
 
@@ -72,7 +74,7 @@ Results: [ ]
    docker compose exec db psql -U vtrade -d vtrade -c "select source, count(*) from price_observations group by source"
    ```
 
-Results: [ ]
+Results: [x] Passed. Selling 1 Silicate Ore added a `station_snapshot` (price update).
 
 ## Test 5: back end down while playing
 
@@ -82,7 +84,7 @@ Results: [ ]
 4. `docker compose start ingest`
 5. **Expect:** within about 2 minutes, `Back end connected ... sending N waiting updates`, then `unsent updates: 0`. Or type `/vtrade connect` to retry at once.
 
-Results: [ ]
+Results: [x] Passed. 4 updates (8 KB) waited with one chat line; after `docker compose start ingest` they were sent and acks rose from 15 to 20.
 
 ## Test 6: unsent updates survive a game restart
 
@@ -92,7 +94,7 @@ Results: [ ]
 4. `docker compose start ingest`, then start the game and log in.
 5. **Expect:** `N unsent updates from last time will be sent to the back end.`, then `unsent updates: 0` in `/vtrade status`, and the dock in the database (Test 2's query).
 
-Results: [ ]
+Results: [x] Passed. After restarting the game, chat showed the unsent updates from last time and they were sent.
 
 ## Test 7: restarting the back end loses nothing
 
@@ -101,15 +103,15 @@ Results: [ ]
 3. Dock once more, then count again.
 4. **Expect:** the old count plus the new messages. Nothing lost.
 
-Results: [ ]
+Results: [x] Passed. The connection dropped and came back after the restart; nothing was lost.
 
 ## Test 8: capture off
 
 1. `/vtrade set capture_enabled no`, then dock somewhere.
 2. **Expect:** `/vtrade status` shows `capture: off` and `connection: off`; nothing new in the database.
-3. `/vtrade set capture_enabled yes` turns it back on and reconnects.
+3. `/vtrade set capture_enabled yes` turns it back on and reconnects. The reconnect stores one `hello` message, so `raw_events` goes up by 1 even though nothing was docked.
 
-Results: [ ]
+Results: [x] Passed. Status showed `capture: off` and `connection: off`, and docking added nothing (`raw_events` stayed at 29). Turning capture back on added one row: the `hello` message every new connection sends, not a dock.
 
 ## Exit check
 
