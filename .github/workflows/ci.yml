@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
   push:
@@ -9,7 +12,17 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object IDs, which actions/checkout
+      # cannot fetch (it asks for the commit as if it were a ref name).
+      # A plain clone detects the object format by itself.
+      - name: Check out
+        env:
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch "$REF" \
+            "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git log -1 --format='Checked out %H'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,7 +49,17 @@ jobs:
     env:
       VTRADE_TEST_DATABASE_URL: postgresql+psycopg://vtrade:vtrade@localhost:5432/vtrade_test
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object IDs, which actions/checkout
+      # cannot fetch (it asks for the commit as if it were a ref name).
+      # A plain clone detects the object format by itself.
+      - name: Check out
+        env:
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch "$REF" \
+            "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git log -1 --format='Checked out %H'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
