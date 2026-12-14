@@ -1,6 +1,6 @@
 # 0008. Save the outbox to a dedicated file; warn gently if that fails
 
-- **Status:** Proposed (to be confirmed by the Phase 0 test)
+- **Status:** Accepted (Phase 0 test passed, 2026-12-14)
 - **Date:** 2026-12-13
 - **Decided by:** Blair
 
@@ -27,3 +27,7 @@ When the back end is not running, the plugin queues messages in an in-memory out
 
 - Phase 0 includes the cache file test.
 - Loss is limited anyway, because the plugin sends a fresh station snapshot on every dock.
+
+## Phase 0 result
+
+`SaveSystemNotes` with reserved ID 4770 held up to 4 MB of outbox-like NDJSON, which matched its checksum after a game restart, with no noticeable pause. Step 1 of the decision applies. How to manage the file (size cap, what to drop first) is decided in Phase 1.
