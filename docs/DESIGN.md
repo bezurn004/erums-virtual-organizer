@@ -15,7 +15,8 @@ Start here. This page gives the goals, the architecture and the roadmap. Details
 | [`docs/specs/`](specs/) | One spec per epic or component, with acceptance checks |
 | [`docs/protocol.md`](protocol.md) | Wire protocol between the plugin and the back end |
 | [`docs/background.md`](background.md) | What the spreadsheet prototype taught about VO prices |
-| `docs/api-findings.md` | What each game API call really returns (written in Phase 0) |
+| [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
+| [`docs/phase0-testing.md`](phase0-testing.md) | Step-by-step in-game tests for Phase 0 |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the roadmap checkbox here when an item is finished.
 
@@ -112,6 +113,7 @@ vendetta-trade-plugin/
 │   ├── background.md          # lessons from the spreadsheet prototype
 │   ├── protocol.md            # wire protocol
 │   ├── api-findings.md        # Phase 0 results: what each VO API call really returns
+│   ├── phase0-testing.md      # in-game test steps for Phase 0
 │   ├── decisions/             # decision records
 │   └── specs/                 # one spec per epic or component
 ├── plugins/
@@ -119,7 +121,9 @@ vendetta-trade-plugin/
 │       ├── main.lua           # existing skeleton; entry point
 │       ├── json.lua           # minimal JSON encoder
 │       ├── net.lua            # TCP client, buffering, outbox, reconnect
+│       ├── probe.lua          # Phase 0 probes: dump, events, cache file test
 │       └── capture.lua        # event handlers → messages
+├── plugins/tests/             # pytest + lupa: runs the plugin in Lua 5.1 with stand-ins for the game API
 ├── backend/
 │   ├── pyproject.toml
 │   ├── src/vtrade/
@@ -133,6 +137,7 @@ vendetta-trade-plugin/
 │   └── seed/                  # systems.csv, stations.csv, commodities.csv
 ├── web/                       # front end (Phase 3)
 ├── tools/
+│   ├── listen.py              # Phase 0 listener for /vtrade ping; replies with acks
 │   └── fake_client.py         # replays sample NDJSON into ingest, for testing without the game
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
@@ -150,7 +155,7 @@ Each phase ends with a clear **exit check**. Keep the phases small; each should 
 
 ### Phase 0: prove the risky assumptions (plugin only)
 
-Spec: [trade-data-capture.md](specs/trade-data-capture.md). Blair tests each item in game.
+Spec: [trade-data-capture.md](specs/trade-data-capture.md). Blair tests each item in game, following [phase0-testing.md](phase0-testing.md). Plugin 0.2.0 has all the Phase 0 commands; tick an item once its in-game test passes.
 
 - [ ] `/vtrade dump` prints to chat on docking: station ID and name, the first 10 merch items with prices, sellable items with prices, and the desired-items list.
 - [ ] `/vtrade dump` also prints the system ID, sector ID and the result of `SplitSectorID`, checked against the grid label shown in game (e.g. `Itan J-11`), to confirm how IDs map to names ([decision 0006](decisions/0006-game-ids-as-keys.md)).
