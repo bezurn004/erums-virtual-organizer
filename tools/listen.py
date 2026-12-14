@@ -8,7 +8,7 @@ Run on Windows (in the repo folder):
 Run inside Docker, to test a port published from a container:
     docker run --rm -p 127.0.0.1:47700:47700 -v "%cd%\\tools:/tools" python:3.12-slim python /tools/listen.py --host 0.0.0.0
 
-Stop it with Ctrl+C.
+Stop it with Ctrl+C (it can take up to a second). Closing the window also stops it.
 """
 
 from __future__ import annotations
@@ -68,8 +68,15 @@ def serve(host: str, port: int, ready: threading.Event | None = None) -> None:
         print(f"Listening on {host}:{port}. Type /vtrade ping in the game.", flush=True)
         if ready:
             ready.set()
+        # On Windows a blocking accept() ignores Ctrl+C until a connection
+        # arrives. A short timeout lets Python notice Ctrl+C within a second.
+        srv.settimeout(0.5)
         while True:
-            conn, addr = srv.accept()
+            try:
+                conn, addr = srv.accept()
+            except TimeoutError:
+                continue
+            conn.settimeout(None)
             threading.Thread(target=handle, args=(conn, addr), daemon=True).start()
 
 

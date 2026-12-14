@@ -60,7 +60,7 @@ You need Python 3 on Windows.
 2. In the game, type `/vtrade ping`.
 3. **Expect in the game:** `Connected to 127.0.0.1:47700`, then `Ping OK, the line arrived and the listener replied: {"ack": "ping-..."}`, then `Socket closed with: Disconnect` (or another method name).
 4. **Expect in the terminal:** a line with `-> {"char":"<your character>", ... "type":"hello" ...}` and a line with `<- {"ack": ...}`.
-5. Stop the listener (Ctrl+C) and type `/vtrade ping` again. **Expect:** one line saying `Ping FAILED at connect: ...`, and the game keeps running normally. Copy the error text.
+5. Stop the listener with Ctrl+C (it stops within a second; with the first version of `listen.py`, Ctrl+C did nothing on Windows, so close the terminal window instead) and type `/vtrade ping` again. **Expect:** one line saying `Ping FAILED at connect: ...`, and the game keeps running normally. Copy the error text.
 6. Copy the `Socket closed with:` line into api-findings.md. If it says `no close method found`, say so; Phase 1 needs to know.
 
 ## Test 6: `/vtrade ping` to a Docker container
