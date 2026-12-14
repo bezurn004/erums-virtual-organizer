@@ -2,7 +2,7 @@
 
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that will record market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan.
 
-**Status:** v0.2.1, the Phase 0 test build. It adds commands that check what the game's API returns and whether the plugin can talk to a program on your PC. It does not record anything yet. Test steps: [docs/phase0-testing.md](docs/phase0-testing.md).
+**Status:** v0.2.1, the Phase 0 test build. It adds commands that check what the game's API returns and whether the plugin can talk to a program on your PC. Phase 0 testing is finished (results in [docs/api-findings.md](docs/api-findings.md)). It does not record anything yet. Test steps: [docs/phase0-testing.md](docs/phase0-testing.md).
 
 ## Install
 
@@ -26,7 +26,7 @@ A [Vendetta Online](https://www.vendetta-online.com/) plugin that will record ma
 | `/vtrade ping` | Send one test line to the back end and show the reply |
 | `/vtrade events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 | `/vtrade cachetest write [kb]` / `read` / `clear` | Test whether a large file survives a game restart |
-| `/vtrade idscan` | List every station the game knows, with its ID, and save it as CSV in `system4772notes.txt` |
+| `/vtrade idscan` | Phase 0 probe, kept for reference. It lists every possible station ID, but the game names all of them, so the list does not show which stations are real. |
 | `/vtrade help` | Show the command list |
 
 `dump` and `events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.

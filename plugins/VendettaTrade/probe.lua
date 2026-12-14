@@ -113,7 +113,7 @@ end
 
 -- The station argument of SYSTEM_BEST_PRICE and GetBestPriceInfoOfItem is a
 -- different number: sectorid * 100 + n (84301 = Deneb K-5, station 1).
--- GUESS: seen for two stations only. Returns sectorid, n.
+-- Confirmed in game for 84301, 81501 and 369501. Returns sectorid, n.
 function probe.DecodeLocationID(id)
 	if type(id) ~= "number" then return nil end
 	return math.floor(id / 100), id % 100
@@ -562,7 +562,9 @@ end
   to 4, in every system in SystemNames, and records the ones the game
   names. The result is CSV text for the seed files (decision 0006).
   One system is scanned per timer tick, so the game does not stall.
-  GUESS: GetStationName works for stations the player has never visited.
+  Round 2 found that GetStationName returns a name for every ID tried
+  (over 30,000), so this scan cannot tell real stations apart. Kept only
+  as a record; see docs/api-findings.md, pattern 11.
 ]]
 probe.SCAN_MAX_N = 4
 

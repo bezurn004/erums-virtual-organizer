@@ -15,15 +15,16 @@ Code that relies on anything not confirmed **in game** carries a `GUESS:` commen
 These are the results that change the design. Details are in the tables below.
 
 1. **Sector IDs are a formula.** `sectorid = (systemid - 1) * 256 + (row - 1) * 16 + column`, where column 1 is A. `SplitSectorID` gives the system, column and row back. This held in Eo (1084 = L-4) and Deneb (843 = K-5), and in the sectors from `SECTOR_CHANGED` (813 = Deneb M-3, 797 = Deneb M-2). The grid label needs no table: only system ID to name is stored, and the game's `SystemNames` table already has that.
-2. **Station IDs are a formula too.** `stationid = sectorid * 256 + n`: Esta Outpost 277505 = 1084 × 256 + 1; Deneb Meditation 215809 = 843 × 256 + 1. `n` is the station's number within its sector.
-3. **Best-price events use a third kind of ID.** The station in `SYSTEM_BEST_PRICE` and `GetBestPriceInfoOfItem` is `sectorid * 100 + n`: 84301 = Deneb K-5 station 1 (Deneb Meditation) and 81501 = Deneb O-3 station 1 (Ellias Stand in `db-batch/seed/stations.csv`). Convert it to a station ID before storing it.
-4. **Two kinds of item ID.** Station merch uses large **item type** IDs (NanoFeed is 1119407124 at both Eo and Deneb). Your own items use small **inventory** IDs (NanoFeed is 159) that belong to one stack of goods: buying the same goods again created item 184 after 183 was sold. Prices must be stored against the item type, so the plugin needs a link from inventory ID to type. Both tables have an `itemtype` field, which is the likely link; round 2 checks it.
+2. **Station IDs are a formula too.** `stationid = sectorid * 256 + n`: Esta Outpost 277505 = 1084 × 256 + 1; Deneb Meditation 215809 = 843 × 256 + 1. `n` is the station's number within its sector. Round 2 added Ellias Stand 208641 = 815 × 256 + 1 and UIT Verasi Crossroads 945921 = 3695 × 256 + 1. Every station seen so far has `n` = 1, and the seed list has at most one station per sector, so seed station IDs can be computed as `sectorid * 256 + 1` and confirmed when the player docks. `GetStationName` cannot be used to find real stations: it returns a name for every possible ID (pattern 11).
+3. **Best-price events use a third kind of ID.** The station in `SYSTEM_BEST_PRICE` and `GetBestPriceInfoOfItem` is `sectorid * 100 + n`: 84301 = Deneb K-5 station 1 (Deneb Meditation) and 81501 = Deneb O-3 station 1 (Ellias Stand in `db-batch/seed/stations.csv`). Convert it to a station ID before storing it. Round 2 also decoded 369501 (Verasi O-7) correctly.
+4. **Two kinds of item ID.** Station merch uses large **item type** IDs (NanoFeed is 1119407124 at both Eo and Deneb). Your own items use small **inventory** IDs (NanoFeed is 159) that belong to one stack of goods: buying the same goods again created item 184 after 183 was sold. Prices must be stored against the item type, so the plugin needs a link from inventory ID to type. **Round 2 confirmed the link:** the sellable item's `itemtype` equals the merch `itemid` (Carbonic Ore 3228163295, Mineral Scanner 859300209). Merch `itemtype` equals merch `itemid`.
 5. **Selling back costs about 5%.** At the same station, the sell price is about 94–95% of the buy price (Optics 750 → 711, Synthetic Gems 1000 → 948, Revenant MkII 1499 → 1422). Prices for goods a station does not sell can be far higher (Precious Metals sells for 65 in Eo but 322 in Deneb).
-6. **`GetStationSellableInventoryPriceByID(id, qty)` seems to return `sell value, what you paid`**, not `value, unit price` as the wiki says. The second number stays the same at every station (Precious Metals 63 in Eo and Deneb) and matches the price paid where known (Revenant MkII 1499). If so, this gives profit per trade directly. `info.unitcost` is probably the same number; round 2 checks both.
+6. **`GetStationSellableInventoryPriceByID(id, qty)` seems to return `sell value, what you paid`**, not `value, unit price` as the wiki says. The second number stays the same at every station (Precious Metals 63 in Eo and Deneb) and matches the price paid where known (Revenant MkII 1499). **Round 2 confirmed it:** the second number, `info.unitcost` and `GetInventoryItemUnitCost(id)` are all the price paid per unit (Mineral Scanner 136 at every station). This gives profit per trade directly.
 7. **Sellable items include station storage.** After storing cargo, the items were still listed, with `location` = the station ID. Items in the ship show `location` 0.
-8. **Trades are not described by their event.** `TRANSACTION_COMPLETED` carries only a counter (2, 3, 4, 5). The item comes from `INVENTORY_ADD` / `INVENTORY_REMOVE` just before it; the price must come from the change in credits. Round 2 logs both to prove this works.
-9. **`SYSTEM_BEST_PRICE` is a steady feed.** It fires for every cargo item about once a minute, and also on undocking and on sector changes. Each burst gives the best price in the current system and where it is: other stations' prices without docking there. One oddity to check: after leaving Deneb K-5, items whose best price had been at 84301 were reported at 81501 with the same price. Round 2 docks at Ellias Stand to see whether those prices are real.
-10. **The desired-items list looks nation-wide.** Esta Outpost (Eo) and Deneb Meditation (Deneb), both Itani, listed the same items in the same order, apart from one item that changed over 20 minutes. `STATION_UPDATE_DESIREDITEMS` fired about once a minute while docked. Round 2 checks a non-Itani station.
+8. **Trades are not described by their event.** `TRANSACTION_COMPLETED` carries only a counter (2, 3, 4, 5). **Round 2 traced a full trade at Ellias Stand:** buying 3 Consumer Electronics fired `INVENTORY_ADD(188)` with quantity 3, and credits fell by 1398 = 3 × 466. Selling 2 fired `INVENTORY_UPDATE(188)` with quantity 1, and credits rose by 884 = 2 × 442. Selling the last one fired `INVENTORY_REMOVE(188)` and credits rose by 442. So: a buy is `ADD` (or `UPDATE` with a higher quantity), a partial sale is `UPDATE` with a lower quantity, and a full sale is `REMOVE`. The plugin must remember each item's last quantity to know how many changed hands. `TRANSACTION_COMPLETED` also fires with no change in credits (on docking, after price updates), so a trade is only recorded when credits actually change.
+9. **`SYSTEM_BEST_PRICE` is a steady feed.** It fires for every cargo item about once a minute, and also on undocking and on sector changes. Each burst gives the best price in the current system and where it is: other stations' prices without docking there. **Round 2 confirmed the prices are real:** Ellias Stand's own prices matched the reported best prices (Optics 1470, Synthetic Gems 1897, Superconductors 256, Vismetal 597 and others). The switch from 84301 to 81501 was a tie: both stations pay the same.
+10. **The desired-items list looks nation-wide.** Esta Outpost (Eo) and Deneb Meditation (Deneb), both Itani, listed the same items in the same order, apart from one item that changed over 20 minutes. `STATION_UPDATE_DESIREDITEMS` fired about once a minute while docked. **Round 2: the list is universe-wide.** UIT Verasi Crossroads (Verasi O-7, UIT) listed the same items as the Itani stations. Store it once per observation time, not per station.
+11. **`GetStationName` answers for any ID.** `/vtrade idscan` found over 30,000 "stations" (30 systems × 256 sectors × 4 = 30,720 IDs tried), so the scan cannot tell real stations from empty slots. Real station IDs come from the seed list plus the formula in pattern 2, confirmed on docking.
 
 ## Plugin loading
 
@@ -45,20 +46,20 @@ These are the results that change the design. Details are in the tables below.
 | `SystemNames` | `SystemNames[5]` = `"Eo"`; the wiki says it also maps names back to IDs | in game | Confirmed for ID → name |
 | `GetCurrentStationID()` | station ID: Esta Outpost 277505, Deneb Meditation 215809 | in game | Confirmed |
 | `GetSectorIDOfStation(stationid)` | the station's sector ID | in game | Confirmed |
-| `GetStationName(stationid)` | `"Esta Outpost"`, `"Deneb Meditation"` | in game | Confirmed for the current station. Round 2 (`/vtrade idscan`) tests other stations. |
-| `GetStationFaction(stationid)` | 1 for both Itani stations | in game | Confirmed for Itani; other nations to see |
+| `GetStationName(stationid)` | `"Esta Outpost"`, `"Deneb Meditation"` | in game | Confirmed for the current station. Returns a name for any ID, real or not (pattern 11), so it cannot find stations. |
+| `GetStationFaction(stationid)` | 1 for Itani stations, 3 for UIT Verasi Crossroads | in game | Confirmed for Itani and UIT |
 | `GetCurrentStationType()` | 0 at both stations, although the seed list calls Deneb Meditation a Research station | in game | Not useful for station type so far |
 | `GetStationLocation(stationid)` | the same station ID back | in game | Not useful |
-| Sector ID formula | `(systemid - 1) * 256 + (v - 1) * 16 + h` | in game | Confirmed in 2 systems |
-| Station ID formula | `sectorid * 256 + n` | in game | Seen at 2 stations; the round 2 scan checks all |
-| Best-price location formula | `sectorid * 100 + n` | in game | Seen for 2 stations (84301, 81501) |
+| Sector ID formula | `(systemid - 1) * 256 + (v - 1) * 16 + h` | in game | Confirmed in 3 systems (Eo, Deneb, Verasi) |
+| Station ID formula | `sectorid * 256 + n` | in game | Confirmed at 4 stations, all with `n` = 1 |
+| Best-price location formula | `sectorid * 100 + n` | in game | Confirmed for 3 stations (84301, 81501, 369501) |
 
 ## Market
 
 | Call | What it returns | Source | Status |
 |---|---|---|---|
 | `GetNumStationMerch()` | items for sale: 69 at Esta Outpost, 72 at Deneb Meditation, including ships and weapons | in game | Confirmed |
-| `GetStationMerchInfo(i)` | table with `name, price, price2, itemid, itemtype, type, sortgroup, volume, mass, locallyproduced, desc, longdesc, extendeddesc, icon, meshfile, meshname, neededlevels, prereqs, usable, iapRequired...` | in game | Confirmed. `name` is there. `icon` is in the field list. `neededlevels` and `sortgroup` are missing for some items. Indexes 1 to n returned all n items; round 2 also checks 0 and n+1. |
+| `GetStationMerchInfo(i)` | table with `name, price, price2, itemid, itemtype, type, sortgroup, volume, mass, locallyproduced, desc, longdesc, extendeddesc, icon, meshfile, meshname, neededlevels, prereqs, usable, iapRequired...` | in game | Confirmed. `name` is there. `icon` is in the field list. `neededlevels` and `sortgroup` are missing for some items. Indexes 1 to n return all n items; 0 and n+1 return `nil`. |
 | Merch `price` | per-unit price the station charges (`buy_price`) | in game | Confirmed |
 | Merch `type` | `"commodities"`, `"ship"`, `"lightweapon"`, `"heavyweapon"`, `"battery"` | in game | Confirmed. Trading needs only `type == "commodities"`. |
 | Merch `sortgroup` | `"ore"` for ores, `nil` for other commodities, a weapon group for weapons | in game | Confirmed |
@@ -67,11 +68,13 @@ These are the results that change the design. Details are in the tables below.
 | `StationSellableInventoryPairs()` | iterator: `inventory id, info` for your items in the ship **and** stored at this station | in game | Confirmed. 30 items both times. |
 | Sellable `info` fields | `name, price, price2, itemid, itemtype, unitcost, type, locallyproduced, is_ammorepair, desc, longdesc, icon, neededlevels, prereqs, iapRequired...` | in game | Confirmed |
 | Sellable `info.price` | per-unit price the station pays (`sell_price`); Synthetic Hydrocarbons, quantity 2, showed 25, the same as for one unit | in game | Confirmed |
-| `GetStationSellableInventoryPriceByID(itemid, qty)` | `sell value for qty, second number` | in game | First value confirmed. Second value: pattern 6 above; round 2 checks. |
+| `GetStationSellableInventoryPriceByID(itemid, qty)` | `sell value for qty, price paid per unit` | in game | Confirmed (pattern 6) |
+| Sellable `info.itemtype` | the merch item type ID | in game | Confirmed: the link from inventory ID to item type (pattern 4) |
+| Sellable `info.unitcost`, `GetInventoryItemUnitCost(id)` | price paid per unit | in game | Confirmed, both equal |
 | `GetInventoryItemLocation(itemid)` | 0 when in the ship; the station ID when stored | in game | Confirmed |
-| `GetNumStationDesiredItems()`, `GetStationDesiredItem(i)` | 10 items; names only, no item ID | in game | Confirmed. Match by name to the commodity list. |
+| `GetNumStationDesiredItems()`, `GetStationDesiredItem(i)` | 10 items; names only, no item ID | in game | Confirmed. The same list at Itani and UIT stations (pattern 10). Match by name to the commodity list. |
 | `GetBestPriceInfoOfItem(itemid)` | `price, location` of the best place in this system to sell an item carried in the ship | in game | Confirmed. Returns `nil` for items stored at a station rather than carried, and for items no station buys. |
-| Merch item IDs vs inventory item IDs | different kinds of ID (pattern 4) | in game | Confirmed different. The link between them is round 2. |
+| Merch item IDs vs inventory item IDs | different kinds of ID (pattern 4) | in game | Confirmed different; linked by sellable `itemtype` |
 
 ## Events
 
@@ -79,16 +82,17 @@ From the `/vtrade events save` output in Deneb, 2026-12-14.
 
 | Event | Arguments | Source | Status |
 |---|---|---|---|
-| `ENTERED_STATION` | | wiki | Not in the saved log: best-price lines had filled the 200-event log. Round 2 logs it again, with the merch count at that moment. |
+| `ENTERING_STATION` | none | in game | Fires just before `ENTERED_STATION` |
+| `ENTERED_STATION` | none | in game | Confirmed. The market is ready when it fires (118 merch items at Ellias Stand), so no delay is needed. |
 | `LEAVING_STATION` | none | in game | Confirmed |
 | `STATION_UPDATE_PRICE` | none | in game | Fired once, right after a purchase. Re-read the market when it fires. |
 | `STATION_UPDATE_DESIREDITEMS` | none | in game | Fires about once a minute while docked |
 | `SYSTEM_BEST_PRICE` | `inventory itemid, price, location` (`sectorid * 100 + n`) | in game | Confirmed. Pattern 9. |
-| `TRANSACTION_COMPLETED` | a counter only (2, 3, 4, 5) | in game | Confirmed. Pattern 8. |
+| `TRANSACTION_COMPLETED` | a counter only | in game | Confirmed. Also fires with no change in credits (on docking, after price updates). Pattern 8. |
 | `TRANSACTION_FAILED` | | | Not seen |
-| `INVENTORY_ADD` | inventory itemid of the new item (183, 184) | in game | Confirmed. Fired just before `TRANSACTION_COMPLETED` when buying. |
-| `INVENTORY_REMOVE` | inventory itemid (183) | in game | Confirmed. Fired just before `TRANSACTION_COMPLETED` when selling. |
-| `INVENTORY_UPDATE` | inventory itemid (108, the ship) | in game | Fired three times while flying; probably ship state such as damage or fuel |
+| `INVENTORY_ADD` | inventory itemid of the new item (183, 184, 188) | in game | Confirmed. Fires just before `TRANSACTION_COMPLETED` when buying a new stack. |
+| `INVENTORY_REMOVE` | inventory itemid (183, 188) | in game | Confirmed. Fires just before `TRANSACTION_COMPLETED` when the last of a stack is sold. |
+| `INVENTORY_UPDATE` | inventory itemid (188 after a partial sale; 108, the ship) | in game | Confirmed. Fires on a partial sale (quantity drops) and for ship changes while flying or docking. |
 | `INVENTORY_RECEIVED` | | | Not seen |
 | `SECTOR_CHANGED` | the new sector ID (813, 797) | in game | Confirmed. The plugin must remember the previous sector itself to record the jump. |
 | `SHIP_CHANGED` | | | Not seen |
@@ -101,15 +105,15 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 - `TCPSocket()` makes a socket. `Connect(host, port)` is non-blocking and returns `1, nil` or `nil, "error"`. The write handler runs when the connect finishes, whether it worked or not; `GetSocketError()` then tells which.
 - `Send(str)` may send only part of the string and returns the number of bytes sent.
 - `Recv()` returns all available data, or `nil, errno` on an error.
-- The wiki lists **no method to close a socket**. `/vtrade ping` tries `Disconnect()`, then `Close()`, and reports which one worked.
+- The wiki lists **no method to close a socket**. In game, `Disconnect()` works.
 
 | Finding | Source | Status |
 |---|---|---|
 | One line reaches a listener on `127.0.0.1:47700` and the reply comes back | in game | Confirmed: the listener logged the `hello` line and sent an ack |
 | The same works when the port is published from a Docker container | in game | Confirmed: the container saw the connection from 172.17.0.1 |
 | The plugin closes the connection after the reply | in game | Confirmed by the listener's `closed` line |
-| Which close method worked | | Not recorded: round 2 asks for the `Socket closed with:` line |
-| What a refused connection looks like (error text) | | Not recorded: round 2 asks for it |
+| Close method | in game | Confirmed: `Disconnect()` |
+| No listener running | in game | No error is reported: the connect never finishes, and the plugin's own 5 s timeout ends the attempt. The real client must use its own timeout too. |
 
 ## Files and storage
 
@@ -118,8 +122,8 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 | `gkini` entries are capped at about 767 characters | earlier research | Known |
 | `SaveSystemNotes(text, id)` writes `settings/<character>/system<id>notes.txt`; `LoadSystemNotes(id)` reads it | in game | Confirmed |
 | `SaveSystemNotes` accepts an ID that is not a real system (`4770`, `4771`) | in game | Confirmed |
-| Largest text that survives a game restart | in game | At least 4 MB (4096 KB): every size tested passed the checksum after a restart |
-| Time to write and read a large file | in game | No noticeable pause at any size (undocked, few ships around). Exact times not recorded. |
+| Largest text that survives a game restart | in game | At least 8 MB: 8,388,664 bytes passed the checksum after a restart |
+| Time to write and read a large file | in game | 4 MB and 8 MB both reported 0.00 s and no visible pause. `os.clock()` may be too coarse to measure it, but it is fast enough. |
 
 ## Other
 
@@ -133,3 +137,4 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 | Date | Plugin version | What was tested | Result |
 |---|---|---|---|
 | 2026-12-14 | 0.2.0 | Phase 0 round 1: tests 1–7 in Eo and Deneb | All passed. Findings above. |
+| 2026-12-14 | 0.2.1 | Phase 0 round 2: tests 8–13 in Deneb and Verasi | 8, 9, 10, 12, 13 passed. 11 (`idscan`) showed `GetStationName` answers for any ID (pattern 11). |

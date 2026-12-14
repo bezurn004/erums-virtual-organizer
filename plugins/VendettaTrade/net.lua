@@ -23,9 +23,9 @@ local VT = VendettaTrade
 
 local net = {}
 
--- Closes a socket as best we can. GUESS: the wiki documents no close
--- method; a1k0n's tcpsock.lua is said to use Disconnect(). If it does not
--- exist we drop the handlers and let the socket be garbage collected.
+-- Closes a socket. The wiki documents no close method; Disconnect() was
+-- confirmed in game (round 2). The others are kept as fallbacks. If none
+-- exists we drop the handlers and let the socket be garbage collected.
 -- Returns the name of the method that worked, or nil.
 local function CloseSocket(sock)
 	if not sock then return nil end
