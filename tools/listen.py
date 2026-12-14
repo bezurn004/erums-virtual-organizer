@@ -85,9 +85,7 @@ def main() -> None:
     parser.add_argument(
         "--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)"
     )
-    parser.add_argument(
-        "--port", type=int, default=47700, help="port to listen on (default 47700)"
-    )
+    parser.add_argument("--port", type=int, default=47700, help="port to listen on (default 47700)")
     args = parser.parse_args()
     try:
         serve(args.host, args.port)

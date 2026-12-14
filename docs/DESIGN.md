@@ -17,6 +17,7 @@ Start here. This page gives the goals, the architecture and the roadmap. Details
 | [`docs/background.md`](background.md) | What the spreadsheet prototype taught about VO prices |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
 | [`docs/phase0-testing.md`](phase0-testing.md) | Step-by-step in-game tests for Phase 0 |
+| [`docs/phase1-testing.md`](phase1-testing.md) | Step-by-step tests for Phase 1: back end and plugin together |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the roadmap checkbox here when an item is finished.
 
@@ -101,7 +102,7 @@ Why this design: [decision 0002](decisions/0002-local-tcp-architecture.md). Mess
 
 ---
 
-## 3. Repository layout (proposed)
+## 3. Repository layout
 
 ```
 vendetta-trade-plugin/
@@ -114,32 +115,43 @@ vendetta-trade-plugin/
 │   ├── protocol.md            # wire protocol
 │   ├── api-findings.md        # Phase 0 results: what each VO API call really returns
 │   ├── phase0-testing.md      # in-game test steps for Phase 0
+│   ├── phase1-testing.md      # test steps for Phase 1
 │   ├── decisions/             # decision records
 │   └── specs/                 # one spec per epic or component
 ├── plugins/
 │   └── VendettaTrade/
 │       ├── main.lua           # existing skeleton; entry point
 │       ├── json.lua           # minimal JSON encoder
-│       ├── net.lua            # TCP client, buffering, outbox, reconnect
-│       ├── probe.lua          # Phase 0 probes: dump, events, cache file test
-│       └── capture.lua        # event handlers → messages
+│       ├── outbox.lua         # unsent messages, saved to a cache file
+│       ├── net.lua            # back-end client: buffering, acks, reconnect; /vtrade ping
+│       ├── capture.lua        # event handlers → messages
+│       └── probe.lua          # debug probes: dump, events
 ├── plugins/tests/             # pytest + lupa: runs the plugin in Lua 5.1 with stand-ins for the game API
 ├── backend/
 │   ├── pyproject.toml
+│   ├── Dockerfile
+│   ├── alembic.ini
 │   ├── src/vtrade/
 │   │   ├── ingest/            # asyncio TCP server
 │   │   ├── api/               # FastAPI app
 │   │   ├── models/            # Pydantic message models
-│   │   ├── db/                # SQLAlchemy models, Alembic migrations
+│   │   ├── db/                # SQLAlchemy tables, Alembic migrations
+│   │   ├── ids.py             # the game's ID formulas
+│   │   ├── seed.py            # loads db-batch/seed/
 │   │   └── analysis/          # routes, producer map, recovery
 │   └── tests/
 ├── db-batch/
+│   ├── add_ids.py             # writes the game's IDs into the seed CSVs
+│   ├── init/                  # SQL run when the database volume is created
 │   └── seed/                  # systems.csv, stations.csv, commodities.csv
+├── samples/                   # recorded NDJSON for fake_client.py and tests
 ├── web/                       # front end (Phase 3)
 ├── tools/
 │   ├── listen.py              # Phase 0 listener for /vtrade ping; replies with acks
 │   └── fake_client.py         # replays sample NDJSON into ingest, for testing without the game
 ├── docker-compose.yml
+├── .env.example               # copy to .env to change the database password or port
+├── ruff.toml
 └── .github/workflows/ci.yml
 ```
 
@@ -179,15 +191,15 @@ Phase 0 is complete (2026-12-14): the exit check passed in both rounds.
 
 ### Phase 1: ingest and database
 
-Spec: [ingest-and-database.md](specs/ingest-and-database.md).
+Spec: [ingest-and-database.md](specs/ingest-and-database.md). Plugin 0.3.0 and the back end are built; test steps in [phase1-testing.md](phase1-testing.md). The plugin items are ticked once the in-game test passes.
 
-- [ ] `docker-compose.yml` with `db` (Postgres 16) and `ingest`. Publish `127.0.0.1:47700`. Keep the database in a named volume. Set services to restart automatically.
-- [ ] Pydantic models for protocol v1. Alembic migration for the core tables. Load the reference data from `db-batch/seed/`.
-- [ ] Add the game's IDs to the seed CSVs: `system_id` from `SystemNames`, `sector_id` from the formula, `station_id` = `sector_id * 256 + 1` ([decision 0009](decisions/0009-seed-station-ids.md)). Ingest flags a docked station whose ID or name differs from the seed list.
+- [x] `docker-compose.yml` with `db` (Postgres 16) and `ingest`. Publish `127.0.0.1:47700`. Keep the database in a named volume. Set services to restart automatically.
+- [x] Pydantic models for protocol v1. Alembic migration for the core tables. Load the reference data from `db-batch/seed/`.
+- [x] Add the game's IDs to the seed CSVs: `system_id` from `SystemNames`, `sector_id` from the formula, `station_id` = `sector_id * 256 + 1` ([decision 0009](decisions/0009-seed-station-ids.md)). Ingest flags a docked station whose ID or name differs from the seed list. System IDs other than Deneb, Eo and Verasi are checked against the game's `SystemNames`, which the plugin sends on connect.
 - [ ] Plugin: JSON encoder, TCP client with buffering, acks, outbox and reconnect. Send `hello`, `docked`, `station_snapshot` and `sector_changed`.
-- [ ] Plugin: outbox persistence as chosen in Phase 0, or a gentle one-line warning when unsent updates are lost.
-- [ ] `tools/fake_client.py` replays recorded NDJSON for tests.
-- [ ] pytest for ingest: validation, deduplication, ack and nack. CI runs `ruff` and `pytest` on every pull request.
+- [ ] Plugin: outbox persistence as chosen in Phase 0, or a gentle one-line warning when unsent updates are lost. Limits: [decision 0010](decisions/0010-outbox-limits.md).
+- [x] `tools/fake_client.py` replays recorded NDJSON for tests.
+- [x] pytest for ingest: validation, deduplication, ack and nack. CI runs `ruff` and `pytest` on every pull request.
 
 **Exit check:** docking at a station creates `raw_events` and `price_observations` rows with no typing, and restarting the back end loses nothing.
 

@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Component:** Lua plugin, `plugins/VendettaTrade`
 - **Roadmap:** Phase 0 (prove the API), Phase 1 (send core messages), Phase 2 (ledger and inventory messages)
-- **Status:** Draft
+- **Status:** Phase 1 built (plugin 0.3.0); in-game test pending
 
 ## Goal
 
@@ -76,14 +76,35 @@ Data is keyed on the game's own IDs and shown with human names ([decision 0006](
 
 Messages use the format in [docs/protocol.md](../protocol.md).
 
+## Phase 1 build (0.3.0)
+
+Files: `outbox.lua` (outbox and cache file), `net.lua` (back-end client), `capture.lua` (events to messages). What it sends is in [protocol.md](../protocol.md#phase-1-types).
+
+| Event | Messages |
+|---|---|
+| Connect (on entering the game, after a reload in game, after `/vtrade connect`, and on every reconnect) | `hello`, then everything in the outbox |
+| `ENTERED_STATION` | `docked`, `station_snapshot` (`reason` `dock`) |
+| `STATION_UPDATE_PRICE` | `station_snapshot` (`reason` `price_update`) |
+| `SECTOR_CHANGED` | `sector_changed`, with the previous sector the plugin remembered |
+
+Still marked `GUESS:` in the code, to check in the Phase 1 in-game test ([phase1-testing.md](../phase1-testing.md)):
+
+- sellable items' `type` is `"commodities"` for trade goods, as in merch (items with no `type` are kept)
+- `SHA1()` exists and returns a hex string (there is a fallback)
+- `GetSectorMonitoredStatus(sectorid)` exists (the field is left out if not)
+- `PLAYER_LOGGED_OUT` and `UNLOAD_INTERFACE` fire (the outbox is saved 3 s after each change anyway)
+- `GetPlayerName()` returns nothing before login, so the plugin waits for `PLAYER_ENTERED_GAME`
+
 ## Outbox and offline behaviour
 
 - Every captured event becomes a message with a unique `id` and is added to an in-memory **outbox**.
 - When connected, messages are sent in order. A message is removed only when the server acknowledges its `id`.
 - If the back end is unreachable:
-  - Retry with a growing delay, using the `Timer` class.
-  - Keep queueing, up to a size cap (e.g. 5,000 messages). Above the cap, drop the oldest and report the count once.
-- **Saving the outbox when the game closes** follows [decision 0008](../decisions/0008-outbox-persistence.md): try a dedicated cache file first (likely `SaveSystemNotes` with a reserved ID; `gkini` entries are capped at about 767 characters). If that does not work, rely on the back end being available and gently warn the player, with one chat line, how many updates were not saved.
+  - Retry with a growing delay (5 s, doubling up to 2 minutes), using the `Timer` class. A connect attempt that gets no answer in 5 s counts as failed (Phase 0: with no listener the game reports nothing).
+  - Keep queueing, up to 5,000 messages or 4 MB. Above either, drop the oldest and report the count once ([decision 0010](../decisions/0010-outbox-limits.md)).
+  - Chat gets one line when the back end cannot be reached and one when it is back, never one per retry.
+- **Saving the outbox when the game closes** follows [decision 0008](../decisions/0008-outbox-persistence.md): a dedicated cache file, `SaveSystemNotes` with reserved ID 4770 (`settings/<character>/system4770notes.txt`). It is written 3 s after each change and read back when the player enters the game ([decision 0010](../decisions/0010-outbox-limits.md)). If a write fails, the player gets one chat line saying how many updates would be lost if the game closed.
+- A nacked message is dropped (the server would refuse it again) and counted in `/vtrade status`.
 
 ## Commands and settings
 
@@ -91,16 +112,15 @@ New commands (extending the existing `/vtrade`):
 
 | Command | Purpose |
 |---|---|
-| `/vtrade status` | Connection state, outbox size, last ack, back-end address |
-| `/vtrade connect` / `disconnect` | Manual control |
-| `/vtrade sync` | Send a full inventory snapshot now |
+| `/vtrade status` | Connection state, outbox size, last ack, back-end address (0.3.0) |
+| `/vtrade connect` / `disconnect` | Manual control (0.3.0). `disconnect` keeps capturing into the outbox. |
+| `/vtrade sync` | Send a full inventory snapshot now (Phase 2) |
 | `/vtrade dump [all]` | Phase 0 debug: print what would be captured at this station to chat (built in 0.2.0) |
 | `/vtrade ping` | Phase 0: connect to the back end, send one `hello` line, show the reply (built in 0.2.0) |
 | `/vtrade events on\|all\|off\|save` | Phase 0: show game events and their arguments in chat (`all` includes `SYSTEM_BEST_PRICE`), or save the last 1,000 to a file (built in 0.2.0, extended in 0.2.1) |
-| `/vtrade idscan` | Phase 0 round 2: look up every possible station ID (built in 0.2.1). Not useful: `GetStationName` names every ID, real or not. Can be removed in Phase 1. |
-| `/vtrade cachetest write [kb]\|read\|clear` | Phase 0: test a dedicated cache file across a restart (built in 0.2.0) |
+| `/vtrade idscan`, `/vtrade cachetest` | Phase 0 only; removed in 0.3.0. The scan could not find real stations, and the cache file is now the outbox. |
 
-In 0.2.0, `/vtrade status` shows the plugin version, which plugin files loaded, the back-end address and the last ping result. Connection state and outbox size come in Phase 1.
+In 0.3.0, `/vtrade status` shows the plugin version, which files loaded, the connection state and last error, acks and refusals, unsent updates, and what was captured this session.
 
 New settings (in `config.ini` under `[VendettaTrade]`):
 
@@ -113,7 +133,7 @@ New settings (in `config.ini` under `[VendettaTrade]`):
 
 The `cargo_alert_pct` placeholder can stay for a later mining feature.
 
-`backend_host`, `backend_port` and `debug` exist from 0.2.0; `capture_enabled` arrives with capture in Phase 1.
+`backend_host`, `backend_port` and `debug` exist from 0.2.0; `capture_enabled` from 0.3.0. Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 
 ---
 
@@ -131,7 +151,7 @@ On docking, or when typed, print to chat:
 - the best price in the system for up to three cargo items
 - the player's name, credits, ship and cargo space
 
-A copy is saved with `SaveSystemNotes` under the reserved ID `4771`, so it can be copied from `settings/<character>/system4771notes.txt`. The cache file test uses reserved ID `4770` and `/vtrade idscan` uses `4772`. All are far above the real system IDs.
+A copy is saved with `SaveSystemNotes` under the reserved ID `4771`, so it can be copied from `settings/<character>/system4771notes.txt`. The outbox uses reserved ID `4770`. Both are far above the real system IDs.
 
 How to run the Phase 0 tests in game: [phase0-testing.md](../phase0-testing.md). Results go in [api-findings.md](../api-findings.md).
 

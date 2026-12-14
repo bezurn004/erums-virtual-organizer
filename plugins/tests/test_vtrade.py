@@ -9,6 +9,7 @@ Run:  pip install lupa pytest  &&  pytest plugins/tests
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import select
@@ -179,9 +180,7 @@ class FakeTCPSocket:
 
     def Send(self, data):
         try:
-            return self.sock.send(
-                data.encode("latin-1") if isinstance(data, str) else data
-            )
+            return self.sock.send(data.encode("latin-1") if isinstance(data, str) else data)
         except BlockingIOError:
             return 0
 
@@ -207,9 +206,7 @@ class FakeTCPSocket:
         """Run ready handlers once. Returns False when nothing can happen."""
         if self.closed or self.sock is None:
             return False
-        r, w, _ = select.select(
-            [self.sock], [self.sock] if self.write_handler else [], [], 0.05
-        )
+        r, w, _ = select.select([self.sock], [self.sock] if self.write_handler else [], [], 0.05)
         if w and self.write_handler:
             self.connecting = False
             self.write_handler()
@@ -218,15 +215,25 @@ class FakeTCPSocket:
         return True
 
 
-@pytest.fixture
-def game(monkeypatch):
-    monkeypatch.chdir(PLUGIN)  # dofile("json.lua") is relative to the plugin folder
+def load_plugin(port: int, setup: str = ""):
+    """Start the plugin in a fresh Lua state, with the back end on port."""
     FakeTCPSocket.instances = []
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(GAME_STUBS)
     lua.globals().TCPSocket = FakeTCPSocket
+    lua.execute(f'ini["VendettaTrade.backend_port"] = "{port}"')
+    if setup:
+        lua.execute(setup)
     lua.execute((PLUGIN / "main.lua").read_text())
     return lua
+
+
+@pytest.fixture
+def game(monkeypatch):
+    monkeypatch.chdir(PLUGIN)  # dofile("json.lua") is relative to the plugin folder
+    # Nothing listens on this port, so the plugin's own connection attempt
+    # at load fails quietly.
+    return load_plugin(free_port(), 'ini["VendettaTrade.capture_enabled"] = "NO"')
 
 
 def run(lua, *words):
@@ -246,8 +253,8 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status")
     text = "\n".join(lines)
-    assert "VendettaTrade 0.2.1" in text
-    for name in ("json.lua", "net.lua", "probe.lua"):
+    assert "VendettaTrade 0.3.0" in text
+    for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua"):
         assert f"{name}: loaded" in text
 
 
@@ -258,6 +265,8 @@ def test_json_encoder(game):
     assert enc('he said "hi"\n\\') == r'"he said \"hi\"\n\\"'
     assert enc(game.eval("{}")) == "{}"
     assert enc(1.5) == "1.5"
+    assert enc(3228163295) == "3228163295"
+    assert enc(-7) == "-7"
     assert enc(game.eval("0/0")) == "null"
     nested = game.eval('{v=1, payload={merch={{itemid=5, name="Ore"}}}}')
     assert json.loads(enc(nested)) == {
@@ -281,9 +290,7 @@ def test_dump_shows_ids_and_market(game):
     assert 'itemid=501 itemtype=9001 name="Ferric Ore" qty=5' in text
     assert "unitcost=12 GetInventoryItemUnitCost=12" in text
     assert '[2] "Food"' in text
-    assert (
-        "GetBestPriceInfoOfItem(501): 42, station 81501 = Deneb O-3 station 1" in text
-    )
+    assert "GetBestPriceInfoOfItem(501): 42, station 81501 = Deneb O-3 station 1" in text
     # A copy of the dump is saved to the log notes file.
     saved = game.eval("notes[4771]")
     assert "Deneb Meditation" in saved
@@ -298,9 +305,7 @@ def test_dump_all_and_undocked(game):
 
 
 def test_dump_survives_api_errors(game):
-    game.execute(
-        "function GetNumStationMerch() error('boom') end; GetStationName = nil"
-    )
+    game.execute("function GetNumStationMerch() error('boom') end; GetStationName = nil")
     text = "\n".join(run(game, "dump"))
     assert "GetNumStationMerch(): ERROR" in text
     assert "GetStationName(stationid): ERROR" in text
@@ -325,8 +330,7 @@ def test_events_are_logged_and_saved(game):
     run(game, "events", "all")
     g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
     assert any(
-        'event SYSTEM_BEST_PRICE(501, 42, 81501) name="Ferric Ore" at Deneb O-3 station 1'
-        in line
+        'event SYSTEM_BEST_PRICE(501, 42, 81501) name="Ferric Ore" at Deneb O-3 station 1' in line
         for line in all_chat(game)
     )
     run(game, "events", "off")
@@ -353,59 +357,10 @@ def test_events_trace_a_trade(game):
     assert any("SECTOR_CHANGED(815) = Deneb O-3" in line for line in all_chat(game))
 
 
-def test_idscan_finds_stations(game):
-    g = game.globals()
-    run(game, "idscan")
-    for _ in range(5):
-        g.fire_timers()
-    text = "\n".join(all_chat(game))
-    assert "Scan done: 2 stations in 2 systems." in text
-    csv = game.eval("notes[4772]").splitlines()
-    assert (
-        csv[0]
-        == "system_id,system_name,sector_id,grid,station_id,station_name,faction,sector_check"
-    )
-    assert '4,"Deneb",815,O-3,208641,"Ellias Stand",1,true' in csv
-    assert '4,"Deneb",843,K-5,215809,"Deneb Meditation",1,true' in csv
-
-
-@pytest.mark.parametrize("crlf", [False, True])
-def test_cachetest_round_trip(game, crlf):
-    game.globals().notes_crlf = crlf
-    lines = run(game, "cachetest", "write", "16")
-    text = "\n".join(lines)
-    assert "Immediate read-back: OK" in text
-    if crlf:
-        assert "Windows line endings converted" in text
-    assert "Cache read" in "\n".join(run(game, "cachetest", "read"))
-    assert "OK:" in "\n".join(run(game, "cachetest", "read"))
-
-
-def test_cachetest_detects_truncation(game):
-    run(game, "cachetest", "write", "8")
-    game.execute("notes[4770] = notes[4770]:sub(1, 767)")
-    text = "\n".join(run(game, "cachetest", "read"))
-    assert "DIFFERENT: got 767 bytes" in text
-    assert "cut off" in text
-
-
-def test_cachetest_rejects_bad_size(game):
-    assert "[VendettaTrade] Size must be 1 to 8192 KB." in run(
-        game, "cachetest", "write", "0"
-    )
-
-
 def test_set_validates_backend_settings(game):
-    assert "[VendettaTrade] backend_port = 47701" in run(
-        game, "set", "backend_port", "47701"
-    )
-    assert any(
-        "Invalid value" in line for line in run(game, "set", "backend_port", "70000")
-    )
-    assert any(
-        "Invalid value" in line
-        for line in run(game, "set", "backend_host", "bad host;")
-    )
+    assert "[VendettaTrade] backend_port = 47701" in run(game, "set", "backend_port", "47701")
+    assert any("Invalid value" in line for line in run(game, "set", "backend_port", "70000"))
+    assert any("Invalid value" in line for line in run(game, "set", "backend_host", "bad host;"))
 
 
 def free_port() -> int:
@@ -426,9 +381,7 @@ def pump_until_done(lua, timeout=5.0):
 def test_ping_reaches_listener_and_gets_ack(game):
     port = free_port()
     ready = threading.Event()
-    threading.Thread(
-        target=listen.serve, args=("127.0.0.1", port, ready), daemon=True
-    ).start()
+    threading.Thread(target=listen.serve, args=("127.0.0.1", port, ready), daemon=True).start()
     assert ready.wait(5)
     run(game, "set", "backend_port", str(port))
     run(game, "ping")
@@ -451,3 +404,325 @@ def test_ping_reports_refused_connection(game):
 def test_listener_reply():
     assert json.loads(listen.make_reply('{"id": "a-1", "v": 1}')) == {"ack": "a-1"}
     assert "nack" in json.loads(listen.make_reply("not json"))
+
+
+# Phase 1: capture, outbox and the back-end client ---------------------------
+
+try:
+    sys.path.insert(0, str(REPO / "backend" / "src"))
+    from vtrade.models.messages import parse_message
+except ImportError:  # the back end's dependencies are not installed
+    parse_message = None
+
+
+class FakeIngest:
+    """A back end that records every line and replies like ingest.
+
+    mode: "ack" (default), "nack", "silent" (no replies).
+    """
+
+    def __init__(self, mode: str = "ack") -> None:
+        self.mode = mode
+        self.lines: list[dict] = []
+        self.connections = 0
+        self.srv = socket.socket()
+        self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.srv.bind(("127.0.0.1", 0))
+        self.srv.listen()
+        self.port = self.srv.getsockname()[1]
+        self.conns: list[socket.socket] = []
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                conn, _ = self.srv.accept()
+            except OSError:
+                return
+            self.connections += 1
+            self.conns.append(conn)
+            threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
+
+    def _handle(self, conn: socket.socket) -> None:
+        buf = b""
+        with conn:
+            while True:
+                try:
+                    data = conn.recv(65536)
+                except OSError:
+                    return
+                if not data:
+                    return
+                buf += data
+                while b"\n" in buf:
+                    raw, buf = buf.split(b"\n", 1)
+                    msg = json.loads(raw)
+                    self.lines.append(msg)
+                    if self.mode == "ack":
+                        reply = {"ack": msg["id"]}
+                    elif self.mode == "nack":
+                        reply = {"nack": msg["id"], "error": "payload.x: bad"}
+                    else:
+                        continue
+                    conn.sendall(json.dumps(reply).encode() + b"\n")
+
+    def drop_connections(self) -> None:
+        for c in self.conns:
+            with contextlib.suppress(OSError):
+                c.shutdown(socket.SHUT_RDWR)
+        self.conns = []
+
+    def close(self) -> None:
+        self.drop_connections()
+        self.srv.close()
+
+    def types(self) -> list[str]:
+        return [m["type"] for m in self.lines]
+
+
+def pump(lua, until, timeout=5.0, timers=False):
+    """Run socket handlers (and, if asked, timers) until until() is true."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if until():
+            return True
+        busy = [s.pump() for s in FakeTCPSocket.instances]
+        if timers or not any(busy):
+            lua.globals().fire_timers()
+        time.sleep(0.005)
+    return until()
+
+
+def outbox_count(lua) -> int:
+    return lua.eval("VendettaTrade.outbox.Count()")
+
+
+@pytest.fixture
+def ingest():
+    srv = FakeIngest()
+    yield srv
+    srv.close()
+
+
+@pytest.fixture
+def live(monkeypatch, ingest):
+    """The plugin in game, capture on, connected to FakeIngest."""
+    monkeypatch.chdir(PLUGIN)
+    lua = load_plugin(ingest.port)
+    assert pump(lua, lambda: lua.eval("VendettaTrade.net.client.state") == "connected")
+    assert pump(lua, lambda: ingest.types() == ["hello"])
+    return lua
+
+
+def test_hello_on_connect_lists_systems(live, ingest):
+    hello = ingest.lines[0]
+    assert hello["payload"]["plugin_version"] == "0.3.0"
+    assert hello["payload"]["systems"] == [
+        {"system_id": 4, "name": "Deneb"},
+        {"system_id": 5, "name": "Eo"},
+    ]
+    assert hello["char"] == "Tester" and hello["v"] == 1
+
+
+def test_docking_sends_docked_and_snapshot(live, ingest):
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: len(ingest.lines) == 3 and outbox_count(live) == 0)
+    docked, snap = ingest.lines[1], ingest.lines[2]
+    assert docked["type"] == "docked"
+    assert docked["payload"] == {
+        "station_id": 215809,
+        "station_name": "Deneb Meditation",
+        "sector_id": 843,
+        "system_id": 4,
+        "faction": 1,
+        "station_type": 2,
+        "credits": 12345,
+        "ship": "Centaur",
+        "cargo_max": 60,
+        "cargo_used": 10,
+    }
+    assert snap["type"] == "station_snapshot"
+    p = snap["payload"]
+    assert p["station_id"] == 215809 and p["reason"] == "dock"
+    assert len(p["merch"]) == 12
+    assert p["merch"][0] == {
+        "item_type_id": 101,
+        "name": "Item 1",
+        "buy_price": 10,
+        "volume": 1,
+        "mass": 0.5,
+        "sortgroup": "ore",
+    }
+    assert p["sellable"] == [
+        {
+            "inventory_id": 501,
+            "item_type_id": 9001,
+            "name": "Ferric Ore",
+            "sell_price": 30,
+            "quantity": 5,
+            "location": 777,
+            "unit_cost": 12,
+        }
+    ]
+    assert p["desired"] == ["Water", "Food"]
+    # IDs are <session>-<sequence> and unique.
+    ids = [m["id"] for m in ingest.lines]
+    assert len(set(ids)) == 3
+    assert ids[2].rsplit("-", 1)[1] == str(int(ids[1].rsplit("-", 1)[1]) + 1)
+
+
+def test_only_commodities_are_captured(live, ingest):
+    live.execute('merch[3].type = "ship"; sellable[501].type = "lightweapon"')
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: len(ingest.lines) == 3)
+    p = ingest.lines[2]["payload"]
+    assert len(p["merch"]) == 11 and "Item 3" not in [m["name"] for m in p["merch"]]
+    assert p["sellable"] == {} or p["sellable"] == []
+
+
+def test_price_update_and_sector_change(live, ingest):
+    g = live.globals()
+    g.fire("STATION_UPDATE_PRICE")
+    g.fire("SECTOR_CHANGED", 815)
+    g.fire("SECTOR_CHANGED", 815)  # no change: nothing sent
+    assert pump(live, lambda: len(ingest.lines) == 3 and outbox_count(live) == 0)
+    assert ingest.lines[1]["payload"]["reason"] == "price_update"
+    sc = ingest.lines[2]
+    assert sc["type"] == "sector_changed"
+    assert sc["payload"] == {"from_sector_id": 843, "to_sector_id": 815, "system_id": 4}
+
+
+@pytest.mark.skipif(parse_message is None, reason="back-end packages not installed")
+def test_messages_pass_ingest_validation(live, ingest):
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    g.fire("SECTOR_CHANGED", 815)
+    live.execute("sellable = {}")  # an empty list is encoded as {}
+    g.fire("STATION_UPDATE_PRICE")
+    assert pump(live, lambda: len(ingest.lines) == 5)
+    for m in ingest.lines:
+        parse_message(m)
+
+
+def test_capture_off_sends_nothing(live, ingest):
+    run(live, "set", "capture_enabled", "no")
+    live.globals().fire("ENTERED_STATION")
+    pump(live, lambda: False, timeout=0.2)
+    assert ingest.types() == ["hello"]
+    assert outbox_count(live) == 0
+    assert live.eval("VendettaTrade.net.client.state") == "off"
+
+
+def test_nack_removes_the_message(monkeypatch):
+    monkeypatch.chdir(PLUGIN)
+    srv = FakeIngest("nack")
+    try:
+        lua = load_plugin(srv.port)
+        lua.globals().fire("ENTERED_STATION")
+        assert pump(lua, lambda: len(srv.lines) == 3 and outbox_count(lua) == 0)
+        text = "\n".join(run(lua, "status"))
+        assert "refused: 3" in text
+        assert "payload.x: bad" in text
+    finally:
+        srv.close()
+
+
+def test_outbox_waits_while_back_end_is_down(monkeypatch):
+    monkeypatch.chdir(PLUGIN)
+    port = free_port()
+    lua = load_plugin(port)
+    g = lua.globals()
+    g.fire("ENTERED_STATION")
+    g.fire("SECTOR_CHANGED", 815)
+    assert pump(lua, lambda: lua.eval("VendettaTrade.net.client.state") == "waiting")
+    assert outbox_count(lua) == 3
+    warnings = [line for line in all_chat(lua) if "Back end not reachable" in line]
+    assert len(warnings) == 1 and "3 waiting" in warnings[0]
+    # More failed retries do not add chat lines.
+    for _ in range(3):
+        g.fire_timers()
+        pump(lua, lambda: lua.eval("VendettaTrade.net.client.state") == "waiting")
+    assert len([line for line in all_chat(lua) if "Back end not reachable" in line]) == 1
+
+    # The back end comes up on that port: everything is sent, in order.
+    srv = FakeIngest.__new__(FakeIngest)
+    srv.mode, srv.lines, srv.connections, srv.conns = "ack", [], 0, []
+    srv.srv = socket.socket()
+    srv.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.srv.bind(("127.0.0.1", port))
+    srv.srv.listen()
+    srv.port = port
+    threading.Thread(target=srv._accept, daemon=True).start()
+    try:
+        assert pump(lua, lambda: outbox_count(lua) == 0, timers=True)
+        assert srv.types() == ["hello", "docked", "station_snapshot", "sector_changed"]
+        assert any("Back end connected" in line and "sending 3" in line for line in all_chat(lua))
+    finally:
+        srv.close()
+
+
+def test_unacked_messages_are_resent_after_reconnect(monkeypatch):
+    monkeypatch.chdir(PLUGIN)
+    srv = FakeIngest("silent")
+    try:
+        lua = load_plugin(srv.port)
+        lua.globals().fire("ENTERED_STATION")
+        assert pump(lua, lambda: len(srv.lines) == 3)
+        assert outbox_count(lua) == 2
+        # The back end restarts: the connection drops, and this time it acks.
+        srv.mode = "ack"
+        srv.drop_connections()
+        assert pump(lua, lambda: outbox_count(lua) == 0, timers=True)
+        assert srv.connections == 2
+        assert srv.types()[3:] == ["hello", "docked", "station_snapshot"]
+        assert srv.lines[1]["id"] == srv.lines[4]["id"]
+    finally:
+        srv.close()
+
+
+def test_outbox_survives_a_restart(monkeypatch):
+    monkeypatch.chdir(PLUGIN)
+    port = free_port()
+    lua = load_plugin(port)
+    lua.globals().fire("ENTERED_STATION")
+    lua.globals().fire_timers()  # the delayed save
+    saved = lua.eval("notes[4770]")
+    assert saved.startswith("VendettaTrade outbox 1\n")
+    assert saved.count("\n") == 3
+
+    # A new game session with the same cache file (Windows line endings).
+    notes = saved.replace("\n", "\r\n")
+    srv = FakeIngest()
+    try:
+        lua2 = load_plugin(srv.port, f"notes[4770] = {json.dumps(notes)}")
+        assert any("2 unsent updates from last time" in line for line in all_chat(lua2))
+        assert pump(lua2, lambda: outbox_count(lua2) == 0)
+        assert srv.types() == ["hello", "docked", "station_snapshot"]
+        lua2.globals().fire_timers()
+        assert lua2.eval("notes[4770]") == "VendettaTrade outbox 1\n"
+    finally:
+        srv.close()
+
+
+def test_outbox_ignores_other_files_and_caps_its_size(game):
+    game.execute('notes[4770] = "something else\\n{\\"id\\":\\"x-1\\"}"')
+    assert game.eval("VendettaTrade.outbox.Load('Other')") == 0
+    ob = game.eval("VendettaTrade.outbox")
+    for i in range(5001):
+        ob.Add(f'{{"char":"T","id":"t-{i}"}}')
+    assert outbox_count(game) == 5000
+    assert game.eval("VendettaTrade.outbox.Entries()[1].id") == "t-1"
+    warnings = [line for line in all_chat(game) if "were dropped" in line]
+    assert len(warnings) == 1
+    assert "dropped because the outbox was full: 1" in "\n".join(run(game, "status"))
+
+
+def test_connect_and_disconnect_commands(live, ingest):
+    assert "Disconnected." in "\n".join(run(live, "disconnect"))
+    assert live.eval("VendettaTrade.net.client.state") == "off"
+    live.globals().fire("ENTERED_STATION")
+    live.globals().fire_timers()
+    assert outbox_count(live) == 2  # kept, not sent
+    run(live, "connect")
+    assert pump(live, lambda: outbox_count(live) == 0)
+    assert ingest.connections == 2
