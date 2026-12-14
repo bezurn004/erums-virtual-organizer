@@ -49,6 +49,20 @@ Keep these conventions.
 
 Every row marked **Verify** must be confirmed in game during Phase 0. Record the findings in `docs/api-findings.md`.
 
+### What Phase 0 found
+
+Round 1 results are in [api-findings.md](../api-findings.md#summary-of-patterns). The points that shape capture:
+
+- **Station IDs** are `sectorid * 256 + n`. **Sector IDs** are `(systemid - 1) * 256 + (row - 1) * 16 + column`. Names come from `ShortLocationStr` (`Deneb K-5`) and `SystemNames`.
+- **Best-price locations** (`SYSTEM_BEST_PRICE`, `GetBestPriceInfoOfItem`) are `sectorid * 100 + n`. The plugin converts them to station IDs before sending `best_price`.
+- **Item IDs:** merch `itemid` is an item type ID, the same at every station. Inventory IDs (sellable items, `INVENTORY_*` events, `SYSTEM_BEST_PRICE`) are per stack and change when goods are bought again. Prices are keyed on the item type; round 2 confirms `itemtype` as the link.
+- **Capture only commodities** from merch (`type == "commodities"`). Ships and weapons are in the same list.
+- **Sellable items** include goods stored at the station (`location` = station ID) as well as cargo (`location` 0), so one dock gives sell prices for all of them.
+- **Trades:** `TRANSACTION_COMPLETED` carries only a counter. A `transaction` message is built from the `INVENTORY_ADD` or `INVENTORY_REMOVE` just before it plus the change in `GetMoney()`. Round 2 checks this.
+- **Best prices** arrive as a burst for every cargo item about once a minute. Send a `best_price` message only when a price or location changes.
+- **Desired items** are names only and look nation-wide; match them to commodities by name.
+- `STATION_UPDATE_PRICE` has no arguments; re-read the market when it fires.
+
 ### IDs and names
 
 Data is keyed on the game's own IDs and shown with human names ([decision 0006](../decisions/0006-game-ids-as-keys.md)). Phase 0 must confirm:
@@ -79,7 +93,8 @@ New commands (extending the existing `/vtrade`):
 | `/vtrade sync` | Send a full inventory snapshot now |
 | `/vtrade dump [all]` | Phase 0 debug: print what would be captured at this station to chat (built in 0.2.0) |
 | `/vtrade ping` | Phase 0: connect to the back end, send one `hello` line, show the reply (built in 0.2.0) |
-| `/vtrade events on\|off\|save` | Phase 0: show game events and their arguments in chat, or save the last 200 to a file (built in 0.2.0) |
+| `/vtrade events on\|all\|off\|save` | Phase 0: show game events and their arguments in chat (`all` includes `SYSTEM_BEST_PRICE`), or save the last 1,000 to a file (built in 0.2.0, extended in 0.2.1) |
+| `/vtrade idscan` | Phase 0 round 2: look up every possible station ID and save the list as CSV (built in 0.2.1) |
 | `/vtrade cachetest write [kb]\|read\|clear` | Phase 0: test a dedicated cache file across a restart (built in 0.2.0) |
 
 In 0.2.0, `/vtrade status` shows the plugin version, which plugin files loaded, the back-end address and the last ping result. Connection state and outbox size come in Phase 1.
@@ -113,7 +128,7 @@ On docking, or when typed, print to chat:
 - the best price in the system for up to three cargo items
 - the player's name, credits, ship and cargo space
 
-A copy is saved with `SaveSystemNotes` under the reserved ID `4771`, so it can be copied from `settings/<character>/system4771notes.txt`. The cache file test uses reserved ID `4770`. Both IDs are far above the real system IDs.
+A copy is saved with `SaveSystemNotes` under the reserved ID `4771`, so it can be copied from `settings/<character>/system4771notes.txt`. The cache file test uses reserved ID `4770` and `/vtrade idscan` uses `4772`. All are far above the real system IDs.
 
 How to run the Phase 0 tests in game: [phase0-testing.md](../phase0-testing.md). Results go in [api-findings.md](../api-findings.md).
 
@@ -125,10 +140,13 @@ How to run the Phase 0 tests in game: [phase0-testing.md](../phase0-testing.md).
 
 ## Open questions
 
-1. Do `GetStationMerchInfo` results include commodities, and are prices per unit?
-2. Does `StationSellableInventoryPairs` include items stored at the station, or only cargo?
-3. Is the desired-items list per station or nation-wide? (Answered from data in Phases 0 to 2.)
-4. What is the payload of `TRANSACTION_COMPLETED`? (The wiki names the best-price event `SYSTEM_BEST_PRICE`, with item, price and station; to confirm.)
-5. Can a dedicated cache file hold the outbox between game sessions?
-6. Do multi-file plugins work with `dofile` or `loadfile`? If not, keep a single file until it grows. (0.2.0 uses `dofile("json.lua")` and so on, as TargetTools does; to confirm.)
-7. How is a `TCPSocket` closed? The wiki lists no close method; `/vtrade ping` reports which method worked.
+Answered in round 1: merch includes commodities with per-unit prices; sellable items include station storage; `TRANSACTION_COMPLETED` carries only a counter; `SYSTEM_BEST_PRICE` is the best-price event; the cache file holds at least 4 MB; `dofile` works.
+
+Still open (round 2):
+
+1. Is `itemtype` the link between inventory items and merch item types? What exactly is `unitcost`?
+2. Does a trade's change in credits always equal quantity × price, and which inventory event fires for a partial sale?
+3. Is the desired-items list per station or nation-wide?
+4. Are `SYSTEM_BEST_PRICE` prices for other stations accurate?
+5. How is a `TCPSocket` closed? `/vtrade ping` reports which method worked.
+6. Does `GetStationName` work for stations the player is not near (`/vtrade idscan`)?

@@ -92,7 +92,8 @@ function net.Ping(host, port, line, timeout_ms, report, done)
 		if finished then return end
 		if not connected then
 			-- First write callback means the connect attempt finished.
-			-- GUESS: GetSocketError returns nil or "" when it worked.
+			-- GetSocketError returns nothing flagged when it worked (confirmed
+			-- in game, 0.2.0: ping to a listener succeeded).
 			local err = sock:GetSocketError()
 			if err and err ~= "" then
 				finish({ ok = false, stage = "connect", detail = tostring(err) })

@@ -86,22 +86,33 @@ Font = { H4 = 0 }
 function ShowDialog() end
 function HideDialog() end
 
--- Game data for /vtrade dump: docked at Itan J-11 (made-up numbers).
+-- Game data for /vtrade dump: docked at Deneb Meditation, Deneb K-5, with
+-- the IDs and formats seen in game with plugin 0.2.0.
 docked = true
-function GetCurrentSystemid() return 10 end
-function GetCurrentSectorid() return (10 - 1) * 256 + (11 - 1) * 16 + 10 end
-SystemNames = { [10] = "Itan" }
+function GetCurrentSystemid() return 4 end
+function GetCurrentSectorid() return 843 end
+SystemNames = { [4] = "Deneb", Deneb = 4, [5] = "Eo", Eo = 5 }
 function SplitSectorID(id)
   local rest = id - 1
   return math.floor(rest / 256) + 1, rest % 16 + 1, math.floor((rest % 256) / 16) + 1
 end
 function GetSystemID(id) return SplitSectorID(id) end
-function LocationStr(id) return "Itan J-11" end
-function ShortLocationStr(id) return "J-11" end
-function AbbrLocationStr(id) return "It J-11" end
-function GetCurrentStationID() if docked then return 777 end return nil end
-function GetStationName(id) return "Itan Trading Post" end
-function GetSectorIDOfStation(id) return GetCurrentSectorid() end
+local function label(id)
+  local sys, h, v = SplitSectorID(id)
+  return SystemNames[sys], string.char(64 + h) .. "-" .. v
+end
+function LocationStr(id) local n, l = label(id) return n .. " System, Sector " .. l end
+function ShortLocationStr(id) local n, l = label(id) return n .. " " .. l end
+function AbbrLocationStr(id) return "Den K5" end
+function GetCurrentStationID() if docked then return 215809 end return nil end
+-- Two stations exist: Deneb K-5 (215809) and Deneb O-3 (208641).
+station_names = { [215809] = "Deneb Meditation", [208641] = "Ellias Stand" }
+function GetStationName(id)
+  local n = station_names[id]
+  if not n then error("invalid station id") end
+  return n
+end
+function GetSectorIDOfStation(id) return math.floor(id / 256) end
 function GetStationFaction(id) return 1 end
 function GetCurrentStationType() return 2 end
 function GetStationLocation(id) return id end
@@ -112,19 +123,20 @@ function GetActiveShipCargoCount() return 10 end
 function GetActiveShipMaxCargo() return 60 end
 merch = {}
 for i = 1, 12 do
-  merch[i] = { itemid = 100 + i, name = "Item " .. i, price = 10 * i, volume = 1, mass = 0.5, type = "cargo", sortgroup = "Ores" }
+  merch[i] = { itemid = 100 + i, itemtype = 9000 + i, name = "Item " .. i, price = 10 * i, volume = 1, mass = 0.5, type = "commodities", sortgroup = "ore" }
 end
 function GetNumStationMerch() return #merch end
 function GetStationMerchInfo(i) return merch[i] end
-sellable = { [501] = { name = "Ferric Ore", price = 30 } }
+sellable = { [501] = { name = "Ferric Ore", price = 30, itemtype = 9001, unitcost = 12 } }
 function StationSellableInventoryPairs() return pairs(sellable) end
 function GetStationSellableInventoryPriceByID(itemid, qty) return 30 * qty, 30 end
 function GetInventoryItemQuantity(itemid) return 5 end
 function GetInventoryItemLocation(itemid) return 777 end
 function GetInventoryItemName(itemid) return "Ferric Ore" end
+function GetInventoryItemUnitCost(itemid) return 12 end
 function GetNumStationDesiredItems() return 2 end
 function GetStationDesiredItem(i) return ({ "Water", "Food" })[i] end
-function GetBestPriceInfoOfItem(itemid) return 42, 778 end
+function GetBestPriceInfoOfItem(itemid) return 42, 81501 end
 """
 
 
@@ -234,7 +246,7 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status")
     text = "\n".join(lines)
-    assert "VendettaTrade 0.2.0" in text
+    assert "VendettaTrade 0.2.1" in text
     for name in ("json.lua", "net.lua", "probe.lua"):
         assert f"{name}: loaded" in text
 
@@ -256,20 +268,25 @@ def test_json_encoder(game):
 
 def test_dump_shows_ids_and_market(game):
     text = "\n".join(run(game, "dump"))
-    assert "GetCurrentStationID(): 777" in text
-    assert "SplitSectorID(sectorid): systemid=10 h=10 v=11" in text
-    assert "Computed label: Itan J-11  (MATCHES LocationStr)" in text
-    assert "MATCHES sectorid" in text
+    assert "GetCurrentStationID(): 215809" in text
+    assert "SplitSectorID(sectorid): systemid=4 h=11 v=5" in text
+    assert "Computed label: Deneb K-5  (MATCHES ShortLocationStr)" in text
+    assert "= 843  (MATCHES sectorid)" in text
+    assert "sector 843 (Deneb K-5), n=1  (MATCHES this sector)" in text
     assert "GetNumStationMerch(): 12" in text
-    assert '[10] itemid=110 name="Item 10" price=100' in text
+    assert "GetStationMerchInfo(0): nil; GetStationMerchInfo(n+1): nil" in text
+    assert '[10] itemid=110 itemtype=9010 name="Item 10" price=100' in text
     assert "[11]" not in text
     assert "2 more (use /vtrade dump all)" in text
-    assert 'itemid=501 name="Ferric Ore" qty=5' in text
+    assert 'itemid=501 itemtype=9001 name="Ferric Ore" qty=5' in text
+    assert "unitcost=12 GetInventoryItemUnitCost=12" in text
     assert '[2] "Food"' in text
-    assert "GetBestPriceInfoOfItem(501): 42, station 778" in text
+    assert (
+        "GetBestPriceInfoOfItem(501): 42, station 81501 = Deneb O-3 station 1" in text
+    )
     # A copy of the dump is saved to the log notes file.
     saved = game.eval("notes[4771]")
-    assert "Itan Trading Post" in saved
+    assert "Deneb Meditation" in saved
 
 
 def test_dump_all_and_undocked(game):
@@ -301,18 +318,55 @@ def test_dump_on_dock_only_in_debug(game):
 
 
 def test_events_are_logged_and_saved(game):
+    g = game.globals()
     run(game, "events", "on")
-    game.globals().fire("SYSTEM_BEST_PRICE", 501, 42, 778)
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
+    assert not any("event SYSTEM_BEST_PRICE" in line for line in all_chat(game))
+    run(game, "events", "all")
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
     assert any(
-        "event SYSTEM_BEST_PRICE(501, 42, 778)" in line for line in all_chat(game)
+        'event SYSTEM_BEST_PRICE(501, 42, 81501) name="Ferric Ore" at Deneb O-3 station 1'
+        in line
+        for line in all_chat(game)
     )
     run(game, "events", "off")
-    game.globals().fire("TRANSACTION_COMPLETED", game.table_from({"x": 1}))
+    g.fire("TRANSACTION_COMPLETED", game.table_from({"x": 1}))
     assert not any("event TRANSACTION_COMPLETED" in line for line in all_chat(game))
     run(game, "events", "save")
     saved = game.eval("notes[4771]")
-    assert "SYSTEM_BEST_PRICE(501, 42, 778)" in saved
+    assert "SYSTEM_BEST_PRICE(501, 42, 81501)" in saved
     assert 'TRANSACTION_COMPLETED({"x":1})' in saved
+
+
+def test_events_trace_a_trade(game):
+    g = game.globals()
+    run(game, "events", "on")
+    g.fire("ENTERED_STATION")
+    game.execute("function GetMoney() return 12000 end")
+    g.fire("INVENTORY_ADD", 501)
+    g.fire("TRANSACTION_COMPLETED", 2)
+    text = "\n".join(all_chat(game))
+    assert "ENTERED_STATION() station=215809 merch=12" in text
+    assert 'INVENTORY_ADD(501) name="Ferric Ore" qty=5 location=777 unitcost=12' in text
+    assert "TRANSACTION_COMPLETED(2) credits=12000 change=-345" in text
+    g.fire("SECTOR_CHANGED", 815)
+    assert any("SECTOR_CHANGED(815) = Deneb O-3" in line for line in all_chat(game))
+
+
+def test_idscan_finds_stations(game):
+    g = game.globals()
+    run(game, "idscan")
+    for _ in range(5):
+        g.fire_timers()
+    text = "\n".join(all_chat(game))
+    assert "Scan done: 2 stations in 2 systems." in text
+    csv = game.eval("notes[4772]").splitlines()
+    assert (
+        csv[0]
+        == "system_id,system_name,sector_id,grid,station_id,station_name,faction,sector_check"
+    )
+    assert '4,"Deneb",815,O-3,208641,"Ellias Stand",1,true' in csv
+    assert '4,"Deneb",843,K-5,215809,"Deneb Meditation",1,true' in csv
 
 
 @pytest.mark.parametrize("crlf", [False, True])

@@ -2,7 +2,8 @@
 
 These steps check the risky assumptions in [DESIGN.md, Phase 0](DESIGN.md#phase-0-prove-the-risky-assumptions-plugin-only). Write what you find in [api-findings.md](api-findings.md): change "To confirm" to what you saw, and add a row to the test log at the bottom.
 
-Plugin version for these tests: **0.2.0**.
+- **Round 1** (tests 1–7, plugin **0.2.0**): done on 2026-12-14. Blair's raw results are kept under each test. What they show is summarized in [api-findings.md](api-findings.md#summary-of-patterns).
+- **Round 2** (tests 8–13, plugin **0.2.1**): follow-up questions from round 1. See [Round 2](#round-2-plugin-021) below.
 
 ## Before you start
 
@@ -834,8 +835,61 @@ For scale: the outbox cap in the spec is 5,000 messages. A station snapshot is r
 Results: [x] Passed
   - All checksums successful. No noticable dips in performance. I was undocked from a station, but there were not a lot of ships around to notice a performance hit at any cachetest size.
 
+## Round 2 (plugin 0.2.1)
+
+Round 1 answered most questions. These tests cover what it left open, mainly what the plugin needs to record trades correctly in Phase 1. Copy the new plugin files over the old ones first and check `/vtrade status` shows `0.2.1`.
+
+New in 0.2.1:
+- `/vtrade dump` also shows `itemtype`, `price2` and `local` for merch; `itemtype`, `price2`, `unitcost` and `GetInventoryItemUnitCost` for sellable items; the station ID taken apart as sector and number; and where the best-price location is.
+- `/vtrade events on` now hides `SYSTEM_BEST_PRICE` in chat (it is still saved). `/vtrade events all` shows it too. Events now show extra facts: item name, quantity and location for inventory events, credits and the change in credits for trades. The saved log holds the last 1,000 events.
+- `/vtrade idscan` looks up every possible station ID in every system and saves the list as CSV.
+
+### Test 8: linking your items to the station's items
+
+1. Dock at a station that sells a commodity you carry, or buy one unit of something.
+2. Type `/vtrade dump all`.
+3. Find the same goods in the merch list and in the sellable list (for example NanoFeed). Compare their `itemtype` numbers.
+4. **Answer:** is `itemtype` the same in both lists? Is the merch `itemid` equal to the merch `itemtype`, or different?
+5. For a few sellable items, are `unitcost`, `GetInventoryItemUnitCost` and the second `price(1)` number all equal? Do they match what you paid?
+6. Also copy the line `GetStationMerchInfo(0): ...; GetStationMerchInfo(n+1): ...`. Both should be `nil`.
+
+### Test 9: tracing a trade
+
+1. Dock, then type `/vtrade events on`.
+2. Buy 3 units of one commodity. Then sell 2 of them back. Then sell the last one.
+3. Type `/vtrade events save`, then `/vtrade events off`.
+4. Copy the lines from `ENTERED_STATION` to the end. For each trade, check:
+   - `ENTERED_STATION ... merch=N`: is N the full merch count (not 0)? This tells us whether the market is ready the moment you dock.
+   - `INVENTORY_ADD` / `INVENTORY_UPDATE` / `INVENTORY_REMOVE`: which one fires for a partial sale, and does `qty` show the amount left?
+   - `TRANSACTION_COMPLETED ... change=`: is the change in credits exactly quantity × price?
+
+### Test 10: are best prices from other stations real?
+
+1. In Deneb, with some cargo aboard, type `/vtrade events all` and wait about a minute for a `SYSTEM_BEST_PRICE` burst.
+2. Note three items whose best price is `at Deneb O-3 station 1` (Ellias Stand) and their prices.
+3. Fly to Ellias Stand (Deneb O-3), dock, and type `/vtrade dump all`.
+4. **Answer:** does Ellias Stand pay those prices for those items?
+
+### Test 11: station ID scan
+
+1. Type `/vtrade idscan`. It takes a few seconds and prints `Scan done: N stations in M systems.`
+2. Copy `settings/<character>/system4772notes.txt` into the repository as `db-batch/seed/station_ids.csv` (or paste it into the thread).
+3. **Answer:** how many stations did it find? The seed list has 111. If it found 0, the game only knows stations you are near, which is also useful to know.
+
+### Test 12: details round 1 did not record
+
+1. With `python tools/listen.py` running, type `/vtrade ping` and copy the `Socket closed with:` line from chat.
+2. Stop the listener (Ctrl+C should now work), type `/vtrade ping` again and copy the `Ping FAILED at connect:` line.
+3. Type `/vtrade cachetest write 4096` and copy the `Wrote ... in N s` line. Then try `/vtrade cachetest write 8192` and copy that line too. Restart and type `/vtrade cachetest read`.
+4. Type `/vtrade cachetest clear`.
+
+### Test 13: desired items outside Itani space
+
+1. Dock at a Serco or UIT station and type `/vtrade dump`.
+2. **Answer:** is the desired-items list the same as at Esta Outpost and Deneb Meditation? Also note `GetStationFaction`.
+
 ## Afterwards
 
 - Tick the Phase 0 items in `docs/DESIGN.md` that passed.
+- Write the answers in [api-findings.md](api-findings.md) and add a row to its test log.
 - Remove the `GUESS:` comments in the plugin for anything now confirmed.
-- Set [decision 0008](decisions/0008-outbox-persistence.md) to Accepted, or write a new decision if the cache file did not work.

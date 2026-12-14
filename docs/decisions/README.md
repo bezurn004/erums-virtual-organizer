@@ -23,4 +23,4 @@ A decision is never edited to say something different. To change one, write a ne
 | [0005](0005-seed-folder.md) | Seed CSVs live in `db-batch/seed/` | Accepted |
 | [0006](0006-game-ids-as-keys.md) | Key on the game's own IDs; show human names | Accepted |
 | [0007](0007-trading-first.md) | Trade data capture is the first epic; mining comes later | Accepted |
-| [0008](0008-outbox-persistence.md) | Save the outbox to a dedicated file; warn gently if that fails | Proposed (Phase 0 test) |
+| [0008](0008-outbox-persistence.md) | Save the outbox to a dedicated file; warn gently if that fails | Accepted |

@@ -1,9 +1,10 @@
 --[[
   VendettaTrade - records Vendetta Online market and cargo data.
 
-  Version 0.2.0 is the Phase 0 build: it adds probes that check what the
-  game's API really returns (/vtrade dump, events, cachetest) and a TCP
-  test (/vtrade ping). See docs/DESIGN.md, Phase 0.
+  Version 0.2.x is the Phase 0 build: probes that check what the game's
+  API really returns (/vtrade dump, events, cachetest, idscan) and a TCP
+  test (/vtrade ping). See docs/DESIGN.md, Phase 0, and
+  docs/api-findings.md for what 0.2.0 found in game.
 
   Files (loaded below with dofile):
     main.lua   settings, window, /vtrade command, events
@@ -24,7 +25,7 @@ declare("VendettaTrade", VendettaTrade or {})
 
 local VT = VendettaTrade
 VT.name = "VendettaTrade"
-VT.version = "0.2.0"
+VT.version = "0.2.1"
 VT.command = "vtrade"
 
 -- Settings live in config.ini under this section.
@@ -194,11 +195,9 @@ end
 
 -- Other files ---------------------------------------------------------------
 
--- Phase 0 also tests whether a plugin can be split into several files.
--- GUESS: dofile paths are relative to this plugin's folder. Existing
--- plugins (e.g. TargetTools) call dofile("ui.lua") this way, but it is
--- not in the official docs. Each file is loaded in protected mode, so a
--- failure only disables the commands that file provides.
+-- dofile paths are relative to this plugin's folder (confirmed in game,
+-- 0.2.0). Each file is loaded in protected mode, so a failure only
+-- disables the commands that file provides.
 VT.loaded = {}
 
 local function load_file(name)
@@ -227,8 +226,9 @@ local function usage()
 	msg(c .. " set <key> <value>   change a setting")
 	msg(c .. " dump [all] print station, IDs and market data to chat")
 	msg(c .. " ping       send one test line to the back end")
-	msg(c .. " events on|off|save   show game events in chat, or save them to a file")
+	msg(c .. " events on|all|off|save   show game events in chat (all = with best prices), or save them to a file")
 	msg(c .. " cachetest write [kb] | read | clear   test the cache file")
+	msg(c .. " idscan     list every station ID in every system (saved as CSV)")
 	msg(c .. " help       show this help")
 end
 
@@ -312,16 +312,19 @@ function VT.Command(_, args)
 		VT.Ping()
 	elseif sub == "events" then
 		if not need("probe", "probe.lua") then return end
-		if arg2 == "on" then
+		if arg2 == "on" or arg2 == "all" then
 			VT.probe.events_on = true
-			msg("Game events will be shown in chat. /" .. VT.command .. " events off to stop.")
+			VT.probe.events_all = (arg2 == "all")
+			msg("Game events will be shown in chat" ..
+				(arg2 == "all" and ", including SYSTEM_BEST_PRICE" or " (SYSTEM_BEST_PRICE is logged but not shown; use 'events all')") ..
+				". /" .. VT.command .. " events off to stop.")
 		elseif arg2 == "off" then
 			VT.probe.events_on = false
 			msg("Event display off. Events are still recorded; /" .. VT.command .. " events save writes them to a file.")
 		elseif arg2 == "save" then
 			VT.probe.SaveEventLog()
 		else
-			msg("Usage: /" .. VT.command .. " events on|off|save")
+			msg("Usage: /" .. VT.command .. " events on|all|off|save")
 		end
 	elseif sub == "cachetest" then
 		if not need("probe", "probe.lua") then return end
@@ -334,6 +337,8 @@ function VT.Command(_, args)
 		else
 			msg("Usage: /" .. VT.command .. " cachetest write [kb] | read | clear")
 		end
+	elseif sub == "idscan" then
+		if need("probe", "probe.lua") then VT.probe.IDScan() end
 	else
 		usage()
 	end
@@ -351,8 +356,9 @@ function VT:OnEvent(event, ...)
 		end
 	elseif event == "ENTERED_STATION" then
 		if VT.settings.debug == "YES" and VT.probe then
-			-- GUESS: market data may not be ready the instant the event
-			-- fires, so wait one second before dumping.
+			-- A one-second wait worked in 0.2.0. Whether the market is ready
+			-- the instant the event fires is checked by the event log
+			-- (ENTERED_STATION ... merch=N).
 			pcall(function()
 				VT.dock_timer = VT.dock_timer or Timer()
 				VT.dock_timer:SetTimeout(1000, function()

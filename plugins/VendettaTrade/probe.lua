@@ -8,6 +8,7 @@
     /vtrade events on|off     print game events and their arguments to chat
     /vtrade events save       save the recent event log to a file
     /vtrade cachetest ...     test a dedicated cache file (decision 0008)
+    /vtrade idscan            list every station ID the game knows (round 2)
 
   Function signatures come from the Vendetta Lua wiki (API_Index2 and
   Eventtype pages). Anything the wiki does not state is marked GUESS.
@@ -22,9 +23,10 @@ local probe = {}
 -- Reserved "system" IDs for files written with SaveSystemNotes. They are
 -- far above the real system IDs (about 1-30), so they should never clash
 -- with the player's own system notes.
--- GUESS: SaveSystemNotes accepts any number, not only real system IDs.
+-- Confirmed in game (0.2.0): SaveSystemNotes accepts these IDs.
 probe.CACHE_NOTES_ID = 4770 -- outbox cache file test
 probe.LOG_NOTES_ID = 4771   -- copy of the last dump / event log
+probe.SCAN_NOTES_ID = 4772  -- /vtrade idscan results (CSV)
 
 local function msg(text)
 	print("[VendettaTrade] " .. tostring(text))
@@ -85,21 +87,43 @@ local function load_notes(id)
 	return try(function() return LoadSystemNotes(id) end)
 end
 
--- Grid label from SplitSectorID's h and v.
--- GUESS: h is the column (1 = A ... 16 = P) and v is the row (1 ... 16).
+-- Grid label from SplitSectorID's h and v. Confirmed in game (0.2.0):
+-- h is the column (1 = A ... 16 = P) and v is the row (1 ... 16).
 function probe.GridLabel(h, v)
 	if type(h) ~= "number" or type(v) ~= "number" then return nil end
 	if h < 1 or h > 26 then return nil end
 	return string.char(64 + h) .. "-" .. tostring(v)
 end
 
--- Candidate formula for the sector ID, to test the "sector ID = system ID
--- plus grid position" idea. GUESS: 16x16 grid, numbered row by row.
+-- Sector ID from system and grid position. Confirmed in game (0.2.0) in
+-- Eo and Deneb: a 16x16 grid per system, numbered row by row from 1.
 function probe.SectorIDFormula(systemid, h, v)
 	if type(systemid) ~= "number" or type(h) ~= "number" or type(v) ~= "number" then
 		return nil
 	end
 	return (systemid - 1) * 256 + (v - 1) * 16 + h
+end
+
+-- Station IDs seen in game: sectorid * 256 + n (Esta Outpost 277505 =
+-- 1084 * 256 + 1). Returns sectorid, n.
+function probe.DecodeStationID(id)
+	if type(id) ~= "number" then return nil end
+	return math.floor(id / 256), id % 256
+end
+
+-- The station argument of SYSTEM_BEST_PRICE and GetBestPriceInfoOfItem is a
+-- different number: sectorid * 100 + n (84301 = Deneb K-5, station 1).
+-- GUESS: seen for two stations only. Returns sectorid, n.
+function probe.DecodeLocationID(id)
+	if type(id) ~= "number" then return nil end
+	return math.floor(id / 100), id % 100
+end
+
+-- Short sector name such as "Deneb K-5", or "sector <id>".
+function probe.SectorName(sectorid)
+	local ok, name = try(function() return ShortLocationStr(sectorid) end)
+	if ok and type(name) == "string" then return name end
+	return "sector " .. tostring(sectorid)
 end
 
 -- Dump ----------------------------------------------------------------------
@@ -141,8 +165,8 @@ function probe.CollectDump(max_items)
 		if label then
 			local computed = name .. " " .. label
 			local verdict = "compare with the grid label on your nav map"
-			if loc_ok and type(loc) == "string" then
-				verdict = (loc == computed) and "MATCHES LocationStr" or "DIFFERS from LocationStr"
+			if sloc_ok and type(sloc) == "string" then
+				verdict = (sloc == computed) and "MATCHES ShortLocationStr" or "DIFFERS from ShortLocationStr"
 			end
 			add("Computed label: " .. computed .. "  (" .. verdict .. ")")
 		end
@@ -170,6 +194,11 @@ function probe.CollectDump(max_items)
 		station_line("GetStationFaction(stationid)", function() return GetStationFaction(stid) end)
 		station_line("GetCurrentStationType()", function() return GetCurrentStationType() end)
 		station_line("GetStationLocation(stationid)", function() return GetStationLocation(stid) end)
+		local dsec, dn = probe.DecodeStationID(stid)
+		if dsec then
+			add("Station ID as sectorid*256+n: sector " .. dsec .. " (" .. probe.SectorName(dsec) .. "), n=" .. dn ..
+				((dsec == secid) and "  (MATCHES this sector)" or "  (does not match this sector)"))
+		end
 	else
 		add("(Not docked: station and market lines skipped.)")
 	end
@@ -194,7 +223,12 @@ function probe.CollectDump(max_items)
 	add("--- Merch (what the station sells; price = buy_price) ---")
 	add("GetNumStationMerch(): " .. (n_ok and show(n) or ("ERROR " .. n)))
 	if n_ok and type(n) == "number" then
-		-- GUESS: merch indexes run from 1 to n.
+		-- Round 2 check: is there an item at index 0 or n+1? 0.2.0 showed
+		-- 1..n holds all n items.
+		local z_ok, zero = try(function() return GetStationMerchInfo(0) end)
+		local x_ok, extra = try(function() return GetStationMerchInfo(n + 1) end)
+		add("GetStationMerchInfo(0): " .. (z_ok and show(type(zero) == "table" and zero.name or zero) or ("ERROR " .. zero)) ..
+			"; GetStationMerchInfo(n+1): " .. (x_ok and show(type(extra) == "table" and extra.name or extra) or ("ERROR " .. extra)))
 		for i = 1, math.min(n, max_items) do
 			local ok, info = try(function() return GetStationMerchInfo(i) end)
 			if not ok then
@@ -205,9 +239,9 @@ function probe.CollectDump(max_items)
 				if i == 1 then
 					add("  fields of item 1: " .. keys_of(info))
 				end
-				add(string.format("  [%d] itemid=%s name=%s price=%s vol=%s mass=%s type=%s group=%s",
-					i, show(info.itemid), show(info.name), show(info.price), show(info.volume),
-					show(info.mass), show(info.type), show(info.sortgroup)))
+				add(string.format("  [%d] itemid=%s itemtype=%s name=%s price=%s price2=%s vol=%s mass=%s type=%s group=%s local=%s",
+					i, show(info.itemid), show(info.itemtype), show(info.name), show(info.price), show(info.price2),
+					show(info.volume), show(info.mass), show(info.type), show(info.sortgroup), show(info.locallyproduced)))
 			end
 		end
 		if n > max_items then
@@ -229,9 +263,11 @@ function probe.CollectDump(max_items)
 				local _, qty = try(function() return GetInventoryItemQuantity(itemid) end)
 				local _, where = try(function() return GetInventoryItemLocation(itemid) end)
 				local _, iname = try(function() return GetInventoryItemName(itemid) end)
-				add(string.format("  itemid=%s name=%s qty=%s location=%s price(1)=%s,%s info.price=%s",
-					show(itemid), show(iname or (type(info) == "table" and info.name)), show(qty), show(where),
-					show(value), show(unit), show(type(info) == "table" and info.price or nil)))
+				local _, cost = try(function() return GetInventoryItemUnitCost(itemid) end)
+				local t = (type(info) == "table") and info or {}
+				add(string.format("  itemid=%s itemtype=%s name=%s qty=%s location=%s price(1)=%s,%s info.price=%s price2=%s unitcost=%s GetInventoryItemUnitCost=%s",
+					show(itemid), show(t.itemtype), show(iname or t.name), show(qty), show(where),
+					show(value), show(unit), show(t.price), show(t.price2), show(t.unitcost), show(cost)))
 			end
 		end
 	end)
@@ -246,7 +282,6 @@ function probe.CollectDump(max_items)
 	local d_ok, dn = try(function() return GetNumStationDesiredItems() end)
 	add("GetNumStationDesiredItems(): " .. (d_ok and show(dn) or ("ERROR " .. dn)))
 	if d_ok and type(dn) == "number" then
-		-- GUESS: indexes run from 1 to n.
 		for i = 1, dn do
 			local ok, item = try(function() return GetStationDesiredItem(i) end)
 			add("  [" .. i .. "] " .. (ok and show(item) or ("ERROR " .. item)))
@@ -261,8 +296,13 @@ function probe.CollectDump(max_items)
 			b = b + 1
 			if b > 3 then break end
 			local ok, price, station = try(function() return GetBestPriceInfoOfItem(itemid) end)
+			local where = ""
+			if ok and type(station) == "number" then
+				local lsec, ln = probe.DecodeLocationID(station)
+				where = " = " .. probe.SectorName(lsec) .. " station " .. ln
+			end
 			add("  GetBestPriceInfoOfItem(" .. tostring(itemid) .. "): " ..
-				(ok and (show(price) .. ", station " .. show(station)) or ("ERROR " .. price)))
+				(ok and (show(price) .. ", station " .. show(station) .. where) or ("ERROR " .. price)))
 		end
 	end)
 	if b == 0 then add("  (no cargo to check)") end
@@ -297,13 +337,55 @@ probe.EVENTS = {
 	"TRANSACTION_COMPLETED", "TRANSACTION_FAILED",
 	"INVENTORY_ADD", "INVENTORY_UPDATE", "INVENTORY_REMOVE", "INVENTORY_RECEIVED",
 	"SECTOR_CHANGED", "SHIP_CHANGED",
+	"PLAYER_ENTERED_GAME",
 }
 
 probe.events_on = false
+probe.events_all = false -- also show SYSTEM_BEST_PRICE in chat
 probe.event_log = {}
-local EVENT_LOG_MAX = 200
+local EVENT_LOG_MAX = 1000
 
 probe.listener = probe.listener or {}
+
+-- Names of inventory items seen, so INVENTORY_REMOVE can still name an
+-- item the game has already forgotten.
+local item_names = {}
+local last_money
+
+-- Extra facts worth logging beside an event's own arguments. Round 2
+-- checks whether a trade can be worked out from INVENTORY_* events plus the
+-- change in credits, since TRANSACTION_COMPLETED only carries a counter.
+local function event_context(event, a, b, c)
+	if event == "TRANSACTION_COMPLETED" or event == "TRANSACTION_FAILED" then
+		local ok, money = try(function() return GetMoney() end)
+		if not ok then return "" end
+		local delta = (type(last_money) == "number" and type(money) == "number") and (money - last_money) or nil
+		last_money = money
+		return " credits=" .. show(money) .. (delta and (" change=" .. (delta >= 0 and "+" or "") .. delta) or "")
+	elseif event == "INVENTORY_ADD" or event == "INVENTORY_UPDATE" or event == "INVENTORY_REMOVE" then
+		local _, name = try(function() return GetInventoryItemName(a) end)
+		local _, qty = try(function() return GetInventoryItemQuantity(a) end)
+		local _, where = try(function() return GetInventoryItemLocation(a) end)
+		local _, cost = try(function() return GetInventoryItemUnitCost(a) end)
+		if type(name) == "string" then item_names[a] = name end
+		return " name=" .. show(name or item_names[a]) .. " qty=" .. show(qty) ..
+			" location=" .. show(where) .. " unitcost=" .. show(cost)
+	elseif event == "SYSTEM_BEST_PRICE" then
+		local _, name = try(function() return GetInventoryItemName(a) end)
+		local lsec, ln = probe.DecodeLocationID(c)
+		return " name=" .. show(name) .. (lsec and (" at " .. probe.SectorName(lsec) .. " station " .. ln) or "")
+	elseif event == "SECTOR_CHANGED" then
+		return " = " .. probe.SectorName(a)
+	elseif event == "ENTERED_STATION" then
+		local _, money = try(function() return GetMoney() end)
+		last_money = money
+		local _, stid = try(function() return GetCurrentStationID() end)
+		local _, n = try(function() return GetNumStationMerch() end)
+		return " station=" .. show(stid) .. " merch=" .. show(n)
+	end
+	return ""
+end
+probe.event_context = event_context
 
 function probe.listener:OnEvent(event, ...)
 	local ok, err = pcall(function(...)
@@ -312,14 +394,16 @@ function probe.listener:OnEvent(event, ...)
 		for i = 1, n do
 			parts[#parts + 1] = show(select(i, ...), 200)
 		end
-		local line = event .. "(" .. table.concat(parts, ", ") .. ")"
+		local line = event .. "(" .. table.concat(parts, ", ") .. ")" .. event_context(event, ...)
 		local okt, stamp = pcall(function() return os.time() end)
 		if not okt then stamp = 0 end
 		table.insert(probe.event_log, stamp .. " " .. line)
 		if #probe.event_log > EVENT_LOG_MAX then
 			table.remove(probe.event_log, 1)
 		end
-		if probe.events_on then
+		-- SYSTEM_BEST_PRICE arrives in bursts, one line per cargo item about
+		-- once a minute, so chat shows it only with /vtrade events all.
+		if probe.events_on and (event ~= "SYSTEM_BEST_PRICE" or probe.events_all) then
 			msg("event " .. line)
 		end
 	end, ...)
@@ -345,7 +429,7 @@ function probe.SaveEventLog()
 	end
 	local ok, err = save_notes(table.concat(probe.event_log, "\n"), probe.LOG_NOTES_ID)
 	if ok then
-		msg("Saved " .. #probe.event_log .. " events to settings/<character>/system" .. probe.LOG_NOTES_ID .. "notes.txt")
+		msg("Saved the last " .. #probe.event_log .. " events to settings/<character>/system" .. probe.LOG_NOTES_ID .. "notes.txt")
 	else
 		msg("Could not save the event log: " .. tostring(err))
 	end
@@ -469,6 +553,100 @@ function probe.CacheClear()
 	pcall(gkini.WriteString, CACHE_INI, "cachetest_len", "")
 	pcall(gkini.WriteString, CACHE_INI, "cachetest_sum", "")
 	msg(ok and "Cache test file emptied." or ("Could not empty the cache file: " .. tostring(err)))
+end
+
+-- Station ID scan (round 2) ------------------------------------------------
+
+--[[
+  Tries every station ID the formula allows, sectorid * 256 + n with n = 1
+  to 4, in every system in SystemNames, and records the ones the game
+  names. The result is CSV text for the seed files (decision 0006).
+  One system is scanned per timer tick, so the game does not stall.
+  GUESS: GetStationName works for stations the player has never visited.
+]]
+probe.SCAN_MAX_N = 4
+
+-- Returns a sorted list of numeric system IDs from SystemNames.
+function probe.SystemIDs()
+	local ids = {}
+	try(function()
+		for k, v in pairs(SystemNames) do
+			if type(k) == "number" and type(v) == "string" then ids[#ids + 1] = k end
+		end
+	end)
+	table.sort(ids)
+	return ids
+end
+
+-- Scans one system. Returns a list of CSV lines.
+function probe.ScanSystem(sysid)
+	local rows = {}
+	local _, sysname = try(function() return SystemNames[sysid] end)
+	for v = 1, 16 do
+		for h = 1, 16 do
+			local secid = probe.SectorIDFormula(sysid, h, v)
+			for n = 1, probe.SCAN_MAX_N do
+				local stid = secid * 256 + n
+				local ok, name = try(function() return GetStationName(stid) end)
+				if ok and type(name) == "string" and name ~= "" then
+					local _, faction = try(function() return GetStationFaction(stid) end)
+					local _, check = try(function() return GetSectorIDOfStation(stid) end)
+					rows[#rows + 1] = table.concat({
+						tostring(sysid), '"' .. tostring(sysname) .. '"', tostring(secid),
+						probe.GridLabel(h, v), tostring(stid), '"' .. name:gsub('"', '""') .. '"',
+						tostring(faction), tostring(check == secid),
+					}, ",")
+				end
+			end
+		end
+	end
+	return rows
+end
+
+probe.SCAN_HEADER = "system_id,system_name,sector_id,grid,station_id,station_name,faction,sector_check"
+
+function probe.IDScan(done)
+	if probe.scan_running then
+		msg("A scan is already running.")
+		return
+	end
+	local systems = probe.SystemIDs()
+	if #systems == 0 then
+		msg("SystemNames has no numeric system IDs; cannot scan.")
+		return
+	end
+	msg("Scanning " .. #systems .. " systems for stations, one system per tick...")
+	local lines = { probe.SCAN_HEADER }
+	local i = 0
+	local found = 0
+	probe.scan_running = true
+	local timer = Timer()
+	local function step()
+		local ok, err = pcall(function()
+			i = i + 1
+			local sysid = systems[i]
+			local rows = probe.ScanSystem(sysid)
+			for _, r in ipairs(rows) do lines[#lines + 1] = r end
+			found = found + #rows
+		end)
+		if not ok then
+			msg("Scan stopped at system " .. tostring(systems[i]) .. ": " .. tostring(err))
+			probe.scan_running = false
+			return
+		end
+		if i < #systems then
+			timer:SetTimeout(50, step)
+			return
+		end
+		probe.scan_running = false
+		local text = table.concat(lines, "\n") .. "\n"
+		local saved, serr = save_notes(text, probe.SCAN_NOTES_ID)
+		msg("Scan done: " .. found .. " stations in " .. #systems .. " systems.")
+		msg(saved and ("Saved as CSV in settings/<character>/system" .. probe.SCAN_NOTES_ID .. "notes.txt")
+			or ("Could not save the results: " .. tostring(serr)))
+		if done then pcall(done, lines) end
+	end
+	timer:SetTimeout(50, step)
 end
 
 VT.probe = probe
