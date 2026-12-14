@@ -1,8 +1,8 @@
 # 0009. Compute seed station IDs from the formula; confirm them on docking
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
-- **Decided by:** Blair (to confirm)
+- **Decided by:** Blair
 
 ## Context
 
