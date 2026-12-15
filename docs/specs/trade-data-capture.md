@@ -7,7 +7,7 @@
 
 ## Goal
 
-Record market and cargo data automatically while the player plays. Docking at a station should be enough to record its market. The plugin observes and records only; it never buys, sells or flies for the player. (Plotting and player-confirmed trades are proposed for the separate [assisted-trading epic](../epics/assisted-trading/README.md).)
+Record market and cargo data automatically while the player plays. Docking at a station should be enough to record its market. The plugin observes and records only; it never buys, sells or flies for the player. (Plotting and player-started trades belong to the separate [assisted-trading epic](../epics/assisted-trading/README.md), [decision 0015](../decisions/0015-assisted-trading.md).)
 
 ## Starting point
 

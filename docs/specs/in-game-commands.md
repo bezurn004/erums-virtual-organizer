@@ -210,6 +210,7 @@ All adjustable values sit in the plugin's settings panel (`/vtrade` opens it) an
 | `choose_list_minutes` | How long a numbered list can be chosen from | 60 |
 | `undock_check_seconds` | Delay before the "goods not in your hold" check after undocking | 10 |
 | `allow_grayspace`, `allow_serco` | Include those spaces in routes | off |
+| `assist_enabled` | Allow `choose -n`, `-ap`, `-as`, `-aa` and `go` (assisted-trading epic). When off, `choose` only tracks and reminds | off |
 
 ## Acceptance checks
 

@@ -45,7 +45,7 @@ VendettaTrade will:
 
 - No cloud hosting. A proof of concept comes first, then a cloud move can be considered.
 - No multi-user or community sharing yet. This is planned for later (see [specs/community-use.md](specs/community-use.md)).
-- No automated trading in the core epic. The plugin **observes and records**; it does not buy, sell or fly for the player. Plotting a course and player-confirmed trades are proposed for the separate [assisted-trading epic](epics/assisted-trading/README.md) ([decision 0015](decisions/0015-assisted-trading.md)); flying stays with the player always.
+- No automated trading in the core epic. The plugin **observes and records**; it does not buy, sell or fly for the player. Plotting a course and trades the player starts or confirms belong to the separate [assisted-trading epic](epics/assisted-trading/README.md) ([decision 0015](decisions/0015-assisted-trading.md)), behind a setting that is off by default; flying stays with the player always.
 - No in-game route analysis. The plugin stays thin; analysis lives in the back end.
 
 ### Epics
@@ -173,7 +173,7 @@ The roadmap lives in the epics, one document per phase: see [epics/README.md](ep
 | Epic | Phases | Now |
 |---|---|---|
 | [Core](epics/core/README.md) | [0](epics/core/phase-0.md), [1](epics/core/phase-1.md), [2](epics/core/phase-2.md), [3](epics/core/phase-3.md), [4](epics/core/phase-4.md), [5](epics/core/phase-5.md) | Phases 0–2 complete; Phase 3 (web UI) next |
-| [Assisted trading](epics/assisted-trading/README.md) | [A1](epics/assisted-trading/phase-a1.md), [A2](epics/assisted-trading/phase-a2.md), [A3](epics/assisted-trading/phase-a3.md) | Planned; waits on decision 0015 |
+| [Assisted trading](epics/assisted-trading/README.md) | [A1](epics/assisted-trading/phase-a1.md), [A2](epics/assisted-trading/phase-a2.md), [A3](epics/assisted-trading/phase-a3.md) | Planned; starts after core Phase 3 |
 | [Mining](epics/mining/README.md) | written when work starts | Later |
 
 ---

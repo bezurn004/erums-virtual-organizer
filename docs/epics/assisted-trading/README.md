@@ -1,6 +1,6 @@
 # Assisted trading epic
 
-- **Status:** Planned. Starts after core Phase 3, once [decision 0015](../../decisions/0015-assisted-trading.md) is accepted.
+- **Status:** Planned. Starts after core Phase 3. [Decision 0015](../../decisions/0015-assisted-trading.md) accepted 2026-12-15.
 
 ## Goal
 
@@ -13,7 +13,7 @@ From [decision 0015](../../decisions/0015-assisted-trading.md):
 - **The player starts every trade.** Either by confirming a prompt while docked, or in advance with `/vtrade choose N -ap/-as/-aa`, which runs the trade when the player docks at that station. The player always flies and docks, so nothing trades while they are away.
 - **Check before trading.** Re-read the live station price and stop if it moved past the plan's limit, if credits or cargo space are short, or if another transaction is in progress. Each plan has a spending cap and only sells what it bought.
 - **Never fly.** Plotting a course in the PDA is fine; steering, jumping and docking stay with the player.
-- **Game rules.** Before release, confirm with the VO community or developers that player-confirmed trading plugins are acceptable.
+- **Off by default.** Every assisted command is disabled until the player turns on `assist_enabled`.
 
 ## Phases
 
