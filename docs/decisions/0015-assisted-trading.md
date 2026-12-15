@@ -1,6 +1,6 @@
 # 0015. Allow player-confirmed navigation and trading in an assisted-trading epic
 
-- **Status:** Proposed
+- **Status:** Approved
 - **Date:** 2026-12-15
 - **Proposed by:** Claude, from Blair's amendment to decision 0013, for Blair to accept or change
 
@@ -16,7 +16,8 @@ Create an assisted-trading epic in which the plugin may plot courses and make tr
 2. Before each trade the plugin re-reads the live price and stops if it moved past the plan's limit, or if credits, cargo space or a transaction in progress block it. Each plan has a spending cap and only sells what it bought.
 3. The plugin never flies, jumps or docks. Setting the PDA course is allowed.
 4. The core epic stays observe-only; this permission applies only to code in the assisted-trading epic, which can be switched off in the settings.
-5. Before release, check with the VO community or developers that this is acceptable.
+5. ~Before release, check with the VO community or developers that this is acceptable.~ strike this
+    If the developer did not attend for automated purchase / sale of goods they would not have exposed it in the API. 99% certain that other plugins already auto-purchase items for the player based on configuration.
 
 ## Alternatives considered
 
@@ -27,4 +28,5 @@ Create an assisted-trading epic in which the plugin may plot courses and make tr
 
 - When accepted, the observe-only rule in DESIGN.md, CLAUDE.md and the capture spec is reworded to name this exception.
 - The plugin gains a write path into the game, so it needs its own tests with stand-ins for the trade functions, and its own in-game probe.
+- The plugin can be configured at installation with either read-only behaviors or auto-assisted features based on user's preference on plugin use. This would require an installer with seperate code paths.
 - See [epics/assisted-trading/](../epics/assisted-trading/README.md) for the phases.
