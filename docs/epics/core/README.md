@@ -26,4 +26,4 @@ Record Vendetta Online market and cargo data automatically while you play, keep 
 
 ## Specs
 
-[trade-data-capture.md](../../specs/trade-data-capture.md) (plugin), [ingest-and-database.md](../../specs/ingest-and-database.md), [api-and-analysis.md](../../specs/api-and-analysis.md), [web-ui.md](../../specs/web-ui.md), and the wire [protocol](../../protocol.md).
+[trade-data-capture.md](../../specs/trade-data-capture.md) (plugin), [ingest-and-database.md](../../specs/ingest-and-database.md), [api-and-analysis.md](../../specs/api-and-analysis.md), [web-ui.md](../../specs/web-ui.md), [in-game-commands.md](../../specs/in-game-commands.md), and the wire [protocol](../../protocol.md).

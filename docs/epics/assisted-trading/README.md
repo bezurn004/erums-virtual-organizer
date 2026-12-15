@@ -23,4 +23,4 @@ From [decision 0015](../../decisions/0015-assisted-trading.md):
 | [A2](phase-a2.md) | Player-confirmed buy and sell at a station |
 | [A3](phase-a3.md) | Trade plans from the web UI, carried out stop by stop with confirmation |
 
-Feasibility notes for each piece: [decision 0013, review section](../../decisions/0013-in-game-query-commands.md#review-feasibility-and-implementation-claude-2026-12-15).
+Commands, consignment stages and edge cases: [specs/in-game-commands.md](../../specs/in-game-commands.md#consignments-vtrade-choose-assisted-trading-epic). Feasibility notes for each piece: [decision 0013, review section](../../decisions/0013-in-game-query-commands.md#review-feasibility-and-implementation-claude-2026-12-15).

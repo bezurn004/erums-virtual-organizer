@@ -16,7 +16,7 @@ Add query commands to the plugin that ask the back end over the existing connect
 - Ingest calls the same analysis code the API uses and replies on the same connection with `{"reply": "<id>", "lines": ["...", "..."]}`: chat lines already formatted, short enough for the chat window (at most about 10 lines). The plugin prints them as they are, so formatting changes need no plugin update.
 - Ingest keeps accepting version 1 messages.
 
-Commands: 
+Commands (usage examples, output and edge cases for each are in [specs/in-game-commands.md](../specs/in-game-commands.md)):
 
 Navigable:
 `/vtrade routes`
