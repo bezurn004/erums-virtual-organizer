@@ -4,6 +4,8 @@ A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market
 
 **Status:** v0.4.0, the Phase 2 build. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/phase2-testing.md](docs/phase2-testing.md).
 
+Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
+
 It has two parts: the **plugin** in the game, and the **back end**, which runs in Docker on the same PC and stores what the plugin sends. The plugin only watches and records. It never buys, sells or flies for you.
 
 ## Install the back end

@@ -19,7 +19,7 @@ VendettaTrade records Vendetta Online market and cargo data automatically. A Lua
 - **Python:** 3.12+, `ruff` for linting and formatting, `pytest` for tests. Add tests with every ingest or analysis change.
 - **Networking:** publish container ports on `127.0.0.1` only.
 - **Scope:** the plugin observes and records; it must not buy, sell or fly for the player.
-- **Docs:** user-facing text in plain language. Keep README install and usage steps current.
+- **Docs:** user-facing text in plain language. Keep README install and usage steps, and `docs/user-guide.md` (running, troubleshooting, commands), current.
 
 ## Useful commands (once they exist)
 - `docker compose up -d` starts db, ingest and api (API docs at http://127.0.0.1:8000/docs)

@@ -10,6 +10,7 @@ Start here. This page gives the goals, the architecture and the roadmap. Details
 
 | Document | What it holds |
 |---|---|
+| [`docs/user-guide.md`](user-guide.md) | For players: running and troubleshooting the back end, and the `/vtrade` commands |
 | `docs/DESIGN.md` (this page) | Goals, architecture, repository layout, roadmap with checklists |
 | [`docs/decisions/`](decisions/) | One short record per decision: what, why, alternatives |
 | [`docs/specs/`](specs/) | One spec per epic or component, with acceptance checks |
@@ -112,6 +113,7 @@ vendetta-trade-plugin/
 ├── LICENSE                    # GPLv3
 ├── docs/
 │   ├── DESIGN.md              # this overview
+│   ├── user-guide.md          # running, troubleshooting, /vtrade commands
 │   ├── background.md          # lessons from the spreadsheet prototype
 │   ├── protocol.md            # wire protocol
 │   ├── api-findings.md        # Phase 0 results: what each VO API call really returns

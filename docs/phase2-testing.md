@@ -2,21 +2,22 @@
 
 These steps check [DESIGN.md, Phase 2](DESIGN.md#phase-2-api-and-core-analysis) on your PC: plugin 0.4.0 sends your inventory, trades and best prices, and the new `api` container answers questions about them in the browser. Write what you see under each test (tick the box, add notes or screenshots), and anything surprising in [api-findings.md](api-findings.md).
 
-Commands below are for PowerShell, run in the repository folder. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
+Commands below are for PowerShell, run in the repository folder. If something does not start or a page will not load, see [Check that everything works](user-guide.md#3-check-that-everything-works) and [Troubleshooting](user-guide.md#4-troubleshooting) in the user guide. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
 
 **Result:** not run yet.
 
 ## Before you start
 
 1. Start **Docker Desktop**.
-2. Rebuild and start the back end (your Phase 1 data is kept; ingest adds the new tables when it starts):
+2. Make sure your copy of the repository has this pull request's code: `git fetch origin`, `git checkout claude/project-thread-ekdtjy`, `git pull`. `docker-compose.yml` should have an `api:` section.
+3. Rebuild and start the back end (your Phase 1 data is kept; ingest adds the new tables when it starts):
    ```
    docker compose up -d --build
    ```
-3. `docker compose ps` should list `db` (healthy), `ingest` and the new `api` (`127.0.0.1:8000->8000/tcp`).
-4. Open http://127.0.0.1:8000/health. **Expect:** `"status": "ok"`, `"schema_revision": "0002"`, and `raw_events` about the number of messages from your Phase 1 tests.
-5. Optional: `docker compose exec ingest pytest` runs the back-end tests against the separate test database.
-6. Copy the whole `plugins/VendettaTrade` folder into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`.
+4. `docker compose ps` should list `db` (healthy), `ingest` and the new `api` (`127.0.0.1:8000->8000/tcp`).
+5. Open http://127.0.0.1:8000/health. **Expect:** `"status": "ok"`, `"schema_revision": "0002"`, and `raw_events` about the number of messages from your Phase 1 tests.
+6. Optional: `docker compose exec ingest pytest` runs the back-end tests against the separate test database.
+7. Copy the whole `plugins/VendettaTrade` folder into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`.
 
 ## Test 1: shorter `/vtrade status`
 
