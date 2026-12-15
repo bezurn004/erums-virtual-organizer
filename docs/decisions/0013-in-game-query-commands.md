@@ -1,6 +1,6 @@
 # 0013. Answer in-game query commands from the back end
 
-- **Status:** Approved
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Proposed by:** Claude, amended by Blair (command flags, automation), reviewed by Claude; split into epics by Blair's choice on 2026-12-15
 
@@ -95,7 +95,8 @@ Blair chose on 2026-12-15 to keep the core epic observe-only and give navigation
 
 - **Core epic, Phase 3:** the query commands and the flags that need no new game data. In the core epic the commands only display information.
 - **Core epic, Phase 4:** the flags that need an in-game probe first: `-s`, `stock -t`, and ledger categories beyond trade.
-- **Assisted-trading epic:** `-n` (plotting, Phase A1), player-confirmed buy and sell (Phase A2) and plans sent from the web UI (Phase A3), under the rules in [decision 0015](0015-assisted-trading.md).
+- **Assisted-trading epic:** `/vtrade choose N` with `-n` (plotting, Phase A1), `-ap`, `-as` and `-aa` (buy and sell, Phase A2), and plans sent from the web UI (Phase A3), under the rules in [decision 0015](0015-assisted-trading.md). In the core epic the query lists are numbered so `choose` can refer to them later.
+- **`-j N` counts systems** (Blair, 2026-12-15): routes within N systems of here; without `-j`, the whole known universe.
 
 Blair's original automation notes, kept for the record: let the user choose from the displayed results and set an auto-nav in the PDA for `routes`, `here` and `best`; buy and sell based on their selection as a user-guided mission; the player always flies; the web UI can send a chosen route to the game, with buy and sell orders queued for each stop.
 

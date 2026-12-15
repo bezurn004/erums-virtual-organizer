@@ -12,7 +12,7 @@ Until now the project rule was that the plugin observes and records; it never bu
 
 Create an assisted-trading epic in which the plugin may plot courses and make trades, under these rules:
 
-1. Every buy or sell is triggered by the player: a typed command or a confirmed prompt while docked. Nothing trades on its own or while the player is away.
+1. Every buy or sell is started by the player: a confirmed prompt while docked, or in advance with `/vtrade choose N -ap`, `-as` or `-aa` ([decision 0013](0013-in-game-query-commands.md)), in which case it runs when the player docks at that station. The player always flies and docks themselves, so nothing trades while they are away.
 2. Before each trade the plugin re-reads the live price and stops if it moved past the plan's limit, or if credits, cargo space or a transaction in progress block it. Each plan has a spending cap and only sells what it bought.
 3. The plugin never flies, jumps or docks. Setting the PDA course is allowed.
 4. The core epic stays observe-only; this permission applies only to code in the assisted-trading epic, which can be switched off in the settings.

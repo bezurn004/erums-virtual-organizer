@@ -4,8 +4,8 @@
 - **Status:** Planned
 
 - [ ] Probe: does `NavRoute.SetFinalDestination(sectorid)` plot across systems by itself, or is the full sector list needed (`NavRoute.SetFullRoute`)? Record in [api-findings.md](../../api-findings.md).
-- [ ] The plugin remembers the last list a query command printed. `-n N` plots row N: first to the buy station, then the sell station.
+- [ ] `/vtrade choose N` accepts row N of the last list a query command printed as the current consignment. With `-n`, it plots the course: first to the buy station, then the sell station. After undocking, it warns in chat if the consignment's goods are not in the hold.
 - [ ] Back end: return the sector path for a route when the game cannot plot it.
 - [ ] Check every argument before calling `NavRoute` (a wrong type breaks the HUD, per the wiki).
 
-**Exit check:** `/vtrade routes` then `/vtrade routes -n 1` shows the course in the PDA, and the player can fly it without plotting by hand.
+**Exit check:** `/vtrade routes` then `/vtrade choose 1 -n` shows the course in the PDA, and the player can fly it without plotting by hand.

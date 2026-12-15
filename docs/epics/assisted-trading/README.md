@@ -10,7 +10,7 @@ Remove the tedious clicks between choosing a trade and making it. The player pic
 
 From [decision 0015](../../decisions/0015-assisted-trading.md):
 
-- **The player triggers every trade.** A buy or sell happens only when the player types a command or confirms a prompt while docked. Nothing trades while the player is away.
+- **The player starts every trade.** Either by confirming a prompt while docked, or in advance with `/vtrade choose N -ap/-as/-aa`, which runs the trade when the player docks at that station. The player always flies and docks, so nothing trades while they are away.
 - **Check before trading.** Re-read the live station price and stop if it moved past the plan's limit, if credits or cargo space are short, or if another transaction is in progress. Each plan has a spending cap and only sells what it bought.
 - **Never fly.** Plotting a course in the PDA is fine; steering, jumping and docking stay with the player.
 - **Game rules.** Before release, confirm with the VO community or developers that player-confirmed trading plugins are acceptable.
