@@ -285,3 +285,117 @@ def rank_routes(
 
     routes.sort(key=_SORT_KEYS[params.sort], reverse=True)
     return routes[: params.limit], skipped
+
+
+# Phase 3: in-game queries ------------------------------------------------------
+
+
+class Reach:
+    """Jumps and system hops over the recorded jumps, with the range rules
+    of RouteParams (risky space, max_systems from near_sector)."""
+
+    def __init__(self, links: Iterable[tuple[int, int]], params: RouteParams):
+        links = list(links)
+        self.params = params
+        self._sys_graph = system_graph(links)
+        self._sys_cache: dict[int, dict[int, int]] = {}
+
+    def system_hops(self, a_sector: int, b_sector: int) -> int | None:
+        a, b = ids.split_sector_id(a_sector)[0], ids.split_sector_id(b_sector)[0]
+        if a not in self._sys_cache:
+            self._sys_cache[a] = jumps_from(self._sys_graph, a)
+        return self._sys_cache[a].get(b)
+
+    def allowed(self, st: Station) -> bool:
+        return _allowed(st, self.params)
+
+    def in_range(self, st: Station) -> bool:
+        p = self.params
+        if p.max_systems is None or p.near_sector is None:
+            return True
+        n = self.system_hops(p.near_sector, st.sector_id)
+        return n is not None and n <= p.max_systems
+
+
+@dataclass(frozen=True)
+class Holding:
+    """Goods you own: in your ship (station_id None) or stored at a station."""
+
+    item_type_id: int
+    quantity: int
+    unit_cost: int | None  # what you paid; None (mined, or unknown) counts as 0
+    station_id: int | None = None
+
+
+@dataclass
+class OwnedRoute:
+    item: Item
+    holding: Holding
+    sell: Quote
+    sell_station: Station
+    systems: int | None
+
+    @property
+    def cost(self) -> int:
+        return self.holding.unit_cost or 0
+
+    @property
+    def profit(self) -> int:
+        return (self.sell.price - self.cost) * self.holding.quantity
+
+    @property
+    def cu(self) -> float | None:
+        v = self.item.volume_cu
+        return None if v is None else v * self.holding.quantity
+
+
+def rank_owned(
+    holdings: Iterable[Holding],
+    sells: Iterable[Quote],
+    items: dict[int, Item],
+    stations: dict[int, Station],
+    reach: Reach,
+    here_station: int | None = None,
+    here_sector: int | None = None,
+) -> tuple[list[OwnedRoute], dict[str, int]]:
+    """The best place to sell each lot of goods you own, best profit first.
+
+    A lot is sold somewhere else than where it is (for goods in your ship:
+    not the station you are docked at). System hops are counted from where
+    you are (here_sector) when known, else from where the goods are stored.
+    """
+    skipped = {"risky_space": 0, "too_far": 0}
+    sell_by_item: dict[int, list[Quote]] = {}
+    for q in sells:
+        sell_by_item.setdefault(q.item_type_id, []).append(q)
+    out = []
+    for h in holdings:
+        item = items.get(h.item_type_id)
+        if item is None or h.quantity <= 0:
+            continue
+        where = h.station_id if h.station_id is not None else here_station
+        best: tuple[Quote, Station] | None = None
+        for q in sorted(sell_by_item.get(h.item_type_id, []), key=lambda q: -q.price):
+            st = stations.get(q.station_id)
+            if st is None or q.station_id == where:
+                continue
+            if not reach.allowed(st):
+                skipped["risky_space"] += 1
+                continue
+            if not reach.in_range(st):
+                skipped["too_far"] += 1
+                continue
+            best = (q, st)
+            break
+        if best is None:
+            continue
+        q, st = best
+        start = here_sector
+        if start is None and h.station_id is not None and h.station_id in stations:
+            start = stations[h.station_id].sector_id
+        hops = reach.system_hops(start, st.sector_id) if start is not None else None
+        route = OwnedRoute(item, h, q, st, hops)
+        if route.profit > 0:
+            out.append(route)
+    out.sort(key=lambda r: -r.profit)
+    return out, skipped

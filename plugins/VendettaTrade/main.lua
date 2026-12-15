@@ -1,10 +1,11 @@
 --[[
   VendettaTrade - records Vendetta Online market and cargo data.
 
-  Version 0.4.x is the Phase 2 build: it records each station's market
-  when you dock, your jumps between sectors, your trades, your inventory
-  and the best prices the game reports for your cargo, and sends them to
-  the back end on this PC (docs/DESIGN.md, Phase 2). What the game's API
+  It records each station's market when you dock, your jumps between
+  sectors, your trades, your inventory and the best prices the game
+  reports for your cargo, and sends them to the back end on this PC.
+  Version 0.5.x (Phase 3) adds read-only query commands answered by the
+  back end: /vtrade routes, here, best, stock, ledger. What the game's API
   returns is in docs/api-findings.md.
 
   Files (loaded below with dofile):
@@ -14,6 +15,7 @@
     net.lua      back-end client, and the /vtrade ping test
     capture.lua  game events -> protocol messages
     probe.lua    debug probes (/vtrade dump, events)
+    query.lua    /vtrade routes, here, best, stock, ledger, more
 
   API notes (checked against the Vendetta Lua wiki and existing plugins):
     declare(name, value)            - creates a global the plugin sandbox allows
@@ -42,6 +44,9 @@ VT.defaults = {
 	backend_port = "47700",     -- ingest service TCP port
 	capture_enabled = "YES",    -- record and send market data
 	debug = "NO",               -- YES prints a dump to chat on every dock
+	max_price_age_days = "7",   -- queries ignore prices older than this
+	allow_grayspace = "NO",     -- queries include Grayspace stations
+	allow_serco = "NO",         -- queries include Serco stations
 }
 
 VT.settings = {}
@@ -91,6 +96,18 @@ local validators = {
 		if v == "YES" or v == "NO" then return v end
 	end,
 	capture_enabled = function(v)
+		v = string.upper(tostring(v))
+		if v == "YES" or v == "NO" then return v end
+	end,
+	max_price_age_days = function(v)
+		local n = tonumber(v)
+		if n and n > 0 and n <= 3650 then return tostring(n) end
+	end,
+	allow_grayspace = function(v)
+		v = string.upper(tostring(v))
+		if v == "YES" or v == "NO" then return v end
+	end,
+	allow_serco = function(v)
 		v = string.upper(tostring(v))
 		if v == "YES" or v == "NO" then return v end
 	end,
@@ -219,6 +236,7 @@ load_file("outbox.lua")
 load_file("net.lua")
 load_file("capture.lua")
 load_file("probe.lua")
+load_file("query.lua")
 
 local function need(module, file)
 	if VT[module] then return true end
@@ -232,6 +250,12 @@ local function usage()
 	local c = "/" .. VT.command
 	msg(c .. "            open the window")
 	msg(c .. " status [files]   connection, unsent updates, settings; 'files' lists the Lua files")
+	msg(c .. " routes [-j N] [-l] [-bl] [-t tg,or]   best trades from here")
+	msg(c .. " here [-j N] [-l]   what this station pays for your cargo")
+	msg(c .. " best <item> [-j N] [-l]   cheapest sellers and best payers")
+	msg(c .. " stock [-l N] [-sn|-sq [asc|desc]]   what you own and where")
+	msg(c .. " ledger [-d N] [-t]   credits in and out over N days")
+	msg(c .. " more       the rest of the last answer")
 	msg(c .. " sync       send your full inventory to the back end now")
 	msg(c .. " connect | disconnect   connect to the back end now, or stop")
 	msg(c .. " settings   list saved settings")
@@ -365,6 +389,13 @@ function VT.Command(_, args)
 		else
 			msg("The game gave no inventory list, so nothing was sent.")
 		end
+	elseif sub == "routes" or sub == "here" or sub == "best" or sub == "stock" or sub == "ledger" then
+		if not need("query", "query.lua") then return end
+		local rest = {}
+		for i = 2, #(args or {}) do rest[#rest + 1] = args[i] end
+		VT.query.Ask(sub, rest)
+	elseif sub == "more" then
+		if need("query", "query.lua") then VT.query.More() end
 	elseif sub == "settings" then
 		for _, key in ipairs(sorted_keys(VT.defaults)) do
 			msg(key .. " = " .. tostring(VT.settings[key]))

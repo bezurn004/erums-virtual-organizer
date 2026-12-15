@@ -2,6 +2,8 @@
 
 Phase 1 types: hello, docked, station_snapshot, sector_changed.
 Phase 2 types: transaction, inventory_snapshot, best_price.
+Protocol v2 (Phase 3) adds query: a question from a /vtrade command,
+answered on the connection and never stored. Events stay valid as v1.
 Any other type gets a nack.
 """
 
@@ -11,7 +13,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 
-SUPPORTED_VERSIONS = (1,)
+SUPPORTED_VERSIONS = (1, 2)
+QUERY_MIN_VERSION = 2
 
 
 def _list_or_empty(value: Any) -> Any:
@@ -184,6 +187,43 @@ Message = Annotated[
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
 
 
+class HeldItem(_Model):
+    item_type_id: int | None = None
+    name: str | None = None
+    quantity: int | None = None
+    unit_cost: int | None = None
+    location: int | None = None  # 0 = in the ship, else the station ID
+
+
+class QueryContext(_Model):
+    """Where the player is and what they carry, as the plugin sees it now."""
+
+    docked: bool = False
+    station_id: int | None = None
+    sector_id: int | None = None
+    credits: int | None = None
+    cargo_max: int | None = None
+    cargo_used: int | None = None
+    held: Annotated[list[HeldItem], LuaList] = Field(default_factory=list)
+    max_price_age_days: float | None = None
+    allow_grayspace: bool = False
+    allow_serco: bool = False
+
+
+class QueryPayload(_Model):
+    name: Annotated[str, Field(min_length=1, max_length=40)]
+    args: Annotated[list[str], LuaList] = Field(default_factory=list)
+    context: QueryContext = Field(default_factory=QueryContext)
+
+
+class Query(_Envelope):
+    type: Literal["query"]
+    payload: QueryPayload
+
+
+query_adapter: TypeAdapter[Query] = TypeAdapter(Query)
+
+
 class MessageError(ValueError):
     """A line that cannot be accepted. msg_id is set when the line had one."""
 
@@ -193,7 +233,7 @@ class MessageError(ValueError):
         self.msg_id = msg_id
 
 
-def parse_message(data: Any) -> Message:
+def parse_message(data: Any) -> Message | Query:
     """Validate one decoded JSON line. Raises MessageError."""
     if not isinstance(data, dict):
         raise MessageError("message is not a JSON object")
@@ -201,6 +241,10 @@ def parse_message(data: Any) -> Message:
     if data.get("v") not in SUPPORTED_VERSIONS:
         raise MessageError(f"unsupported protocol version: {data.get('v')!r}", msg_id)
     try:
+        if data.get("type") == "query":
+            if data["v"] < QUERY_MIN_VERSION:
+                raise MessageError("query needs protocol v2", msg_id)
+            return query_adapter.validate_python(data)
         return message_adapter.validate_python(data)
     except ValueError as exc:
         first = exc.errors()[0] if hasattr(exc, "errors") else None

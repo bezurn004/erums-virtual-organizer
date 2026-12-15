@@ -2,7 +2,7 @@
 
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
+**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game with `/vtrade routes`, `here`, `best`, `stock` and `ledger`. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
@@ -75,6 +75,12 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 | `/vtrade` | Open the VendettaTrade window |
 | `/vtrade status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
 | `/vtrade status files` | List the plugin's Lua files and whether each loaded |
+| `/vtrade routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
+| `/vtrade here` | Docked: what this station pays for your cargo, and where to sell each item instead |
+| `/vtrade best <item>` | The cheapest sellers and best payers for one item (`/vtrade best silk`) |
+| `/vtrade stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
+| `/vtrade ledger` | Credits in and out over the last day (`-d 7` for a week, `-t` the total only) |
+| `/vtrade more` | The rest of a long answer (answers show 10 lines at a time) |
 | `/vtrade sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/vtrade connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
 | `/vtrade settings` | List the saved settings in chat |
@@ -83,6 +89,8 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 | `/vtrade ping` | Send one test line to the back end and show the reply |
 | `/vtrade events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 | `/vtrade help` | Show the command list |
+
+The query commands (`routes`, `here`, `best`, `stock`, `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
 
 `dump` and `events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
 
@@ -100,6 +108,8 @@ Settings are saved in the game's `config.ini` under the `[VendettaTrade]` sectio
 | `backend_port` | `47700` | The back end's TCP port |
 | `capture_enabled` | `YES` | `NO` stops recording and disconnects from the back end |
 | `debug` | `NO` | `YES` prints a dump to chat every time you dock, and shows updates the back end refused |
+| `max_price_age_days` | `7` | The query commands ignore prices older than this |
+| `allow_grayspace`, `allow_serco` | `NO` | `YES` lets the query commands include Grayspace or Serco stations |
 
 ## Development
 

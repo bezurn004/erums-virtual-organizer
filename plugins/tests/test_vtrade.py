@@ -254,7 +254,7 @@ def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
     assert "VendettaTrade 0.5.0" in text
-    for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua"):
+    for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
@@ -262,7 +262,7 @@ def test_status_is_short(game):
     lines = [line.removeprefix("[VendettaTrade] ") for line in run(game, "status")]
     assert lines[0] == "VendettaTrade 0.5.0"
     assert lines[1] == (
-        "  Lua files loaded [5]: verbose check file status with '/vtrade status files'"
+        "  Lua files loaded [6]: verbose check file status with '/vtrade status files'"
     )
     assert lines[2].startswith("  connection: off (127.0.0.1:")
     assert lines[3] == ("  acks: 0, last: never, refused: 0, unsent updates: 0 (0 KB)")
@@ -276,7 +276,7 @@ def test_status_is_short(game):
 def test_status_shows_a_failed_file(game):
     game.execute('VendettaTrade.loaded["extra.lua"] = "FAILED: boom"')
     text = "\n".join(run(game, "status"))
-    assert "Lua files loaded [5], FAILED [1]" in text
+    assert "Lua files loaded [6], FAILED [1]" in text
     assert "extra.lua: FAILED: boom" in "\n".join(run(game, "status", "files"))
 
 
@@ -445,6 +445,7 @@ class FakeIngest:
 
     def __init__(self, mode: str = "ack") -> None:
         self.mode = mode
+        self.answers: dict[str, list[str]] = {}
         self.lines: list[dict] = []
         self.connections = 0
         self.srv = socket.socket()
@@ -480,7 +481,13 @@ class FakeIngest:
                     raw, buf = buf.split(b"\n", 1)
                     msg = json.loads(raw)
                     self.lines.append(msg)
-                    if self.mode == "ack":
+                    if msg.get("type") == "query" and self.mode != "silent":
+                        lines = self.answers.get(msg["payload"]["name"], ["ok"])
+                        if self.mode == "nack":
+                            reply = {"nack": msg["id"], "error": "unsupported protocol version: 2"}
+                        else:
+                            reply = {"reply": msg["id"], "lines": lines}
+                    elif self.mode == "ack":
                         reply = {"ack": msg["id"]}
                     elif self.mode == "nack":
                         reply = {"nack": msg["id"], "error": "payload.x: bad"}
@@ -933,3 +940,97 @@ def test_phase2_messages_pass_ingest_validation(live, ingest):
     ]
     for m in ingest.lines:
         parse_message(m)
+
+
+# Phase 3: query commands (protocol v2) -------------------------------------
+
+
+def test_json_decoder(game):
+    decode = game.eval("VendettaTrade.json.decode")
+    v = decode('{"reply":"q-1","lines":["a \\"b\\" \\u00e9","+2,592"],"n":-1.5e2,"ok":true}')
+    assert v["reply"] == "q-1" and v["lines"][1] == 'a "b" \u00e9' and v["lines"][2] == "+2,592"
+    assert v["n"] == -150 and v["ok"] is True
+    value, err = decode("{bad")
+    assert value is None and "json" in err
+
+
+def test_query_without_connection(game):
+    text = "\n".join(run(game, "routes"))
+    assert "back end not connected; try /vtrade connect" in text
+
+
+def test_query_sends_context_and_prints_reply(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB)
+    live.execute(
+        "function GetInventoryItemLocation(id) if id == 501 then return 215809 end return 0 end"
+    )
+    ingest.answers["routes"] = ["Routes in this system (trade goods), hold 60 cu:", "[1] x"]
+    run(live, "routes", "-j", "3", "-t", "or")
+    assert pump(live, lambda: "[1] x" in all_chat(live))
+    q = ingest.lines[-1]
+    assert q["v"] == 2 and q["type"] == "query" and q["id"].startswith("q-")
+    assert q["payload"]["name"] == "routes"
+    assert q["payload"]["args"] == ["-j", "3", "-t", "or"]
+    ctx = q["payload"]["context"]
+    assert ctx["docked"] is True and ctx["station_id"] == 215809 and ctx["sector_id"] == 843
+    assert ctx["credits"] == live.eval("money") and ctx["cargo_max"] == 60
+    assert ctx["max_price_age_days"] == 7 and ctx["allow_grayspace"] is False
+    # Goods in the ship and stored at this station.
+    assert sorted(h["location"] for h in ctx["held"]) == [0, 215809]
+    # Not kept in the outbox, and the next outbox message still goes out.
+    assert outbox_count(live) == 0
+
+
+def test_long_answers_are_paged(live, ingest):
+    ingest.answers["stock"] = [f"line {i}" for i in range(1, 24)]
+    before = len(all_chat(live))
+    run(live, "stock")
+    assert pump(live, lambda: any("more: /vtrade more" in x for x in all_chat(live)))
+    shown = all_chat(live)[before:]
+    assert shown[:9] == [f"line {i}" for i in range(1, 10)]
+    assert shown[9] == "... 14 more: /vtrade more"
+    assert run(live, "more") == [f"line {i}" for i in range(10, 19)] + ["... 5 more: /vtrade more"]
+    assert run(live, "more") == [f"line {i}" for i in range(19, 24)]
+    assert "Nothing more to show." in "\n".join(run(live, "more"))
+
+
+def test_query_refused_by_an_old_back_end(monkeypatch):
+    srv = FakeIngest(mode="nack")
+    try:
+        monkeypatch.chdir(PLUGIN)
+        lua = load_plugin(srv.port)
+        assert pump(lua, lambda: lua.eval("VendettaTrade.net.client.state") == "connected")
+        run(lua, "ledger")
+        assert pump(lua, lambda: any("refused the query" in x for x in all_chat(lua)))
+        assert lua.eval("VendettaTrade.net.client.state") == "connected"
+    finally:
+        srv.close()
+
+
+def test_query_timeout(monkeypatch):
+    srv = FakeIngest(mode="silent")
+    try:
+        monkeypatch.chdir(PLUGIN)
+        lua = load_plugin(srv.port)
+        assert pump(lua, lambda: lua.eval("VendettaTrade.net.client.state") == "connected")
+        run(lua, "here")
+        assert pump(lua, lambda: srv.types()[-1:] == ["query"])
+        lua.globals().fire_timers()
+        assert any("No answer from the back end" in x for x in all_chat(lua))
+    finally:
+        srv.close()
+
+
+def test_query_settings(game):
+    assert "max_price_age_days = 30" in "\n".join(run(game, "set", "max_price_age_days", "30"))
+    assert "Invalid value" in "\n".join(run(game, "set", "max_price_age_days", "-1"))
+    assert "allow_serco = YES" in "\n".join(run(game, "set", "allow_serco", "yes"))
+
+
+@pytest.mark.skipif(parse_message is None, reason="back-end packages not installed")
+def test_query_passes_ingest_validation(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB)
+    run(live, "best", "silk", "-l")
+    assert pump(live, lambda: ingest.types()[-1:] == ["query"])
+    msg = parse_message(ingest.lines[-1])
+    assert msg.payload.name == "best" and msg.payload.args == ["best", "silk", "-l"][1:]

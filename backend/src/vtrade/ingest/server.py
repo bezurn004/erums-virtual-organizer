@@ -22,8 +22,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from vtrade import __version__, config
+from vtrade.ingest import queries
 from vtrade.ingest.store import store_message
-from vtrade.models.messages import MessageError, parse_message
+from vtrade.models.messages import MessageError, Query, parse_message
 
 log = logging.getLogger("vtrade.ingest")
 
@@ -81,6 +82,18 @@ class IngestServer:
                 extra={"fields": {"id": exc.msg_id, "type": data.get("type"), "error": exc.reason}},
             )
             return {"nack": exc.msg_id, "error": exc.reason}
+
+        if isinstance(msg, Query):
+            # Answered on this connection, never stored (protocol v2).
+            try:
+                async with self.engine.connect() as conn:
+                    lines = await queries.answer(conn, msg)
+            except Exception:
+                log.exception("query failed", extra={"fields": {"id": msg.id}})
+                lines = ["VendettaTrade: the back end could not answer; see its log."]
+            self.counts["query"] += 1
+            log.info("query", extra={"fields": {"id": msg.id, "name": msg.payload.name}})
+            return {"reply": msg.id, "lines": lines}
 
         async with self.engine.begin() as conn:
             stored = await store_message(conn, msg, self.seed_dir)

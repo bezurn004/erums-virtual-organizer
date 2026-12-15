@@ -70,6 +70,9 @@ docker compose exec db psql -U vtrade -d vtrade -c "select type, count(*) from r
 | The web page says "Could not load this from the API" | The `api` container stopped, or the database is not ready | `docker compose ps`, then `docker compose logs api --tail 50` |
 | `/health` says `"status": "degraded"` | The API cannot reach the database, or the tables are not set up yet | Wait half a minute after a first start (ingest sets up the tables). Then check `docker compose ps` shows `db` healthy and `docker compose logs ingest` for errors |
 | A page shows `Internal Server Error` | Usually the database tables are older than the API code | `docker compose up -d --build` to rebuild both, then check the ingest log for the `upgrade` line |
+| In game: `The back end refused the query` | The ingest container is older than the plugin and does not know queries | `docker compose up -d --build --force-recreate` |
+| In game: `No answer from the back end within 10 s` | The back end is busy, or stuck | Try again. If it keeps happening, `docker compose logs ingest --tail 50` |
+| In game: `Your ship's cargo size is not known yet` or `Where you are is not known yet` | The plugin could not read your ship or sector | Dock once, then try again |
 | In game: `Back end not reachable at 127.0.0.1:47700` | `ingest` is not running, or the port is different | `docker compose ps`; start the back end. The plugin keeps retrying (every 5 s, up to every 2 minutes) and says `Back end connected` when it is back. `/vtrade connect` retries at once |
 | `unsent updates` keeps growing | Not connected, or the back end does not reply | See the line above. Updates are saved in the cache file and sent later. Above 5,000 the oldest are dropped, and you are told once |
 | `refused` is above 0 in `/vtrade status` | The back end rejected a message as invalid (usually a plugin and back end of different versions) | `/vtrade status` shows the last refused update and why. Update both parts to the same version. `docker compose logs ingest \| Select-String nack` lists them all |
@@ -107,6 +110,12 @@ A proper backup script is planned for Phase 5.
 | `/vtrade status files` | Each Lua file and whether it loaded |
 | `/vtrade connect` | Connect to the back end now, without waiting for the next retry |
 | `/vtrade disconnect` | Stop sending. Recording goes on; updates wait until `/vtrade connect` |
+| `/vtrade routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-t tg,or` (trade goods, ores) |
+| `/vtrade here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Flags: `-j N`, `-l`, `-t` |
+| `/vtrade best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
+| `/vtrade stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
+| `/vtrade ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |
+| `/vtrade more` | The rest of the last answer: answers show 10 lines at a time |
 | `/vtrade sync` | Send your full inventory now. It is also sent when you enter the game and when you dock |
 | `/vtrade settings` | List the saved settings |
 | `/vtrade set <key> <value>` | Change a setting (table below) |
@@ -115,6 +124,8 @@ A proper backup script is planned for Phase 5.
 | `/vtrade events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
 | `/vtrade events save` | Save the last 1,000 events to a file |
 | `/vtrade help` | The command list |
+
+The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back end, so they need it connected; otherwise they say `back end not connected; try /vtrade connect` at once. Their answers match the web UI. Prices older than an hour show their age, as `(5 h old)`; "sys" counts systems between stations, using the jumps you have recorded (`? sys` when no recorded jumps join them). Flags can be written short or long (`-j 3` or `--jumps 3`), in any order. `-s` (safe routes), `-t sc`, stock `-t` and ledger `-f` need game data the plugin learns to read in Phase 4, and say so.
 
 `dump` and `events save` write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat. Unsent updates are kept in `system4770notes.txt` in the same folder; don't edit it.
 
@@ -153,6 +164,9 @@ Saved in the game's `config.ini` under `[VendettaTrade]`, shared by every charac
 | `debug` | `NO` | `YES` prints a dump on every dock and shows refused updates in chat |
 | `open_on_login` | `NO` | `YES` opens the window when you enter the game |
 | `cargo_alert_pct` | `90` | Placeholder for a future mining alert |
+| `max_price_age_days` | `7` | Query commands ignore prices older than this many days |
+| `allow_grayspace` | `NO` | `YES` lets query commands include Grayspace stations |
+| `allow_serco` | `NO` | `YES` lets query commands include Serco stations |
 
 Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 

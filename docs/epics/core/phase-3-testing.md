@@ -1,10 +1,10 @@
-# Phase 3 tests, round 1: the web UI
+# Phase 3 tests: the web UI and in-game query commands
 
-These steps check round 1 of [core epic, Phase 3](phase-3.md) on your PC: the `api` container now serves a web page at http://127.0.0.1:8000/ that shows where you are, the best trades, prices and their history, what you own and what you made, and refreshes by itself as you play. The in-game `/vtrade` query commands come in round 2.
+These steps check round 1 of [core epic, Phase 3](phase-3.md) on your PC: the `api` container now serves a web page at http://127.0.0.1:8000/ that shows where you are, the best trades, prices and their history, what you own and what you made, and refreshes by itself as you play. Round 2, at the end, checks the in-game `/vtrade` query commands. Both rounds are in the same version (0.5.0), so they can be tested in one session.
 
 Write what you see under each test (tick the box, add notes or screenshots). Commands are for PowerShell, run in the repository folder. If something does not start, see [Check that everything works](../../user-guide.md#3-check-that-everything-works) and [Troubleshooting](../../user-guide.md#4-troubleshooting) in the user guide.
 
-The plugin has no new features in this round; only its version number changed (0.5.0), so it matches the back end.
+The plugin's new commands are tested in round 2; round 1 only needs it recording as before.
 
 ## Before you start
 
@@ -15,7 +15,7 @@ The plugin has no new features in this round; only its version number changed (0
    docker compose up -d --build
    ```
 4. Open http://127.0.0.1:8000/health. **Expect:** `"status": "ok"` and `"version": "0.5.0"`. If the version is older, run `docker compose up -d --build --force-recreate`.
-5. Copy the whole `plugins/VendettaTrade` folder into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`. `/vtrade status` should start with `VendettaTrade 0.5.0`.
+5. Copy the whole `plugins/VendettaTrade` folder (it has a new file, `query.lua`) into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`. `/vtrade status` should start with `VendettaTrade 0.5.0`.
 6. Put the browser beside the game, in a window about 600 pixels wide (a third of a 1920-pixel screen).
 
 ## Test 1: the page loads
@@ -93,6 +93,57 @@ Results:
 
 Results:
 
-## Optional: tests on your PC
+## Round 1, optional: tests on your PC
 
 `docker compose exec ingest pytest` runs the back-end tests, including the new ones for `/state` and `WS /live`.
+
+## Round 2: in-game query commands
+
+These check the `/vtrade routes`, `here`, `best`, `stock`, `ledger` and `more` commands. They ask the back end and print its answer in chat; the numbers should match the web page. Details of every flag: [in-game-commands.md](../../specs/in-game-commands.md) and [the user guide](../../user-guide.md#5-in-game-commands).
+
+Before you start: the same steps as round 1 (`git pull`, `docker compose up -d --build`, copy the plugin folder, `/lua ReloadInterface()`). `/vtrade status files` should list six files, including `query.lua`, all `loaded`. `/vtrade help` lists the new commands.
+
+Since the game's chat cannot be copied, screenshots are the easiest way to record results.
+
+### Test 10: routes
+
+1. Dock at a station you have traded at, with some cargo, and type `/vtrade routes`.
+2. **Expect:** a header such as `Routes in the whole known universe (trade goods), free 48 of 60 cu, 152,252 cr:`, then numbered lines, best profit first. A buy line reads `[1] Silksteel: buy Verasi Central 296 -> Kannik Hold 765, +12,194 (26 cu, 0 sys)`; goods you carry read `own 10 in your hold -> ...`. Prices older than an hour show `(N h old)`.
+3. Compare the top line with the Routes page in the browser (set the same cargo and credits there). **Expect:** the same trade and profit.
+4. Try `/vtrade routes -j 1`, `/vtrade routes -l`, `/vtrade routes -bl` and `/vtrade routes -t or`. **Expect:** fewer or different routes as described in the user guide; `-bl` only goods bought at this station. In a system with one station, `-l` says to try `-j 1`.
+5. Try `/vtrade routes -x`. **Expect:** the usage line. `/vtrade routes -s` says it comes in Phase 4.
+
+Results:
+
+### Test 11: here
+
+1. Docked, with cargo: `/vtrade here`. **Expect:** `<station> pays for your cargo (N cu):`, then one numbered line per item: `here 131 = 1,310 | best here`, or `here: not bought | <other station> 340 (+680, 0 sys)`.
+2. Check one line against the game's own sell window.
+3. Undock and type `/vtrade here`. **Expect:** `Dock first: /vtrade here shows what this station pays.`
+
+Note: the plugin decides "docked" with the game function `PlayerInStation()`, which was not tested in game before. If step 3 still answers as docked, report it.
+
+Results:
+
+### Test 12: best
+
+1. `/vtrade best` followed by the start of an item you have seen, e.g. `/vtrade best silk`. **Expect:** `Cheapest:` with up to two stations that sell it, `Best pay:` with up to two that buy it, and `Best trade:` with the profit per unit.
+2. `/vtrade best e` (many matches). **Expect:** `Did you mean: [1] ... [2] ...`.
+3. A misspelt name. **Expect:** `No item called "...". Check the spelling, ...`.
+
+Results:
+
+### Test 13: stock, ledger and more
+
+1. `/vtrade stock`. **Expect:** `Your stock (N items):` then one line per stack, `x<quantity> in your ship` or `at <station> (<sector>)`, `worth` the best known price times the quantity (`?` when none is known). With more than 10 lines, the 10th says `... N more: /vtrade more`; `/vtrade more` shows the next ones.
+2. `/vtrade stock -l 3 -sn`. **Expect:** three items, by name.
+3. Make a trade, then `/vtrade ledger`. **Expect:** `Last day: +N cr`, a `Trade:` line with the number of sales and buys, and the same totals as the Ledger page set to "Last day". `/vtrade ledger -d 7 -t` gives only the total for a week.
+
+Results:
+
+### Test 14: back end stopped
+
+1. `docker compose stop ingest`, wait until the plugin says the back end is not reachable, then type `/vtrade routes`. **Expect** at once: `back end not connected; try /vtrade connect`.
+2. `docker compose start ingest`, wait for `Back end connected`, and `/vtrade routes` works again.
+
+Results:
