@@ -4,7 +4,7 @@ These steps check [DESIGN.md, Phase 2](DESIGN.md#phase-2-api-and-core-analysis) 
 
 Commands below are for PowerShell, run in the repository folder. If something does not start or a page will not load, see [Check that everything works](user-guide.md#3-check-that-everything-works) and [Troubleshooting](user-guide.md#4-troubleshooting) in the user guide. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
 
-**Result:** round 1 (2026-12-15) was run with the ingest container still on 0.3.0: it refused every `inventory_snapshot`, `best_price` and `transaction` message (30 refused), so Tests 2 to 6 need a second round with ingest rebuilt.
+**Result (2026-12-15):** the first session ran with the ingest container still on 0.3.0, which refused 31 messages (the new types); those were dropped. After `docker compose up -d --build`, everything was acked: `/vtrade status` showed 102 acks, 0 unsent, and `best_price 91, docked 6, inventory_snapshot 9, sector_changed 4, station_snapshot 9, transaction 11` captured. Test 1 passed. Results for Tests 2 to 7 still to be written below.
 
 ## Before you start
 
