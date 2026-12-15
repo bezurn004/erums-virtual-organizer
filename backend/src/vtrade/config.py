@@ -26,3 +26,9 @@ def seed_dir() -> Path:
 
 INGEST_HOST = os.environ.get("INGEST_HOST", "0.0.0.0")
 INGEST_PORT = int(os.environ.get("INGEST_PORT", "47700"))
+
+
+def web_dir() -> Path:
+    """The built web UI (web/dist), served by the API at /."""
+    default = Path(__file__).resolve().parents[3] / "web" / "dist"
+    return Path(os.environ.get("VTRADE_WEB_DIR", default))

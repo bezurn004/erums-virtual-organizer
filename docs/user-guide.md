@@ -11,7 +11,7 @@ Commands are for **PowerShell**, run in the repository folder (the folder with `
 | Plugin | In the game (`plugins/VendettaTrade`) | | Records markets, trades, inventory and jumps, and sends them to `ingest` |
 | `db` | Docker container | not published | PostgreSQL database. Your data lives in the Docker volume `vendetta-trade_vtrade-db` |
 | `ingest` | Docker container | `127.0.0.1:47700` | Receives the plugin's messages and stores them. Also sets up the database tables when it starts |
-| `api` | Docker container | http://127.0.0.1:8000 | Answers questions about your data in the browser (routes, prices, stockpile, ledger). List: http://127.0.0.1:8000/docs |
+| `api` | Docker container | http://127.0.0.1:8000 | The web UI at http://127.0.0.1:8000/, and the API it uses (list: http://127.0.0.1:8000/docs) |
 
 `127.0.0.1` means "this PC only": nothing is reachable from other computers.
 
@@ -65,6 +65,9 @@ docker compose exec db psql -U vtrade -d vtrade -c "select type, count(*) from r
 | What you see | Likely cause | What to do |
 |---|---|---|
 | A page on `127.0.0.1:8000` "cannot be reached" | The `api` container is not running | `docker compose ps`. If `api` is not listed, your folder has a version from before the API (check `docker-compose.yml` has an `api:` section, see "Update to a new version"), then `docker compose up -d --build`. If it is listed but exited or restarting, read `docker compose logs api --tail 50` |
+| http://127.0.0.1:8000/ shows "The web UI is not built into this image" | The `api` container runs an image built before the web UI, or the build failed | `docker compose up -d --build`. If the build stops at `npm ci` or `npm run build`, copy the last 30 lines of its output into the project thread. The first build downloads Node packages, so it needs the internet |
+| The web page's dot says `offline` | The page cannot reach `WS /live`, so it refreshes only every minute | Reload the page. If it stays offline, `docker compose logs api --tail 50` and look for `live listener` warnings |
+| The web page says "Could not load this from the API" | The `api` container stopped, or the database is not ready | `docker compose ps`, then `docker compose logs api --tail 50` |
 | `/health` says `"status": "degraded"` | The API cannot reach the database, or the tables are not set up yet | Wait half a minute after a first start (ingest sets up the tables). Then check `docker compose ps` shows `db` healthy and `docker compose logs ingest` for errors |
 | A page shows `Internal Server Error` | Usually the database tables are older than the API code | `docker compose up -d --build` to rebuild both, then check the ingest log for the `upgrade` line |
 | In game: `Back end not reachable at 127.0.0.1:47700` | `ingest` is not running, or the port is different | `docker compose ps`; start the back end. The plugin keeps retrying (every 5 s, up to every 2 minutes) and says `Back end connected` when it is back. `/vtrade connect` retries at once |
@@ -118,7 +121,7 @@ A proper backup script is planned for Phase 5.
 ### Reading `/vtrade status`
 
 ```
-VendettaTrade 0.4.1
+VendettaTrade 0.5.0
   Lua files loaded [5]: verbose check file status with '/vtrade status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
@@ -153,6 +156,8 @@ Saved in the game's `config.ini` under `[VendettaTrade]`, shared by every charac
 
 Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 
-## 6. Using the API
+## 6. Using the web UI and the API
+
+Open **http://127.0.0.1:8000/** for the web UI; its pages are listed in the [README](../README.md#see-your-data). Put the browser beside the game: it is laid out for a window about 600 pixels wide. The dot at the top right says `live` when the page receives updates as you play: it then refreshes by itself a few seconds after you dock, trade or jump. Filters are kept in the address, so bookmark a page to come back to it with the same filters.
 
 Open http://127.0.0.1:8000/docs: every question the API answers is listed there with a **Try it out** button. The everyday ones are in the [README](../README.md#see-your-data). Remember that `buy_price` is what a station charges you and `sell_price` is what it pays you.

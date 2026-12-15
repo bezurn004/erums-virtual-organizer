@@ -14,12 +14,16 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import and_, desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 from vtrade import __version__, config, ids
 from vtrade.analysis import markets, routes
+from vtrade.api import models
+from vtrade.api.live import LiveHub
 from vtrade.db.schema import (
     best_price_observations,
     characters,
@@ -44,7 +48,9 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         own = engine is None
         app.state.engine = engine or create_async_engine(config.database_url(), pool_pre_ping=True)
+        app.state.live = LiveHub(_url(app.state.engine))
         yield
+        await app.state.live.close()
         if own:
             await app.state.engine.dispose()
 
@@ -57,8 +63,36 @@ def create_app(engine: AsyncEngine | None = None) -> FastAPI:
     )
     if engine is not None:
         app.state.engine = engine  # tests call the app without running lifespan
+        app.state.live = LiveHub(_url(engine))
     _add_routes(app)
+    _add_web(app)
     return app
+
+
+def _add_web(app: FastAPI) -> None:
+    """Serve the web UI built into web/dist (the Docker image builds it).
+
+    The app uses hash URLs (/#/routes?...), so its pages never clash with
+    the API's own paths and only / and /assets are needed here.
+    """
+    web = config.web_dir()
+    index = web / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    async def home():
+        if index.is_file():
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(
+            "<p>VendettaTrade API. The web UI is not built into this image; "
+            'see <a href="/docs">/docs</a> for the API.</p>'
+        )
+
+    if (web / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
+
+
+def _url(engine: AsyncEngine) -> str:
+    return engine.url.render_as_string(hide_password=False)
 
 
 async def _conn(request: Request) -> AsyncIterator[AsyncConnection]:
@@ -86,10 +120,12 @@ class _Names:
         self.stations: dict[int, routes.Station] = {}
         self.items: dict[int, routes.Item] = {}
         self.item_ids: dict[str, int] = {}
+        self.system_names: dict[int, str] = {}
 
     async def load(self) -> _Names:
         system_rows = (await self.conn.execute(select(systems))).all()
         sys_name = {r.system_id: r.name for r in system_rows}
+        self.system_names = sys_name
         sys_space = {r.system_id: r.space for r in system_rows}
         for r in (await self.conn.execute(select(stations))).all():
             label = f"{sys_name.get(r.system_id, f'System {r.system_id}')} " + ids.grid_label(
@@ -114,6 +150,13 @@ class _Names:
         if s is None:
             return {"station_id": station_id, "name": None, "location": None}
         return {"station_id": s.station_id, "name": s.name, "location": s.label}
+
+    def sector_label(self, sector_id: int | None) -> str | None:
+        if sector_id is None:
+            return None
+        system_id = ids.split_sector_id(sector_id)[0]
+        name = self.system_names.get(system_id, f"System {system_id}")
+        return f"{name} {ids.grid_label(sector_id)}"
 
     def item_name(self, item_type_id: int | None) -> str | None:
         item = self.items.get(item_type_id) if item_type_id is not None else None
@@ -143,7 +186,7 @@ async def _default_char(conn: AsyncConnection, char: str | None) -> str | None:
 
 def _add_routes(app: FastAPI) -> None:
     @app.get("/health", tags=["service"])
-    async def health(request: Request) -> dict:
+    async def health(request: Request) -> models.Health:
         """Whether the API is up and the database reachable."""
         try:
             async with request.app.state.engine.connect() as conn:
@@ -161,10 +204,92 @@ def _add_routes(app: FastAPI) -> None:
             "raw_events": events,
         }
 
+    @app.websocket("/live")
+    async def live(ws: WebSocket) -> None:
+        """Short events as ingest stores data, so the web UI knows what to refresh."""
+        await ws.app.state.live.serve(ws)
+
+    @app.get("/state", tags=["you"])
+    async def state(conn: Conn, char: str | None = None) -> models.StateResponse:
+        """Where you are, your credits and what your ship carries, from the newest events."""
+        char = await _default_char(conn, char)
+        names = await _Names(conn).load()
+        docked = await _last_event(conn, char, "docked")
+        moved = await _last_event(conn, char, "sector_changed")
+        dp = docked.message["payload"] if docked else {}
+        mp = moved.message["payload"] if moved else {}
+        is_docked = docked is not None and (
+            moved is None or (moved.ts, moved.id) < (docked.ts, docked.id)
+        )
+        if is_docked or moved is None:
+            sector_id, sector_since = dp.get("sector_id"), docked.ts if docked else None
+        else:
+            sector_id, sector_since = mp.get("to_sector_id"), moved.ts
+
+        credits, credits_at = dp.get("credits"), docked.ts if docked else None
+        trade = (
+            await conn.execute(
+                select(transactions.c.credits_after, transactions.c.ts)
+                .where(transactions.c.char == char, transactions.c.credits_after.is_not(None))
+                .order_by(desc(transactions.c.ts), desc(transactions.c.id))
+                .limit(1)
+            )
+        ).first()
+        if trade is not None and (credits_at is None or trade.ts >= credits_at):
+            credits, credits_at = trade.credits_after, trade.ts
+
+        snap = (
+            await conn.execute(
+                select(inventory_snapshots)
+                .where(inventory_snapshots.c.char == char)
+                .order_by(desc(inventory_snapshots.c.taken_at), desc(inventory_snapshots.c.id))
+                .limit(1)
+            )
+        ).first()
+        cargo = []
+        if snap is not None:
+            rows = (
+                await conn.execute(
+                    select(inventory_items).where(
+                        inventory_items.c.snapshot_id == snap.id,
+                        inventory_items.c.location_station_id.is_(None),
+                        inventory_items.c.item_kind.is_distinct_from("ship"),
+                    )
+                )
+            ).all()
+            cargo = [
+                {
+                    "item_type_id": r.item_type_id,
+                    "item_name": r.item_name or names.item_name(r.item_type_id),
+                    "quantity": r.quantity,
+                    "unit_cost": r.unit_cost,
+                }
+                for r in rows
+            ]
+            cargo.sort(key=lambda c: c["item_name"] or "")
+        return {
+            "char": char,
+            "docked": is_docked,
+            "station": names.station(dp.get("station_id")),
+            "docked_at": _iso(docked.ts) if docked else None,
+            "sector_id": sector_id,
+            "sector": names.sector_label(sector_id),
+            "sector_since": _iso(sector_since),
+            "credits": credits,
+            "credits_at": _iso(credits_at),
+            "ship": dp.get("ship"),
+            "cargo_max": dp.get("cargo_max"),
+            "cargo_used": dp.get("cargo_used"),
+            "cargo": cargo,
+            "inventory_at": _iso(snap.taken_at) if snap else None,
+        }
+
     # Stations ------------------------------------------------------------
 
     @app.get("/stations", tags=["stations"])
-    async def list_stations(conn: Conn, confirmed: bool | None = None) -> list[dict]:
+    async def list_stations(
+        conn: Conn, confirmed: bool | None = None
+    ) -> list[models.StationSummary]:
         """Every known station. confirmed=true: only stations you have docked at."""
         names = await _Names(conn).load()
         q = select(stations).order_by(stations.c.system_id, stations.c.sector_id)
@@ -191,6 +316,7 @@ def _add_routes(app: FastAPI) -> None:
                     "location": s.label,
                     "sector_id": r.sector_id,
                     "system_id": r.system_id,
+                    "system_name": names.system_names.get(r.system_id),
                     "space": s.space,
                     "station_type": r.station_type,
                     "faction": r.faction,
@@ -202,7 +328,7 @@ def _add_routes(app: FastAPI) -> None:
         return out
 
     @app.get("/stations/{station_id}", tags=["stations"])
-    async def station_detail(station_id: int, conn: Conn) -> dict:
+    async def station_detail(station_id: int, conn: Conn) -> models.StationDetail:
         """One station, with the latest price of every item seen there."""
         names = await _Names(conn).load()
         row = (
@@ -239,7 +365,7 @@ def _add_routes(app: FastAPI) -> None:
         station: int | None = None,
         item: Annotated[str | None, Query(description="Item type ID or name")] = None,
         max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
-    ) -> list[dict]:
+    ) -> list[models.PriceRow]:
         """The newest buy and sell price per station and item."""
         names = await _Names(conn).load()
         since = _now() - timedelta(days=max_age_days)
@@ -254,13 +380,47 @@ def _add_routes(app: FastAPI) -> None:
         out.sort(key=lambda m: (m["item_name"] or "", m["station"]["name"] or ""))
         return out
 
+    @app.get("/items", tags=["prices"])
+    async def list_items(
+        conn: Conn,
+        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
+        priced: Annotated[
+            bool, Query(description="Only items with a fresh price somewhere")
+        ] = False,
+    ) -> list[models.Item]:
+        """Commodities with a known item type, and how many stations have a price for each."""
+        names = await _Names(conn).load()
+        since = _now() - timedelta(days=max_age_days)
+        lp = latest_prices
+        counts = dict(
+            (
+                await conn.execute(
+                    select(lp.c.item_type_id, func.count())
+                    .where(or_(lp.c.buy_observed_at >= since, lp.c.sell_observed_at >= since))
+                    .group_by(lp.c.item_type_id)
+                )
+            ).all()
+        )
+        out = [
+            {
+                "item_type_id": i.item_type_id,
+                "item_name": i.name,
+                "volume_cu": i.volume_cu,
+                "priced_at": counts.get(i.item_type_id, 0),
+            }
+            for i in names.items.values()
+            if not priced or counts.get(i.item_type_id)
+        ]
+        out.sort(key=lambda r: r["item_name"].lower())
+        return out
+
     @app.get("/prices/history", tags=["prices"])
     async def prices_history(
         conn: Conn,
         item: Annotated[str, Query(description="Item type ID or name")],
         station: int | None = None,
         max_age_days: Annotated[float, Query(gt=0)] = 90.0,
-    ) -> list[dict]:
+    ) -> list[models.HistoryPoint]:
         """Every price seen for an item, oldest first, for charts."""
         names = await _Names(conn).load()
         item_type_id = names.item_id(item)
@@ -314,6 +474,17 @@ def _add_routes(app: FastAPI) -> None:
             int | None,
             Query(ge=0, description="Only routes with a recorded path of at most this many jumps"),
         ] = None,
+        max_systems: Annotated[
+            int | None,
+            Query(
+                ge=0,
+                description="System hops (recorded jumps). With near_sector: both stations "
+                "within this many systems of it; without: between the two stations",
+            ),
+        ] = None,
+        near_sector: Annotated[
+            int | None, Query(description="Where you are, for max_systems")
+        ] = None,
         max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
         allow_grayspace: bool = False,
         allow_serco: bool = False,
@@ -322,7 +493,7 @@ def _add_routes(app: FastAPI) -> None:
         sort: Annotated[str, Query(pattern="^(hold|unit|cu|jump)$")] = "hold",
         limit: Annotated[int, Query(ge=1, le=500)] = 20,
         char: str | None = None,
-    ) -> dict:
+    ) -> models.RoutesResponse:
         """Ranked trades: buy at one station, sell at another, best first."""
         if cargo_cu is None:
             cargo_cu = await _last_cargo_max(conn, await _default_char(conn, char))
@@ -366,6 +537,8 @@ def _add_routes(app: FastAPI) -> None:
             cargo_cu=cargo_cu,
             credits=credits,
             max_jumps=max_jumps,
+            max_systems=max_systems,
+            near_sector=near_sector,
             allow_grayspace=allow_grayspace,
             allow_serco=allow_serco,
             from_station=from_station,
@@ -381,6 +554,7 @@ def _add_routes(app: FastAPI) -> None:
                 "cargo_cu": cargo_cu,
                 "credits": credits,
                 "max_jumps": max_jumps,
+                "max_systems": max_systems,
                 "max_age_days": max_age_days,
                 "allow_grayspace": allow_grayspace,
                 "allow_serco": allow_serco,
@@ -395,7 +569,7 @@ def _add_routes(app: FastAPI) -> None:
         conn: Conn,
         max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
         item: Annotated[str | None, Query(description="Item type ID or name")] = None,
-    ) -> list[dict]:
+    ) -> list[models.ProducerRow]:
         """Which stations make an item cheaply, and which pay well for it."""
         names = await _Names(conn).load()
         since = _now() - timedelta(days=max_age_days)
@@ -423,7 +597,9 @@ def _add_routes(app: FastAPI) -> None:
         return out
 
     @app.get("/shortages", tags=["analysis"])
-    async def shortages(conn: Conn, max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS) -> list[dict]:
+    async def shortages(
+        conn: Conn, max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS
+    ) -> list[models.ShortageList]:
         """The stations' "reserves running low" lists, newest first."""
         since = _now() - timedelta(days=max_age_days)
         rows = (
@@ -445,7 +621,7 @@ def _add_routes(app: FastAPI) -> None:
         conn: Conn,
         char: str | None = None,
         max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
-    ) -> dict:
+    ) -> models.StockpileResponse:
         """What you own and where, from the newest inventory snapshot, with its value."""
         char = await _default_char(conn, char)
         snap = (
@@ -522,7 +698,7 @@ def _add_routes(app: FastAPI) -> None:
         char: str | None = None,
         from_: Annotated[datetime | None, Query(alias="from")] = None,
         to: datetime | None = None,
-    ) -> dict:
+    ) -> models.LedgerResponse:
         """Your trades in a time range, with credits spent, earned and profit."""
         char = await _default_char(conn, char)
         names = await _Names(conn).load()
@@ -585,6 +761,19 @@ def _price_row(r, names: _Names, since: datetime | None = None) -> dict:
         "sell_observed_at": _iso(r.sell_observed_at) if sell_ok else None,
         "sell_source": r.sell_source if sell_ok else None,
     }
+
+
+async def _last_event(conn: AsyncConnection, char: str | None, type_: str):
+    if char is None:
+        return None
+    return (
+        await conn.execute(
+            select(raw_events.c.id, raw_events.c.ts, raw_events.c.message)
+            .where(raw_events.c.type == type_, raw_events.c.char == char)
+            .order_by(desc(raw_events.c.ts), desc(raw_events.c.id))
+            .limit(1)
+        )
+    ).first()
 
 
 async def _last_cargo_max(conn: AsyncConnection, char: str | None) -> float | None:

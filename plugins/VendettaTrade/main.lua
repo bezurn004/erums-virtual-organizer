@@ -28,7 +28,7 @@ declare("VendettaTrade", VendettaTrade or {})
 
 local VT = VendettaTrade
 VT.name = "VendettaTrade"
-VT.version = "0.4.1"
+VT.version = "0.5.0"
 VT.command = "vtrade"
 
 -- Settings live in config.ini under this section.

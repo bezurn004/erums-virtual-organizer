@@ -2,7 +2,7 @@
 
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.4.1; Phase 2 of the core epic is complete. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/epics/core/phase-2-testing.md](docs/epics/core/phase-2-testing.md).
+**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
@@ -42,7 +42,21 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
 
 ## See your data
 
-Open http://127.0.0.1:8000/docs for the full list of questions the API answers, with a **Try it out** button on each. The main ones:
+Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window beside the game, and refreshes by itself when you dock or trade (the dot at the top right says `live`). Its pages:
+
+| Page | What it shows |
+| --- | --- |
+| Dock | Where you are, your credits and cargo, what this station pays for your cargo and the best price elsewhere, and the best trades from here |
+| Routes | The best trades for your hold, with filters for cargo space, credits, jumps, systems, price age, risky space and sort order |
+| Market | The latest prices at every station in a system |
+| History | A chart of one item's prices over time |
+| Producers | Which stations sell an item cheaply, and which pay a premium |
+| Stock | What you own and where, and what it is worth |
+| Ledger | Your trades, credits spent and earned, and profit, over a day, a week, a month or everything |
+
+Every price shows its age (green is under an hour, red is days old). `≈` with a dashed border marks a best-price report: a price the game showed you for another station, not one seen while docked there. Filters are kept in the address, so a page can be bookmarked.
+
+The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs for the full list, with a **Try it out** button on each. The main ones:
 
 | Address | What it shows |
 | --- | --- |
@@ -91,8 +105,9 @@ Settings are saved in the game's `config.ini` under the `[VendettaTrade]` sectio
 
 - The plugin's entry point is `plugins/VendettaTrade/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` with `dofile`.
 - After editing, reload it in game with `/lua ReloadInterface()`.
+- The web UI is React + TypeScript in `web/`, built with Vite. The Docker build compiles it and the `api` container serves it, so Node is only needed to work on it: `npm ci`, then `npm run dev` in `web/` (a dev server on http://127.0.0.1:5173 that sends API calls to port 8000). `npm run lint`, `npm run typecheck`, `npm test` (Vitest) and `npm run e2e` (Playwright, against a running API with the sample data). After changing the API, run `npm run gen:api` with the API running to update the TypeScript types; CI checks they match.
 - The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, Pydantic models of the [wire protocol](docs/protocol.md), and a read-only FastAPI service (`vtrade-api`) with the analysis in `vtrade/analysis/`. Install it locally with `pip install -e "backend[dev]"`.
-- Tests: `pytest plugins/tests -p no:asyncio` runs the plugin outside the game, in Lua 5.1 (lupa) with stand-ins for the game's API. `pytest` in `backend/` runs the back-end tests; the database tests need an empty PostgreSQL database named by `VTRADE_TEST_DATABASE_URL`, which they wipe. CI runs both, plus `ruff check .` and `ruff format --check .`.
+- Tests: `pytest plugins/tests -p no:asyncio` runs the plugin outside the game, in Lua 5.1 (lupa) with stand-ins for the game's API. `pytest` in `backend/` runs the back-end tests; the database tests need an empty PostgreSQL database named by `VTRADE_TEST_DATABASE_URL`, which they wipe. CI runs both, plus `ruff check .` and `ruff format --check .`, and the web UI's checks.
 - `python tools/fake_client.py samples/*.ndjson` replays recorded messages into ingest, for testing without the game. Use it against a test back end, not your real data.
 - `python tools/listen.py` starts a simple test listener on `127.0.0.1:47700` for `/vtrade ping`.
 - API reference: the [Vendetta Lua wiki](https://www.vo-wiki.com/racecar2/index.php/API_Index) and its [plug-in tutorial](https://www.vo-wiki.com/racecar2/index.php/Plug-in_scripting_tutorial).

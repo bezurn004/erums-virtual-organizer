@@ -253,14 +253,14 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "VendettaTrade 0.4.1" in text
+    assert "VendettaTrade 0.5.0" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[VendettaTrade] ") for line in run(game, "status")]
-    assert lines[0] == "VendettaTrade 0.4.1"
+    assert lines[0] == "VendettaTrade 0.5.0"
     assert lines[1] == (
         "  Lua files loaded [5]: verbose check file status with '/vtrade status files'"
     )
@@ -538,7 +538,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.4.1"
+    assert hello["payload"]["plugin_version"] == "0.5.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},

@@ -1,6 +1,16 @@
 # Image for the ingest service and the API (docker-compose.yml picks the
 # command: the default below runs ingest; the api service runs vtrade-api).
 # Build context is the repository root (see docker-compose.yml).
+
+# Stage 1: build the web UI (web/), so no Node install is needed on the PC.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
+# Stage 2: the Python services. The api container serves the built UI at /.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -19,7 +29,9 @@ COPY ruff.toml /app/
 COPY db-batch/seed /app/db-batch/seed
 COPY samples /app/samples
 COPY tools /app/tools
+COPY --from=web /web/dist /app/web/dist
 
-ENV VTRADE_SEED_DIR=/app/db-batch/seed
+ENV VTRADE_SEED_DIR=/app/db-batch/seed \
+    VTRADE_WEB_DIR=/app/web/dist
 EXPOSE 47700 8000
 CMD ["sh", "-c", "alembic upgrade head && vtrade-seed && vtrade-ingest"]

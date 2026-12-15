@@ -27,4 +27,5 @@ VendettaTrade records Vendetta Online market and cargo data automatically. A Lua
 - `docker compose exec ingest pytest` runs the back-end tests in Docker; locally, `pytest` in `backend/` with `VTRADE_TEST_DATABASE_URL` set
 - `pytest plugins/tests -p no:asyncio` runs the plugin tests (Lua 5.1 through lupa)
 - `python tools/fake_client.py samples/*.ndjson` replays captured messages into ingest
+- Web UI (`web/`): `npm ci`, then `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run e2e`; `npm run gen:api` (API running) after any API change
 - In game: `/lua ReloadInterface()` reloads the plugin; `/vtrade status` shows the connection state

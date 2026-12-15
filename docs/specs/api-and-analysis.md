@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/api`, `backend/src/vtrade/analysis`
 - **Roadmap:** Phase 2, with deeper analysis in Phase 4
-- **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase-2-testing.md](../epics/core/phase-2-testing.md))
+- **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase-2-testing.md](../epics/core/phase-2-testing.md)). Phase 3 round 1 (0.5.0) adds `/items`, `/state`, `WS /live`, system hops on `/routes`, typed responses and serving the web UI at `/`.
 
 ## Goal
 
@@ -19,17 +19,20 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /` | The web UI ([web-ui.md](web-ui.md)); `/assets/...` holds its files |
 | `GET /health` | Liveness, whether the database is reachable, schema revision, message count |
-| `GET /stations?confirmed=` | Station list with location label (`Deneb K-5`), space, and how many items have prices. `confirmed=true`: only stations docked at |
+| `GET /stations?confirmed=` | Station list with location label (`Deneb K-5`), system name, space, and how many items have prices. `confirmed=true`: only stations docked at |
 | `GET /stations/{id}` | One station with the latest price of every item seen there |
 | `GET /prices/latest?station=&item=&max_age_days=` | Latest buy and sell price per station and item. `item` is an item type ID or a commodity name |
 | `GET /prices/history?item=&station=&max_age_days=` | Every price seen for an item, oldest first (default 90 days) |
-| `GET /routes?cargo_cu=&credits=&max_jumps=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=` | Ranked trade routes (below) |
+| `GET /items?priced=&max_age_days=` | Commodities with a known item type, and at how many stations each has a fresh price. `priced=true`: only those with one |
+| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=` | Ranked trade routes (below) |
 | `GET /producer-map?item=&max_age_days=` | Station × commodity classification (below) |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
 | `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere |
 | `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known |
-| `WS /live` | Pushes events as they arrive. Moved to Phase 3 with the live dock panel, its only user. |
+| `GET /state?char=` | Where you are (docked at a station, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
+| `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |
 
 `char` defaults to the character seen most recently.
 
@@ -46,6 +49,7 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 - Units per hold = `min(floor(cargo_cu / volume), floor(credits / buy_price))`. Without `credits`, there is no credit limit. Without `cargo_cu`, the cargo size from your last `docked` message is used.
 - Profit per unit, per cu, per hold; capital needed = units × buy price; the age of each price in hours.
 - Jumps = fewest recorded jumps between the two sectors (breadth-first search over `sector_links`, both directions); 0 in the same sector; `null` when no recorded path joins them. `max_jumps` keeps only routes with a known path that short.
+- Systems = fewest system changes between the two stations, over the same recorded jumps (a jump between sectors of different systems joins the two systems); 0 in the same system. `max_systems` keeps routes whose stations are at most that many systems apart; with `near_sector` (where you are), both stations must instead be within that many systems of it, which is what the in-game `-j` flag means. Stations in systems no recorded jump reaches count as too far. Only jumps you have made are known, so the count grows as you fly.
 - Sort by profit per hold (`sort=hold`, default), per unit (`unit`), per cu (`cu`) or per jump (`jump`, with unknown jump counts last).
 - Grayspace and Serco stations are left out unless `allow_grayspace` or `allow_serco` is set.
 - The answer lists what was left out and why (`skipped`: no volume known, risky space, too far, unaffordable).
