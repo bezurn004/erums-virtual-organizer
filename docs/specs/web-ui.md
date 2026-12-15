@@ -14,7 +14,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 - **Charts:** ECharts. Tables: TanStack Table (sorting, filtering, column choice).
 - **Serving:** a Node stage in the Docker build compiles the app; the `api` container serves it at `http://127.0.0.1:8000/`. No Node install is needed on the Windows PC. During development, `npm run dev` in `web/` proxies API calls to port 8000.
 - **Tests:** Vitest and Testing Library for components; one Playwright smoke test against the API with the sample data. CI adds lint, type check, test and build jobs for `web/`.
-- **Read-only:** the UI only reads from the API. It never writes to the database ~and never acts in the game.~ strike this, allow route planning and auto-nav / merch sell/buy.
+- **Reads, and later plans:** in the core epic the UI only reads from the API and never writes to the database. In the [assisted-trading epic](../epics/assisted-trading/README.md) (Phase A3) it can send a chosen route or loop to the game as a plan: the API stores the plan and the plugin plots and trades it under the rules of [decision 0015](../decisions/0015-assisted-trading.md). The browser never acts in the game directly.
 
 ## Design considerations
 
@@ -44,7 +44,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 
 ## In-game commands
 
-Proposed in [decision 0013](../decisions/0013-in-game-query-commands.md): the plugin sends a `query` over its existing connection (protocol v2) and ingest replies with chat lines ready to print. First commands: `/vtrade routes`, `/vtrade here`, `/vtrade best <item>`, `/vtrade stock`, `/vtrade ledger`. Some are informational, others have automation for navigation and commodities trading.
+Accepted in [decision 0013](../decisions/0013-in-game-query-commands.md), detailed in [in-game-commands.md](in-game-commands.md): the plugin sends a `query` over its existing connection (protocol v2) and ingest replies with chat lines ready to print. First commands: `/vtrade routes`, `/vtrade here`, `/vtrade best <item>`, `/vtrade stock`, `/vtrade ledger`. Some are informational, others have automation for navigation and commodities trading.
 
 ## Build order
 
