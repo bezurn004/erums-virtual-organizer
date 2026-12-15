@@ -365,9 +365,9 @@ end
 -- SYSTEM_BEST_PRICE(inventory id, price, location): the best price in this
 -- system for an item in the ship. location is sectorid * 100 + n
 -- (api-findings pattern 3); station IDs are sectorid * 256 + n.
--- GUESS: price is for the whole stack, not one unit (Phase 2: 26 Silksteel
--- reported 19557 where one sells for about 765). The stack's quantity is
--- sent too, and ingest works out the price per unit.
+-- price is for the whole stack, not one unit (confirmed in the 0.4.1
+-- recheck: 10 XiRite Alloy reported 1070, 107 each). The stack's quantity
+-- is sent too, and ingest works out the price per unit.
 function capture.BestPrice(id, price, location)
 	if type(id) ~= "number" or type(price) ~= "number" or type(location) ~= "number" then
 		return nil
