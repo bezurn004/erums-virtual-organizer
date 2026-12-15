@@ -216,8 +216,198 @@ Results: [x] - full raw output below
 - `http://127.0.0.1:8000/routes` should no longer list routes selling for thousands more than any station pays.
 
 Results: [x]
+- output from `/vtrade dump all` at a different station than where I bought the XiRite Allow
+=== VendettaTrade dump, plugin 0.4.1 ===
+os.time(): 1797343822
+GetCurrentSystemid(): 15
+GetCurrentSectorid(): 3695
+SystemNames[systemid]: "Verasi"
+LocationStr(sectorid): "Verasi System, Sector O-7"
+ShortLocationStr(sectorid): "Verasi O-7"
+AbbrLocationStr(sectorid): "Ver O7"
+SplitSectorID(sectorid): systemid=15 h=15 v=7
+Computed label: Verasi O-7  (MATCHES ShortLocationStr)
+Formula (sys-1)*256+(v-1)*16+h = 3695  (MATCHES sectorid)
+GetSystemID(sectorid): 15
+GetCurrentStationID(): 945921
+GetStationName(stationid): "Verasi Crossroads"
+GetSectorIDOfStation(stationid): 3695
+GetStationFaction(stationid): 3
+GetCurrentStationType(): 0
+GetStationLocation(stationid): 945921
+Station ID as sectorid*256+n: sector 3695 (Verasi O-7), n=1  (MATCHES this sector)
+GetPlayerName(): "Esuni Mitaro"
+GetMoney(): 224399
+GetActiveShipName(): "Revenant MkII"
+GetActiveShipCargoCount(): 10
+GetActiveShipMaxCargo(): 26
+--- Merch (what the station sells; price = buy_price) ---
+GetNumStationMerch(): 62
+GetStationMerchInfo(0): nil; GetStationMerchInfo(n+1): nil
+  fields of item 1: desc, extendeddesc, iapRequiredToEquip, iapRequiredToPurchase, iapRequiredToReload, iapRequiredToRepair, icon, itemid, itemtype, locallyproduced, longdesc, mass, meshfile, meshname, name, prereqs, price, price2, type, usable, volume
+  [1] itemid=2643870323 itemtype=2643870323 name="Ship Paint" price=21 price2=0 vol=1 mass=0.045000001788139 type="commodities" group=nil local=true
+  [2] itemid=4212844623 itemtype=4212844623 name="Warthog Territorial Defender" price=44950 price2=8 vol=150 mass=5.3000001907349 type="ship" group=nil local=true
+  [3] itemid=1626045848 itemtype=1626045848 name="Basic Targeting Systems" price=147 price2=0 vol=3 mass=0.30000001192093 type="commodities" group=nil local=true
+  [4] itemid=886046616 itemtype=886046616 name="Verasi Specialty Foods" price=5290 price2=0 vol=1 mass=0.019999999552965 type="commodities" group=nil local=true
+  [5] itemid=820585916 itemtype=820585916 name="Precious Metals" price=69 price2=0 vol=1 mass=0.12999999523163 type="commodities" group=nil local=false
+  [6] itemid=1940244165 itemtype=1940244165 name="Recycled Plastic" price=133 price2=0 vol=2 mass=0.059999998658895 type="commodities" group=nil local=true
+  [7] itemid=3301744742 itemtype=3301744742 name="Ultra Charge Power Cell" price=2208 price2=5 vol=3 mass=0.11500000208616 type="battery" group="Battery" local=true
+  [8] itemid=2150363876 itemtype=2150363876 name="Government-Issued Plasma Cannon" price=0 price2=0 vol=1 mass=0.10000000149012 type="lightweapon" group="Laser" local=true
+  [9] itemid=580662589 itemtype=580662589 name="Atlas MkII" price=5499 price2=5 vol=200 mass=9.5 type="ship" group=nil local=true
+  [10] itemid=1119407124 itemtype=1119407124 name="NanoFeed" price=29 price2=0 vol=1 mass=0.059999998658895 type="commodities" group=nil local=false
+  [11] itemid=3073802295 itemtype=3073802295 name="Simple Plastics" price=97 price2=0 vol=1 mass=0.029999999329448 type="commodities" group=nil local=false
+  [12] itemid=2282438610 itemtype=2282438610 name="Purified Water" price=6 price2=0 vol=1 mass=0.10000000149012 type="commodities" group=nil local=false
+  [13] itemid=1364447684 itemtype=1364447684 name="SynthWood" price=217 price2=0 vol=1 mass=0.019999999552965 type="commodities" group=nil local=false
+  [14] itemid=413148306 itemtype=413148306 name="Inert Chemicals" price=18 price2=0 vol=1 mass=0.10000000149012 type="commodities" group=nil local=false
+  [15] itemid=859300209 itemtype=859300209 name="Mineral Scanner" price=136 price2=0 vol=1 mass=0.10000000149012 type="lightweapon" group="Scanner" local=true
+  [16] itemid=147006980 itemtype=147006980 name="Unassembled Cargo Crates" price=110 price2=0 vol=6 mass=0.050000000745058 type="commodities" group=nil local=true
+  [17] itemid=3228163295 itemtype=3228163295 name="Carbonic Ore" price=6 price2=0 vol=1 mass=0.15000000596046 type="commodities" group="ore" local=false
+  [18] itemid=3495655899 itemtype=3495655899 name="Steel" price=52 price2=0 vol=1 mass=0.20000000298023 type="commodities" group=nil local=false
+  [19] itemid=3025477475 itemtype=3025477475 name="Holo Disks" price=2100 price2=0 vol=1 mass=0.014999999664724 type="commodities" group=nil local=true
+  [20] itemid=2612669286 itemtype=2612669286 name="Xithricite Ore" price=34 price2=0 vol=1 mass=0.30000001192093 type="commodities" group="ore" local=false
+  [21] itemid=3192730048 itemtype=3192730048 name="XiRite Alloy" price=113 price2=0 vol=1 mass=0.30000001192093 type="commodities" group=nil local=false
+  [22] itemid=3745464393 itemtype=3745464393 name="Repair Module MkII" price=2636 price2=1 vol=1 mass=2.4000000953674 type="heavyweapon" group="Charge" local=true
+  [23] itemid=441893141 itemtype=441893141 name="Civilian Textiles" price=530 price2=0 vol=1 mass=0.029999999329448 type="commodities" group=nil local=true
+  [24] itemid=3660930169 itemtype=3660930169 name="TPG Raptor UDV" price=65000 price2=8 vol=150 mass=3.7999999523163 type="ship" group=nil local=false
+  [25] itemid=3393643870 itemtype=3393643870 name="Stabilizing Systems" price=464 price2=0 vol=3 mass=0.20000000298023 type="commodities" group=nil local=false
+  [26] itemid=2917335489 itemtype=2917335489 name="Silicate Ore" price=6 price2=0 vol=1 mass=0.15000000596046 type="commodities" group="ore" local=false
+  [27] itemid=4213090619 itemtype=4213090619 name="Improved Mining Beam" price=225 price2=0 vol=1 mass=0.5 type="lightweapon" group="MiningGun" local=true
+  [28] itemid=1949156050 itemtype=1949156050 name="Volatile Chemicals" price=49 price2=0 vol=1 mass=0.10000000149012 type="commodities" group=nil local=false
+  [29] itemid=2547531819 itemtype=2547531819 name="Plasteel" price=265 price2=0 vol=1 mass=0.079999998211861 type="commodities" group=nil local=false
+  [30] itemid=601413773 itemtype=601413773 name="Consumer Electronics" price=466 price2=0 vol=1 mass=0.079999998211861 type="commodities" group=nil local=true
+  [31] itemid=4134250601 itemtype=4134250601 name="Biotechnology Research Supplies" price=15100 price2=0 vol=6 mass=0.41999998688698 type="commodities" group=nil local=true
+  [32] itemid=2224969455 itemtype=2224969455 name="UIT Marauder" price=30000 price2=7 vol=250 mass=4.8000001907349 type="ship" group=nil local=true
+  [33] itemid=729096217 itemtype=729096217 name="Janitorial Supplies" price=310 price2=0 vol=1 mass=0.17499999701977 type="commodities" group=nil local=true
+  [34] itemid=1148747953 itemtype=1148747953 name="Ion Core" price=683 price2=0 vol=3 mass=0.60000002384186 type="commodities" group=nil local=false
+  [35] itemid=89061401 itemtype=89061401 name="Oxygen Recycling System" price=271 price2=0 vol=3 mass=0.5 type="commodities" group=nil local=true
+  [36] itemid=2019591226 itemtype=2019591226 name="Chaos Swarm Missile Launcher" price=7037 price2=1 vol=1 mass=2.5 type="heavyweapon" group="Rocket" local=true
+  [37] itemid=851617804 itemtype=851617804 name="Coolant" price=16 price2=0 vol=1 mass=0.125 type="commodities" group=nil local=true
+  [38] itemid=188024242 itemtype=188024242 name="Free Power Cell" price=0 price2=0 vol=3 mass=0.10000000149012 type="battery" group="Battery" local=true
+  [39] itemid=1419899310 itemtype=1419899310 name="Light Power Cell" price=104 price2=0 vol=3 mass=0.050000000745058 type="battery" group="Battery" local=true
+  [40] itemid=1412248534 itemtype=1412248534 name="EC-89" price=0 price2=0 vol=125 mass=4.1999998092651 type="ship" group=nil local=true
+  [41] itemid=638966112 itemtype=638966112 name="EC-104" price=1095 price2=0 vol=125 mass=4.5 type="ship" group=nil local=true
+  [42] itemid=1211558946 itemtype=1211558946 name="VanAzek Ore" price=22 price2=0 vol=1 mass=0.25 type="commodities" group="ore" local=false
+  [43] itemid=4170105747 itemtype=4170105747 name="Luxury Goods" price=1550 price2=0 vol=1 mass=0.059999998658895 type="commodities" group=nil local=true
+  [44] itemid=1020703052 itemtype=1020703052 name="Stingray Homing Missile Launcher" price=325 price2=2 vol=1 mass=0.40000000596046 type="heavyweapon" group="Rocket" local=true
+  [45] itemid=365528699 itemtype=365528699 name="Concussion Railgun" price=4000 price2=0 vol=1 mass=2 type="heavyweapon" group="Cannon" local=true
+  [46] itemid=737610202 itemtype=737610202 name="Warthog MkIV" price=11200 price2=6 vol=150 mass=5.5999999046326 type="ship" group=nil local=true
+  [47] itemid=581779362 itemtype=581779362 name="Emergency Repair Kit" price=280 price2=0 vol=2 mass=0.18999999761581 type="commodities" group=nil local=true
+  [48] itemid=522575964 itemtype=522575964 name="Heavy Power Cell" price=2191 price2=2 vol=3 mass=0.125 type="battery" group="Battery" local=true
+  [49] itemid=251951976 itemtype=251951976 name="Mining Beam" price=199 price2=0 vol=1 mass=0.5 type="lightweapon" group="MiningGun" local=true
+  [50] itemid=2631201166 itemtype=2631201166 name="Cooling Systems" price=288 price2=0 vol=3 mass=0.20000000298023 type="commodities" group=nil local=false
+  [51] itemid=1639945362 itemtype=1639945362 name="Apicene Mining Beam" price=1480 price2=2 vol=1 mass=0.5 type="heavyweapon" group="MiningGun" local=true
+  [52] itemid=2476608260 itemtype=2476608260 name="Fast Charge Power Cell" price=3462 price2=4 vol=3 mass=0.10999999940395 type="battery" group="Battery" local=true
+  [53] itemid=31289832 itemtype=31289832 name="Medium Power Cell" price=461 price2=1 vol=3 mass=0.075000002980232 type="battery" group="Battery" local=true
+  [54] itemid=2335176582 itemtype=2335176582 name="Ishik Ore" price=34 price2=0 vol=1 mass=0.15000000596046 type="commodities" group="ore" local=false
+  [55] itemid=2559105963 itemtype=2559105963 name="Aquean Ore" price=2 price2=0 vol=1 mass=0.070000000298023 type="commodities" group="ore" local=false
+  [56] itemid=849680194 itemtype=849680194 name="Agricultural Research Supplies" price=9075 price2=0 vol=6 mass=0.47999998927116 type="commodities" group=nil local=true
+  [57] itemid=3809258446 itemtype=3809258446 name="NanoPigments" price=224 price2=0 vol=1 mass=0.10000000149012 type="commodities" group=nil local=false
+  [58] itemid=2901466851 itemtype=2901466851 name="Synthetic Hydrocarbons" price=33 price2=0 vol=1 mass=0.090000003576279 type="commodities" group=nil local=false
+  [59] itemid=1144427907 itemtype=1144427907 name="Ferric Ore" price=19 price2=0 vol=1 mass=0.20000000298023 type="commodities" group="ore" local=false
+  [60] itemid=3413407418 itemtype=3413407418 name="Commercial Textiles" price=235 price2=0 vol=1 mass=0.064999997615814 type="commodities" group=nil local=true
+  [61] itemid=3210399420 itemtype=3210399420 name="Consumer Robotics" price=950 price2=0 vol=3 mass=0.20000000298023 type="commodities" group=nil local=true
+  [62] itemid=3732907868 itemtype=3732907868 name="Vismetal" price=228 price2=0 vol=1 mass=0.11999999731779 type="commodities" group=nil local=false
+--- Sellable (what the station pays you; sell_price) ---
+  fields of sellable 1: desc, iapRequiredToEquip, iapRequiredToPurchase, iapRequiredToReload, iapRequiredToRepair, icon, is_ammorepair, itemid, itemtype, locallyproduced, longdesc, name, neededlevels, prereqs, price, price2, unitcost
+  itemid=109 itemtype=1739319622 name="revenantMkII Engine" qty=1 location=0 price(1)=0,0 info.price=0 price2=0 unitcost=0 GetInventoryItemUnitCost=0
+  itemid=99 itemtype=2248866831 name="Hive Fast Charge Power Cell" qty=1 location=0 price(1)=0,0 info.price=0 price2=0 unitcost=0 GetInventoryItemUnitCost=0
+  itemid=108 itemtype=2610979508 name="Revenant MkII" qty=1 location=0 price(1)=1646,1499 info.price=1646 price2=0 unitcost=1499 GetInventoryItemUnitCost=1499
+  itemid=188 itemtype=3192730048 name="XiRite Alloy" qty=10 location=0 price(1)=103,117 info.price=103 price2=0 unitcost=117 GetInventoryItemUnitCost=117
+  itemid=110 itemtype=1436583647 name="Mining Beam" qty=1 location=0 price(1)=309,271 info.price=309 price2=0 unitcost=271 GetInventoryItemUnitCost=271
+  itemid=112 itemtype=3729538090 name="Plasma Cannon HX" qty=1 location=0 price(1)=495,434 info.price=495 price2=0 unitcost=434 GetInventoryItemUnitCost=434
+  itemid=111 itemtype=859300209 name="Mineral Scanner" qty=1 location=0 price(1)=124,136 info.price=124 price2=0 unitcost=136 GetInventoryItemUnitCost=136
+  sellable items: 7
+--- Desired items ---
+GetNumStationDesiredItems(): 10
+  [1] "Doppler Array"
+  [2] "Military Research Supplies"
+  [3] "Surveillance Equipment"
+  [4] "Xang Xi Advanced Robotics"
+  [5] "Industrial Research Supplies"
+  [6] "Basic Robotic Equipment"
+  [7] "Basic Research Supplies"
+  [8] "Exhaust Manifold"
+  [9] "Airlock Maintenance Supplies"
+  [10] "Fire-suppression system"
+--- Best sell price in system for cargo (first 3 sellable) ---
+  GetBestPriceInfoOfItem(109): nil, station nil
+  GetBestPriceInfoOfItem(99): nil, station nil
+  GetBestPriceInfoOfItem(108): nil, station nil
+--- Inventory (PlayerInventoryPairs) ---
+  second value of item 1: 10
+  itemid=10 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=567809
+  itemid=11 GetInventoryItemType=1412248534 name="EC-89" qty=1 location=567809
+  itemid=13 GetInventoryItemType=188024242 name="Free Power Cell" qty=1 location=567809
+  itemid=14 GetInventoryItemType=2150363876 name="Government-Issued Plasma Cannon" qty=1 location=567809
+  itemid=20 GetInventoryItemType=1619354841 name="EC-101" qty=1 location=567809
+  itemid=22 GetInventoryItemType=3729538090 name="Plasma Cannon HX" qty=1 location=567809
+  itemid=23 GetInventoryItemType=251951976 name="Mining Beam" qty=1 location=509185
+  itemid=24 GetInventoryItemType=859300209 name="Mineral Scanner" qty=1 location=509185
+  itemid=25 GetInventoryItemType=1419899310 name="Light Power Cell" qty=1 location=567809
+  itemid=27 GetInventoryItemType=2679201965 name="Premium Aquean Ore" qty=4 location=567809
+  itemid=28 GetInventoryItemType=3998162868 name="Scrap Metal" qty=33 location=567809
+  itemid=29 GetInventoryItemType=537837765 name="Training Drone Blaster" qty=1 location=567809
+  itemid=35 GetInventoryItemType=3870098328 name="ERS Tracking Systems" qty=6 location=567809
+  itemid=40 GetInventoryItemType=1020703052 name="Stingray Homing Missile Launcher" qty=1 location=567809
+  itemid=42 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=550145
+  itemid=45 GetInventoryItemType=3232442979 name="Premium Ferric Ore" qty=39 location=550145
+  itemid=52 GetInventoryItemType=859300209 name="Mineral Scanner" qty=1 location=550145
+  itemid=53 GetInventoryItemType=251951976 name="Mining Beam" qty=1 location=550145
+  itemid=66 GetInventoryItemType=1586862162 name="Prosus Neural Nodule" qty=1 location=509185
+  itemid=67 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=509185
+  itemid=72 GetInventoryItemType=3093887551 name="Revenant" qty=1 location=567809
+  itemid=74 GetInventoryItemType=1419899310 name="Light Power Cell" qty=1 location=567809
+  itemid=75 GetInventoryItemType=3729538090 name="Plasma Cannon HX" qty=1 location=567809
+  itemid=76 GetInventoryItemType=3729538090 name="Plasma Cannon HX" qty=1 location=567809
+  itemid=82 GetInventoryItemType=266844895 name="Hive Ion Blaster" qty=1 location=567809
+  itemid=86 GetInventoryItemType=2838384260 name="Premium VanAzek Ore" qty=3 location=567809
+  itemid=90 GetInventoryItemType=31289832 name="Medium Power Cell" qty=1 location=567809
+  itemid=95 GetInventoryItemType=1270036326 name="Positron Blaster" qty=1 location=567809
+  itemid=97 GetInventoryItemType=2248866831 name="Hive Fast Charge Power Cell" qty=1 location=567809
+  itemid=99 GetInventoryItemType=2248866831 name="Hive Fast Charge Power Cell" qty=1 location=0  (MATCHES sellable itemtype)
+  itemid=100 GetInventoryItemType=3059587820 name="Plasma Eliminator" qty=1 location=567809
+  itemid=103 GetInventoryItemType=917232613 name="Artemis Processor Core" qty=1 location=567809
+  itemid=104 GetInventoryItemType=537282704 name="Dentek Processor Core" qty=1 location=567809
+  itemid=108 GetInventoryItemType=2610979508 name="Revenant MkII" qty=1 location=0  (MATCHES sellable itemtype)
+  itemid=110 GetInventoryItemType=1436583647 name="Mining Beam" qty=1 location=0  (MATCHES sellable itemtype)
+  itemid=111 GetInventoryItemType=859300209 name="Mineral Scanner" qty=1 location=0  (MATCHES sellable itemtype)
+  itemid=112 GetInventoryItemType=3729538090 name="Plasma Cannon HX" qty=1 location=0  (MATCHES sellable itemtype)
+  itemid=186 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=930561
+  itemid=170 GetInventoryItemType=3732907868 name="Vismetal" qty=1 location=972033
+  itemid=187 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=972033
+  itemid=169 GetInventoryItemType=3809258446 name="NanoPigments" qty=1 location=972033
+  itemid=184 GetInventoryItemType=1836165617 name="Deneb Rum" qty=1 location=972033
+  itemid=168 GetInventoryItemType=2087568746 name="Amplification Module" qty=1 location=972033
+  itemid=185 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=208641
+  itemid=167 GetInventoryItemType=3073802295 name="Simple Plastics" qty=1 location=972033
+  itemid=182 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=215809
+  itemid=166 GetInventoryItemType=1925324580 name="Superconductors" qty=1 location=972033
+  itemid=158 GetInventoryItemType=408170900 name="Food" qty=1 location=972033
+  itemid=165 GetInventoryItemType=4178085631 name="Gyroscopes" qty=1 location=972033
+  itemid=180 GetInventoryItemType=2335176582 name="Ishik Ore" qty=1 location=972033
+  itemid=164 GetInventoryItemType=820585916 name="Precious Metals" qty=1 location=972033
+  itemid=181 GetInventoryItemType=3703326046 name="Storage Container" qty=1 location=277505
+  itemid=163 GetInventoryItemType=3495655899 name="Steel" qty=1 location=972033
+  itemid=178 GetInventoryItemType=1144427907 name="Ferric Ore" qty=1 location=972033
+  itemid=162 GetInventoryItemType=1949156050 name="Volatile Chemicals" qty=1 location=972033
+  itemid=179 GetInventoryItemType=1211558946 name="VanAzek Ore" qty=1 location=972033
+  itemid=161 GetInventoryItemType=1558153203 name="Bearing Grease" qty=1 location=972033
+  itemid=156 GetInventoryItemType=2920436331 name="Premium Ishik Ore" qty=9 location=550145
+  itemid=153 GetInventoryItemType=1963717386 name="Premium Silicate Ore" qty=28 location=550145
+  itemid=177 GetInventoryItemType=3228163295 name="Carbonic Ore" qty=1 location=972033
+  itemid=175 GetInventoryItemType=2559105963 name="Aquean Ore" qty=1 location=972033
+  itemid=157 GetInventoryItemType=2282438610 name="Purified Water" qty=1 location=972033
+  itemid=174 GetInventoryItemType=2903120419 name="Synthetic Gems" qty=1 location=972033
+  itemid=160 GetInventoryItemType=2901466851 name="Synthetic Hydrocarbons" qty=2 location=972033
+  itemid=173 GetInventoryItemType=2502000664 name="Optics" qty=1 location=972033
+  itemid=188 GetInventoryItemType=3192730048 name="XiRite Alloy" qty=10 location=0 bestprice=1070 at 379701 (107.0 per unit if it is for the stack)  (MATCHES sellable itemtype)
+  itemid=172 GetInventoryItemType=3404947306 name="Silksteel" qty=1 location=972033
+  itemid=159 GetInventoryItemType=1119407124 name="NanoFeed" qty=1 location=972033
+  itemid=171 GetInventoryItemType=2547531819 name="Plasteel" qty=1 location=972033
+  inventory items: 69
+
 - output from `http://127.0.0.1:8000/prices/latest?item=XiRite%20Alloy`
-[{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":977921,"name":"Aputik Outpost","location":"Verasi L-15"},"buy_price":110,"buy_observed_at":"2026-12-15T04:33:20+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4"},"buy_price":117,"buy_observed_at":"2026-12-15T12:15:50+00:00","sell_price":107,"sell_observed_at":"2026-12-15T12:15:50+00:00","sell_source":"dock"},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14"},"buy_price":117,"buy_observed_at":"2026-12-15T04:47:36+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":945921,"name":"Verasi Crossroads","location":"Verasi O-7"},"buy_price":113,"buy_observed_at":"2026-12-14T18:28:11+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5"},"buy_price":103,"buy_observed_at":"2026-12-15T04:30:00+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null}]
+[{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":977921,"name":"Aputik Outpost","location":"Verasi L-15"},"buy_price":110,"buy_observed_at":"2026-12-15T04:33:20+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4"},"buy_price":117,"buy_observed_at":"2026-12-15T12:15:50+00:00","sell_price":107,"sell_observed_at":"2026-12-15T12:15:50+00:00","sell_source":"dock"},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14"},"buy_price":117,"buy_observed_at":"2026-12-15T04:47:36+00:00","sell_price":107,"sell_observed_at":"2026-12-15T14:07:44+00:00","sell_source":"best_price"},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":945921,"name":"Verasi Crossroads","location":"Verasi O-7"},"buy_price":113,"buy_observed_at":"2026-12-15T14:10:17+00:00","sell_price":103,"sell_observed_at":"2026-12-15T14:10:17+00:00","sell_source":"dock"},{"item_type_id":3192730048,"item_name":"XiRite Alloy","station":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5"},"buy_price":103,"buy_observed_at":"2026-12-15T04:30:00+00:00","sell_price":null,"sell_observed_at":null,"sell_source":null}]
 
 - output from `http://127.0.0.1:8000/routes`
 {"params":{"cargo_cu":26.0,"credits":null,"max_jumps":null,"max_age_days":7.0,"allow_grayspace":false,"allow_serco":false,"sort":"hold"},"routes":[{"item_type_id":3404947306,"item_name":"Silksteel","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4","space":"UIT","price_age_hours":7.4,"price_source":"price_update"},"buy_price":296,"sell_price":765,"profit_per_unit":469,"profit_per_cu":469.0,"units":26,"profit_per_hold":12194,"capital":7696,"jumps":1,"profit_per_jump":12194.0},{"item_type_id":3404947306,"item_name":"Silksteel","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5","space":"UIT","price_age_hours":7.9,"price_source":"dock"},"buy_price":296,"sell_price":765,"profit_per_unit":469,"profit_per_cu":469.0,"units":26,"profit_per_hold":12194,"capital":7696,"jumps":1,"profit_per_jump":12194.0},{"item_type_id":3404947306,"item_name":"Silksteel","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":977921,"name":"Aputik Outpost","location":"Verasi L-15","space":"UIT","price_age_hours":7.8,"price_source":"dock"},"buy_price":296,"sell_price":765,"profit_per_unit":469,"profit_per_cu":469.0,"units":26,"profit_per_hold":12194,"capital":7696,"jumps":1,"profit_per_jump":12194.0},{"item_type_id":3404947306,"item_name":"Silksteel","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":945921,"name":"Verasi Crossroads","location":"Verasi O-7","space":"UIT","price_age_hours":17.9,"price_source":"dock"},"buy_price":296,"sell_price":705,"profit_per_unit":409,"profit_per_cu":409.0,"units":26,"profit_per_hold":10634,"capital":7696,"jumps":2,"profit_per_jump":5317.0},{"item_type_id":408170900,"item_name":"Food","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4","space":"UIT","price_age_hours":8.2,"price_source":"price_update"},"buy_price":15,"sell_price":51,"profit_per_unit":36,"profit_per_cu":36.0,"units":26,"profit_per_hold":936,"capital":390,"jumps":1,"profit_per_jump":936.0},{"item_type_id":408170900,"item_name":"Food","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5","space":"UIT","price_age_hours":7.9,"price_source":"dock"},"buy_price":15,"sell_price":51,"profit_per_unit":36,"profit_per_cu":36.0,"units":26,"profit_per_hold":936,"capital":390,"jumps":1,"profit_per_jump":936.0},{"item_type_id":408170900,"item_name":"Food","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":945921,"name":"Verasi Crossroads","location":"Verasi O-7","space":"UIT","price_age_hours":17.9,"price_source":"dock"},"buy_price":15,"sell_price":51,"profit_per_unit":36,"profit_per_cu":36.0,"units":26,"profit_per_hold":936,"capital":390,"jumps":2,"profit_per_jump":468.0},{"item_type_id":408170900,"item_name":"Food","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":977921,"name":"Aputik Outpost","location":"Verasi L-15","space":"UIT","price_age_hours":7.8,"price_source":"dock"},"buy_price":15,"sell_price":51,"profit_per_unit":36,"profit_per_cu":36.0,"units":26,"profit_per_hold":936,"capital":390,"jumps":1,"profit_per_jump":936.0},{"item_type_id":3192730048,"item_name":"XiRite Alloy","volume_cu":1.0,"buy_at":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5","space":"UIT","price_age_hours":7.9,"price_source":"dock"},"sell_at":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4","space":"UIT","price_age_hours":0.1,"price_source":"dock"},"buy_price":103,"sell_price":107,"profit_per_unit":4,"profit_per_cu":4.0,"units":26,"profit_per_hold":104,"capital":2678,"jumps":1,"profit_per_jump":104.0},{"item_type_id":3495655899,"item_name":"Steel","volume_cu":1.0,"buy_at":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5","space":"UIT","price_age_hours":7.9,"price_source":"dock"},"sell_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"buy_price":47,"sell_price":50,"profit_per_unit":3,"profit_per_cu":3.0,"units":26,"profit_per_hold":78,"capital":1222,"jumps":1,"profit_per_jump":78.0},{"item_type_id":3495655899,"item_name":"Steel","volume_cu":1.0,"buy_at":{"station_id":936193,"name":"Verasi Industrial","location":"Verasi I-5","space":"UIT","price_age_hours":7.9,"price_source":"dock"},"sell_at":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4","space":"UIT","price_age_hours":8.2,"price_source":"price_update"},"buy_price":47,"sell_price":49,"profit_per_unit":2,"profit_per_cu":2.0,"units":26,"profit_per_hold":52,"capital":1222,"jumps":1,"profit_per_jump":52.0},{"item_type_id":1119407124,"item_name":"NanoFeed","volume_cu":1.0,"buy_at":{"station_id":972033,"name":"Verasi Central","location":"Verasi E-14","space":"UIT","price_age_hours":7.6,"price_source":"dock"},"sell_at":{"station_id":930561,"name":"Kannik Hold","location":"Verasi C-4","space":"UIT","price_age_hours":8.2,"price_source":"price_update"},"buy_price":26,"sell_price":27,"profit_per_unit":1,"profit_per_cu":1.0,"units":26,"profit_per_hold":26,"capital":676,"jumps":1,"profit_per_jump":26.0}],"skipped":{"no_volume":0,"risky_space":0,"too_far":0,"unaffordable":0}}
