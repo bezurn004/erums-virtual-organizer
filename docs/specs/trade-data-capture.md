@@ -114,7 +114,7 @@ The plugin remembers, per inventory ID, the item type (from the sellable list's 
 What the Phase 2 test found (2026-12-15, [api-findings](../api-findings.md#summary-of-patterns) patterns 12 and 13), and how 0.4.1 changed:
 
 - `PlayerInventoryPairs()` yields `itemid, <number>`, not an info table. Every field is read with `GetInventoryItem*` calls, and `GetInventoryItemType(itemid)` gives the item type ID (confirmed). No item kind is available, so ships and weapons are sent too.
-- `SYSTEM_BEST_PRICE`'s price looks like the price for the whole stack. `best_price` now carries the stack's `quantity`, and ingest stores the price per unit. Still marked `GUESS:` until a recheck with a stack of several units; `/vtrade dump` prints the best price beside the quantity.
+- `SYSTEM_BEST_PRICE`'s price is the price for the whole stack (confirmed in the 0.4.1 recheck with 10 XiRite Alloy). `best_price` carries the stack's `quantity`, and ingest stores the price per unit.
 
 ## Outbox and offline behaviour
 
