@@ -13,7 +13,7 @@ Answer the questions the web UI answers, from the chat line, without leaving the
 - **Answers come from the back end.** The plugin sends the query over its connection (protocol v2) and prints the lines the back end sends back. If the back end is not connected, the command says `VendettaTrade: back end not connected; try /vtrade connect` at once, and nothing else happens.
 - **Short answers.** At most 10 lines per answer. When there are more, the last line says `... 14 more: /vtrade more`. `/vtrade more` prints the next 10 lines of the last answer.
 - **Numbered results.** Lists that can be chosen from are numbered `[1]`, `[2]` and so on, and end with `Enter /vtrade choose <n> to accept`. The plugin keeps the last numbered list so `choose` can refer to it (see [How long a list stays choosable](#how-long-a-list-stays-choosable)).
-- **Prices show their age.** A price older than 1 hour shows its age, for example `(5 h old)`. A price older than the route limit (7 days by default) is not used.
+- **Prices show their age.** A price older than 1 hour shows its age, for example `(5 h old)`. ~A price older than the route limit (7 days by default) is not used.~ make this a parmeter in the trade settings 'hide prices older than [x] days (default 7)`
 - **Flags.** Each flag has a short and a long form (`-j 3` or `--jumps 3`). Flags can come in any order. An unknown flag, or a missing or invalid value, prints the command's usage line and does nothing else.
 - **Not docked.** Commands that start "from here" use the station you are docked at, or, in space, the sector you are in. `here` needs you to be docked and says so if you are not.
 
@@ -30,7 +30,7 @@ Answer the questions the web UI answers, from the chat line, without leaving the
 
 ### `/vtrade routes`
 
-The best trades starting near you for the ship you are flying: what to buy, where, where to sell it, and the profit for a full hold (or for what you have).
+The best trades starting near you for the ship you are flying: what to buy and where, where to sell it, and the profit for a full hold (or for what you have).
 
 Flags: the shared ones, plus `-bl`, `--buy-local`: only goods bought at this station; goods you already own are left out.
 
@@ -175,7 +175,7 @@ Course set: Verasi E-14 -> Verasi C-4. Will buy and sell on docking.
 | `choose 7` but the list had 3 rows | `No row 7 in the last list (3 rows).` |
 | No list yet, or the list is too old | `Run a query first (routes, here or best), then choose.` See [below](#how-long-a-list-stays-choosable). |
 | Chosen while in space | Allowed. With `-n` the course starts from where you are. |
-| **You undock without the goods** (the example from the decision) | The plugin compares your hold with the consignment on undocking. None loaded: `Consignment: 0 of 24 Premium Carbonic Ore in your hold. Dock again to buy, or /vtrade choose cancel.` Some loaded: `12 of 24 loaded; the plan continues with 12.` The course stays as it was; the warning repeats once at the next jump, not every sector. |
+| **You undock without the goods** (the example from the decision) | The plugin compares your hold with the consignment on undocking. None loaded: `Consignment: 0 of 24 Premium Carbonic Ore in your hold. Dock again to buy, or /vtrade choose cancel.` Some loaded: `12 of 24 loaded; the plan continues with 12.` The course stays as it was; warn after 10 seconds the player has undocked, not every sector. |
 | Undocked from the buy station and the goods are in the ship | Stage becomes `loaded`. With `-n`, the course is set to the sell station if it was not already. |
 | You dock somewhere that is neither the buy nor the sell station | Nothing is traded. One reminder line: `Consignment: sell 24 Premium Carbonic Ore at Kannik Hold (Verasi C-4).` |
 | Docked at the buy station, manual consignment | `Buy 24 Premium Carbonic Ore here at 51 (1,224 cr)? /vtrade go` |
@@ -197,7 +197,7 @@ The plugin never undocks, flies, jumps or docks; with `-n` it only sets the cour
 
 ### How long a list stays choosable
 
-A numbered list can be chosen from until the next query replaces it, or for 15 minutes, or until you dock at another station, whichever comes first. The prices may have changed after that, so the plugin asks you to run the query again.
+A numbered list can be chosen from until the next query replaces it, or for 60 minutes, or until you dock at another station, whichever comes first. The prices may have changed after that, so the plugin asks you to run the query again.
 
 ## Acceptance checks
 
@@ -208,7 +208,12 @@ A numbered list can be chosen from until the next query replaces it, or for 15 m
 ## Open questions for Blair
 
 1. `-l` was written as "the local sector". Most sectors have at most one station, so this spec reads it as "this system". Is that right, or should it mean "this station's sector and its neighbours"?
+    Wrong terminology on my part: `-l` should read as system, not sector. If there is only on station is a system, inform the user the flag is invalid for this system and fail the command.
 2. `-j` was written as "must be greater than 1". This spec allows `-j 0` (this system) and `-j 1` (one system away). Fine?
+    Fine to allow values 0 and greater
 3. The price margin for automatic trades: 5% by default, changed with `/vtrade set trade_margin <percent>`?
+    Wrap this setting into the settings panel that can be pulled up into the screen. Also with any other parameter that could be adjusted (time to drop-off stale prices)
 4. Should a new `choose` replace the active consignment at once, as here, or ask first?
+    Ask user to confirm with `/vtrade go`
 5. Later: more than one consignment at a time (for example a loop: sell here, buy for the next stop). That fits Phase A3's plans.
+    Yes, at each stop confirm next leg of journey on docking before auto plot and purchase.
