@@ -308,6 +308,52 @@ function probe.CollectDump(max_items)
 	end)
 	if b == 0 then add("  (no cargo to check)") end
 
+	-- Phase 2: the whole inventory, for inventory_snapshot. Checks what
+	-- PlayerInventoryPairs gives and whether its itemtype matches the
+	-- sellable list's (GUESS in capture.lua).
+	add("--- Inventory (PlayerInventoryPairs) ---")
+	local sell_types = {}
+	try(function()
+		for itemid, info in StationSellableInventoryPairs() do
+			if type(info) == "table" then sell_types[itemid] = info.itemtype end
+		end
+	end)
+	local n = 0
+	local i_ok, i_err = try(function()
+		for itemid, info in PlayerInventoryPairs() do
+			n = n + 1
+			if n == 1 then add("  second value of item 1: " .. show(info)) end
+			if n <= max_items then
+				local t = (type(info) == "table") and info or {}
+				local _, gtype = try(function() return GetInventoryItemType(itemid) end)
+				local _, iname = try(function() return GetInventoryItemName(itemid) end)
+				local _, qty = try(function() return GetInventoryItemQuantity(itemid) end)
+				local _, where = try(function() return GetInventoryItemLocation(itemid) end)
+				local check = ""
+				if sell_types[itemid] ~= nil then
+					check = (sell_types[itemid] == gtype) and "  (MATCHES sellable itemtype)"
+						or ("  (sellable itemtype " .. show(sell_types[itemid]) .. ")")
+				end
+				local _, bprice, bloc = try(function() return GetBestPriceInfoOfItem(itemid) end)
+				local best = ""
+				if type(bprice) == "number" then
+					best = " bestprice=" .. show(bprice) .. " at " .. show(bloc)
+					if type(qty) == "number" and qty > 1 then
+						best = best .. " (" .. string.format("%.1f", bprice / qty) .. " per unit if it is for the stack)"
+					end
+				end
+				add(string.format("  itemid=%s GetInventoryItemType=%s name=%s qty=%s location=%s%s%s",
+					show(itemid), show(gtype), show(iname or t.name),
+					show(qty), show(where), best, check))
+			end
+		end
+	end)
+	if not i_ok then
+		add("PlayerInventoryPairs(): ERROR " .. i_err)
+	else
+		add("  inventory items: " .. n .. (n > max_items and " (first " .. max_items .. " shown)" or ""))
+	end
+
 	return out
 end
 

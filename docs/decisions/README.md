@@ -25,4 +25,9 @@ A decision is never edited to say something different. To change one, write a ne
 | [0007](0007-trading-first.md) | Trade data capture is the first epic; mining comes later | Accepted |
 | [0008](0008-outbox-persistence.md) | Save the outbox to a dedicated file; warn gently if that fails | Accepted |
 | [0009](0009-seed-station-ids.md) | Compute seed station IDs from the formula; confirm them on docking | Accepted |
-| [0010](0010-outbox-limits.md) | Outbox limits (5,000 messages, 4 MB) and when the cache file is written | Proposed |
+| [0010](0010-outbox-limits.md) | Outbox limits (5,000 messages, 4 MB) and when the cache file is written | Accepted |
+| [0011](0011-price-updates-as-snapshots.md) | Send price changes as full station snapshots, not a separate message | Accepted |
+| [0012](0012-react-front-end.md) | Build the web UI as a React + TypeScript app served by the api container | Accepted |
+| [0013](0013-in-game-query-commands.md) | Answer in-game query commands from the back end (protocol v2) | Accepted |
+| [0014](0014-epics-and-phase-documents.md) | Organise the roadmap as epics with their own phase documents | Accepted |
+| [0015](0015-assisted-trading.md) | Allow player-confirmed navigation and trading in an assisted-trading epic | Accepted |

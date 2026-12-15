@@ -1,0 +1,250 @@
+"""Route ranking, v1 (docs/specs/api-and-analysis.md).
+
+Pure functions over plain data, so the ranking can be tested with fixed
+numbers and no database. vtrade.analysis.queries loads the data.
+
+For each item, a route buys at station A (its buy_price: what A charges)
+and sells at station B (its sell_price: what B pays). Cargo space is the
+limit that matters most, so routes are ranked by profit per full hold.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import deque
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+# How many of the cheapest buy stations and best-paying sell stations are
+# paired for each item. Keeps the work small however many stations exist.
+PAIRS_PER_ITEM = 5
+
+RISKY_SPACE = {"Grayspace": "allow_grayspace", "Serco": "allow_serco"}
+
+
+@dataclass(frozen=True)
+class Quote:
+    station_id: int
+    item_type_id: int
+    price: int
+    observed_at: datetime
+    source: str = "dock"
+
+
+@dataclass(frozen=True)
+class Item:
+    item_type_id: int
+    name: str
+    volume_cu: float | None
+
+
+@dataclass(frozen=True)
+class Station:
+    station_id: int
+    name: str
+    sector_id: int
+    label: str  # e.g. "Deneb K-5"
+    space: str | None  # Itani, UIT, Serco, Grayspace
+
+
+@dataclass
+class RouteParams:
+    cargo_cu: float
+    credits: int | None = None  # None: no limit
+    max_jumps: int | None = None  # only routes with a known jump count up to this
+    allow_grayspace: bool = False
+    allow_serco: bool = False
+    from_station: int | None = None
+    to_station: int | None = None
+    sort: str = "hold"  # hold | unit | cu | jump
+    limit: int = 20
+
+
+@dataclass
+class Route:
+    item: Item
+    buy: Quote
+    sell: Quote
+    buy_station: Station
+    sell_station: Station
+    units: int
+    jumps: int | None
+    now: datetime = field(repr=False)
+
+    @property
+    def profit_per_unit(self) -> int:
+        return self.sell.price - self.buy.price
+
+    @property
+    def profit_per_cu(self) -> float:
+        return self.profit_per_unit / self.item.volume_cu
+
+    @property
+    def profit_per_hold(self) -> int:
+        return self.profit_per_unit * self.units
+
+    @property
+    def capital(self) -> int:
+        return self.buy.price * self.units
+
+    @property
+    def profit_per_jump(self) -> float | None:
+        if self.jumps is None:
+            return None
+        return self.profit_per_hold / max(self.jumps, 1)
+
+    def as_dict(self) -> dict:
+        def station(s: Station, q: Quote) -> dict:
+            return {
+                "station_id": s.station_id,
+                "name": s.name,
+                "location": s.label,
+                "space": s.space,
+                "price_age_hours": round((self.now - q.observed_at).total_seconds() / 3600, 1),
+                "price_source": q.source,
+            }
+
+        return {
+            "item_type_id": self.item.item_type_id,
+            "item_name": self.item.name,
+            "volume_cu": self.item.volume_cu,
+            "buy_at": station(self.buy_station, self.buy),
+            "sell_at": station(self.sell_station, self.sell),
+            "buy_price": self.buy.price,
+            "sell_price": self.sell.price,
+            "profit_per_unit": self.profit_per_unit,
+            "profit_per_cu": round(self.profit_per_cu, 2),
+            "units": self.units,
+            "profit_per_hold": self.profit_per_hold,
+            "capital": self.capital,
+            "jumps": self.jumps,
+            "profit_per_jump": (
+                None if self.profit_per_jump is None else round(self.profit_per_jump, 1)
+            ),
+        }
+
+
+def jump_graph(links: Iterable[tuple[int, int]]) -> dict[int, set[int]]:
+    """Sector adjacency from recorded jumps. A jump can be made both ways."""
+    graph: dict[int, set[int]] = {}
+    for a, b in links:
+        if a == b:
+            continue
+        graph.setdefault(a, set()).add(b)
+        graph.setdefault(b, set()).add(a)
+    return graph
+
+
+def jumps_from(graph: dict[int, set[int]], start: int) -> dict[int, int]:
+    """Fewest recorded jumps from start to every sector reachable from it."""
+    dist = {start: 0}
+    queue = deque([start])
+    while queue:
+        here = queue.popleft()
+        for nxt in graph.get(here, ()):
+            if nxt not in dist:
+                dist[nxt] = dist[here] + 1
+                queue.append(nxt)
+    return dist
+
+
+def _allowed(station: Station, params: RouteParams) -> bool:
+    flag = RISKY_SPACE.get(station.space or "")
+    return flag is None or getattr(params, flag)
+
+
+_SORT_KEYS = {
+    "hold": lambda r: (r.profit_per_hold, r.profit_per_unit),
+    "unit": lambda r: (r.profit_per_unit, r.profit_per_hold),
+    "cu": lambda r: (r.profit_per_cu, r.profit_per_hold),
+    # Routes with an unknown jump count go last.
+    "jump": lambda r: (
+        r.profit_per_jump is not None,
+        r.profit_per_jump or 0,
+        r.profit_per_hold,
+    ),
+}
+
+
+def rank_routes(
+    buys: Iterable[Quote],
+    sells: Iterable[Quote],
+    items: dict[int, Item],
+    stations: dict[int, Station],
+    links: Iterable[tuple[int, int]],
+    params: RouteParams,
+    now: datetime,
+) -> tuple[list[Route], dict[str, int]]:
+    """Rank profitable buy-here, sell-there trades.
+
+    buys and sells must already be fresh enough; the caller applies
+    max_age_days. Returns the routes, best first, and counts of what was
+    left out and why.
+    """
+    if params.sort not in _SORT_KEYS:
+        raise ValueError(f"unknown sort: {params.sort!r}")
+    skipped = {"no_volume": 0, "risky_space": 0, "too_far": 0, "unaffordable": 0}
+
+    def usable(q: Quote) -> bool:
+        st = stations.get(q.station_id)
+        if st is None:
+            return False
+        if not _allowed(st, params):
+            skipped["risky_space"] += 1
+            return False
+        return True
+
+    buy_by_item: dict[int, list[Quote]] = {}
+    for q in buys:
+        if params.from_station is not None and q.station_id != params.from_station:
+            continue
+        if usable(q):
+            buy_by_item.setdefault(q.item_type_id, []).append(q)
+    sell_by_item: dict[int, list[Quote]] = {}
+    for q in sells:
+        if params.to_station is not None and q.station_id != params.to_station:
+            continue
+        if usable(q):
+            sell_by_item.setdefault(q.item_type_id, []).append(q)
+
+    graph = jump_graph(links)
+    jump_cache: dict[int, dict[int, int]] = {}
+
+    def jumps(a: Station, b: Station) -> int | None:
+        if a.sector_id == b.sector_id:
+            return 0
+        if a.sector_id not in jump_cache:
+            jump_cache[a.sector_id] = jumps_from(graph, a.sector_id)
+        return jump_cache[a.sector_id].get(b.sector_id)
+
+    routes: list[Route] = []
+    for item_type_id, item_buys in buy_by_item.items():
+        item_sells = sell_by_item.get(item_type_id)
+        item = items.get(item_type_id)
+        if not item_sells or item is None:
+            continue
+        if not item.volume_cu or item.volume_cu <= 0:
+            skipped["no_volume"] += 1
+            continue
+        cheapest = sorted(item_buys, key=lambda q: q.price)[:PAIRS_PER_ITEM]
+        best_paying = sorted(item_sells, key=lambda q: -q.price)[:PAIRS_PER_ITEM]
+        for b in cheapest:
+            for s in best_paying:
+                if s.station_id == b.station_id or s.price <= b.price or b.price <= 0:
+                    continue
+                units = math.floor(params.cargo_cu / item.volume_cu)
+                if params.credits is not None:
+                    units = min(units, params.credits // b.price)
+                if units <= 0:
+                    skipped["unaffordable"] += 1
+                    continue
+                bst, sst = stations[b.station_id], stations[s.station_id]
+                n = jumps(bst, sst)
+                if params.max_jumps is not None and (n is None or n > params.max_jumps):
+                    skipped["too_far"] += 1
+                    continue
+                routes.append(Route(item, b, s, bst, sst, units, n, now))
+
+    routes.sort(key=_SORT_KEYS[params.sort], reverse=True)
+    return routes[: params.limit], skipped

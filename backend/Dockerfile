@@ -1,4 +1,5 @@
-# Image for the ingest service (and, from Phase 2, the API).
+# Image for the ingest service and the API (docker-compose.yml picks the
+# command: the default below runs ingest; the api service runs vtrade-api).
 # Build context is the repository root (see docker-compose.yml).
 FROM python:3.12-slim
 
@@ -20,5 +21,5 @@ COPY samples /app/samples
 COPY tools /app/tools
 
 ENV VTRADE_SEED_DIR=/app/db-batch/seed
-EXPOSE 47700
+EXPOSE 47700 8000
 CMD ["sh", "-c", "alembic upgrade head && vtrade-seed && vtrade-ingest"]

@@ -1,6 +1,6 @@
 # Phase 1 tests: back end and plugin together
 
-These steps check [DESIGN.md, Phase 1](DESIGN.md#phase-1-ingest-and-database) on your PC: the back end runs in Docker, and plugin 0.3.0 sends it what it captures. Write what you see under each test (tick the box, add notes or screenshots), and anything surprising in [api-findings.md](api-findings.md).
+These steps check [core epic, Phase 1](phase-1.md) on your PC: the back end runs in Docker, and plugin 0.3.0 sends it what it captures. Write what you see under each test (tick the box, add notes or screenshots), and anything surprising in [api-findings.md](../../api-findings.md).
 
 Commands below are for PowerShell, run in the repository folder.
 
@@ -115,4 +115,4 @@ Results: [x] Passed. Status showed `capture: off` and `connection: off`, and doc
 
 ## Exit check
 
-Docking at a station creates `raw_events` and `price_observations` rows with no typing (Test 2), and restarting the back end loses nothing (Tests 5 and 7). When both pass, tick the plugin items in [DESIGN.md](DESIGN.md#phase-1-ingest-and-database).
+Docking at a station creates `raw_events` and `price_observations` rows with no typing (Test 2), and restarting the back end loses nothing (Tests 5 and 7). When both pass, tick the plugin items in [DESIGN.md](phase-1.md).

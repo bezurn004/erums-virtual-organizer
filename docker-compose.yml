@@ -44,5 +44,26 @@ services:
     ports:
       - "127.0.0.1:${INGEST_PORT:-47700}:47700"
 
+  # Read-only API over the database. Docs: http://127.0.0.1:8000/docs
+  # Ingest runs the database migrations; the API only reads.
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    command: ["vtrade-api"]
+    depends_on:
+      db:
+        condition: service_healthy
+      ingest:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-vtrade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vtrade}
+      POSTGRES_DB: ${POSTGRES_DB:-vtrade}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
 volumes:
   vtrade-db:

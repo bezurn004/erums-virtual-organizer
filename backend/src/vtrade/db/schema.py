@@ -136,3 +136,95 @@ desired_items = Table(
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_desired_items_time", "observed_at"),
 )
+
+# Phase 2 (migration 0002) ---------------------------------------------------
+
+# SYSTEM_BEST_PRICE: other stations' sell prices, seen without docking
+# there. item_type_id is null when neither the plugin nor the commodity
+# list could name the item type.
+best_price_observations = Table(
+    "best_price_observations",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("observed_at", DateTime(timezone=True), nullable=False),
+    Column("system_id", Integer),
+    Column("station_id", Integer, nullable=False),
+    Column("item_type_id", BigInteger),
+    Column("item_name", Text),
+    Column("price", Integer, nullable=False),  # per unit: what that station pays (a sell_price)
+    Column("quantity", Integer),  # stack size the game priced; null before plugin 0.4.1
+    Column("total_price", Integer),  # the game's number, for the whole stack
+    Column("char", Text, nullable=False),
+    Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
+    Index("ix_best_price_station_item_time", "station_id", "item_type_id", "observed_at"),
+)
+
+# The ledger: one row per trade the plugin worked out.
+transactions = Table(
+    "transactions",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("char", Text, nullable=False),
+    Column("ts", DateTime(timezone=True), nullable=False),
+    Column("kind", Text, nullable=False),  # buy | sell | other
+    Column("station_id", Integer),
+    Column("inventory_id", BigInteger),
+    Column("item_type_id", BigInteger),
+    Column("item_name", Text),
+    Column("quantity", Integer),
+    Column("unit_price", Integer),
+    Column("unit_cost", Integer),  # price paid per unit, known for sales
+    Column("credits_change", BigInteger, nullable=False),
+    Column("credits_after", BigInteger),
+    Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
+    Index("ix_transactions_char_ts", "char", "ts"),
+)
+
+# One row per inventory_snapshot message; its items are below. The newest
+# snapshot per character is the current stockpile.
+inventory_snapshots = Table(
+    "inventory_snapshots",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("char", Text, nullable=False),
+    Column("taken_at", DateTime(timezone=True), nullable=False),
+    Column("reason", Text, nullable=False),  # login | dock | sync
+    Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
+    Index("ix_inventory_snapshots_char_time", "char", "taken_at"),
+)
+
+inventory_items = Table(
+    "inventory_items",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column(
+        "snapshot_id",
+        BigInteger,
+        ForeignKey("inventory_snapshots.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("inventory_id", BigInteger, nullable=False),
+    Column("item_type_id", BigInteger),
+    Column("item_name", Text),
+    Column("item_kind", Text),  # the game's type, e.g. "commodities"
+    Column("quantity", Integer),
+    Column("location_station_id", Integer),  # null = in the ship
+    Column("unit_cost", Integer),
+    Index("ix_inventory_items_snapshot", "snapshot_id"),
+)
+
+# Views. Kept in their own MetaData so Alembic does not try to create them
+# as tables; migration 0002 creates them.
+views = MetaData()
+
+latest_prices = Table(
+    "latest_prices",
+    views,
+    Column("station_id", Integer),
+    Column("item_type_id", BigInteger),
+    Column("buy_price", Integer),
+    Column("buy_observed_at", DateTime(timezone=True)),
+    Column("sell_price", Integer),
+    Column("sell_observed_at", DateTime(timezone=True)),
+    Column("sell_source", Text),  # dock | price_update | best_price
+)

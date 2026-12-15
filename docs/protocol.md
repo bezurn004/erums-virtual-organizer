@@ -2,7 +2,7 @@
 
 This is the contract between the plugin and the `ingest` service. Any change must bump `v`, be recorded here, and the server must keep accepting the previous version for at least one release. Background: [decision 0002](decisions/0002-local-tcp-architecture.md).
 
-v1 was settled in Phase 1 (plugin 0.3.0), the first release where the plugin and the server exchange more than a test line. The Phase 1 types are fixed below; the Phase 2 types are still a sketch and may change before the plugin sends them, without a version bump, because no server has accepted them yet.
+v1 was settled in Phase 1 (plugin 0.3.0), the first release where the plugin and the server exchange more than a test line. Phase 2 (plugin 0.4.0, corrected in 0.4.1) added three types to v1 without a version bump: no server had accepted them before, and a 0.3.0 plugin never sends them.
 
 - **Transport:** TCP, newline-delimited JSON (NDJSON). One message per line, UTF-8.
 - **Direction:** the plugin sends events; the server sends acknowledgements.
@@ -15,7 +15,7 @@ v1 was settled in Phase 1 (plugin 0.3.0), the first release where the plugin and
   "type": "station_snapshot",
   "ts": 1797220060,
   "char": "CharacterName",
-  "plugin": "0.3.0",
+  "plugin": "0.4.0",
   "payload": { }
 }
 ```
@@ -43,17 +43,19 @@ The server keeps unknown extra fields, so the plugin can add a field without a v
 
 `item_type_id` is the merch `itemid`, the same at every station. `inventory_id` is the player's own stack ID, which changes when goods are bought again; the sellable item's `itemtype` links it to the item type ([api-findings.md](api-findings.md#summary-of-patterns), pattern 4).
 
-## Phase 2 types (sketch)
+## Phase 2 types
 
-| `type` | Payload (summary) |
-|---|---|
-| `price_update` | `station_id` plus a partial `merch` or `sellable` list. Phase 1 sends a full `station_snapshot` instead, which may be enough. |
-| `best_price` | `item_type_id`, `item_name`, `price`, `station_id` (converted from the `sectorid * 100 + n` location) |
-| `transaction` | `kind` (`buy`, `sell`, `other`), `item_type_id`, `item_name`, `quantity`, `unit_price`, `station_id`, `credits_after` |
-| `inventory_snapshot` | array of `{inventory_id, item_type_id, name, quantity, location_station_id, unit_cost}` |
-| `undocked` | `station_id` |
+Added in plugin 0.4.0. Only the fields in **bold** are required; the plugin leaves out what it could not work out, and ingest fills in an item type from the commodity list by name when it is missing.
 
-The server answers these with a nack until Phase 2 adds them.
+| `type` | When | Payload |
+|---|---|---|
+| `inventory_snapshot` | Entering the game (`reason` `login`), `ENTERED_STATION` (`dock`), `/vtrade sync` (`sync`) | **`reason`**; **`items`**: `[{`**`inventory_id`**`, item_type_id, name, quantity, location, unit_cost}]`, everything you own, in the ship (`location` 0) and at every station (`location` = station ID). `item_type_id` comes from `GetInventoryItemType` (0.4.1). The game gives no item kind, so ships and weapons are included; an optional `type` is still accepted |
+| `transaction` | `TRANSACTION_COMPLETED`, when credits changed | **`kind`** (`buy`, `sell` or `other`), **`credits_change`**, `credits_after`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost` (what was paid per unit, on sales) |
+| `best_price` | `SYSTEM_BEST_PRICE`, when an item's price or station changed since the last one sent | **`price`** (the game's number, which is the price for the whole stack: [api-findings](api-findings.md#summary-of-patterns), pattern 13), `quantity` (the stack's size, from 0.4.1), **`station_id`** (converted from `location_id`), `location_id` (the game's `sectorid * 100 + n`), `inventory_id`, `item_type_id`, `item_name`, `system_id`. Ingest stores `price / quantity`; without `quantity` the price is not used for routes |
+
+How a `transaction` is worked out ([api-findings.md](api-findings.md#summary-of-patterns), pattern 8): the plugin keeps each stack's last quantity. `INVENTORY_ADD`, `INVENTORY_UPDATE` and `INVENTORY_REMOVE` note how a stack changed; the next `TRANSACTION_COMPLETED` compares credits with the last known amount. More goods and fewer credits is a `buy`; fewer goods and more credits is a `sell`; `quantity` is the change in the stack and `unit_price` the change in credits divided by it. A change in credits with no stack change, or with several, is sent as `other`.
+
+Price changes while docked are sent as `station_snapshot` with `reason` `price_update`, not as a separate type ([decision 0011](decisions/0011-price-updates-as-snapshots.md)). An `undocked` type was sketched but is not sent: nothing needs it yet.
 
 ## Server reply
 
@@ -66,3 +68,5 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-12-14 | Phase 1: first full version. Payloads settled from the Phase 0 findings: item type and inventory IDs named apart, `hello` carries `systems`, `station_snapshot` carries `reason`. |
+| 1 | 2026-12-14 | Phase 2: `inventory_snapshot`, `transaction` and `best_price` added. No bump: no server accepted them before. `price_update` and `undocked` dropped from the sketch. |
+| 1 | 2026-12-15 | Plugin 0.4.1: `best_price` gains the optional `quantity`. No bump: an added optional field, which every v1 server already accepts. |

@@ -1,3 +1,3 @@
-"""VendettaTrade back end: ingest service, database and (later) API."""
+"""VendettaTrade back end: ingest service, database and API."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.1"

@@ -1,6 +1,6 @@
 # 0010. Outbox limits and when the cache file is written
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Proposed by:** Claude, for Blair to accept or change in the Phase 1 pull request
 
