@@ -48,7 +48,7 @@ Run these in order. Each one assumes the one before it passed.
 |---|---|---|
 | Docker is running | `docker version` | A `Server:` section. If it says it cannot connect, start Docker Desktop |
 | Containers are up | `docker compose ps` | `db` running (healthy), `ingest` running with `127.0.0.1:47700->47700/tcp`, `api` running with `127.0.0.1:8000->8000/tcp` |
-| Ingest is listening | `docker compose logs ingest --tail 20` | A line with `"msg": "listening"` |
+| Ingest is listening, with the right code | `docker compose logs ingest \| Select-String listening` | The newest line has `"msg": "listening"` and a `version` equal to the plugin's (`/vtrade status`, first line) |
 | Database tables are current | `docker compose logs ingest \| Select-String "upgrade"` | The newest migration ran, e.g. `Running upgrade 0001 -> 0002`. Nothing printed is also fine: the tables were already current |
 | API is up | http://127.0.0.1:8000/health | `"status": "ok"`, `"database": "ok"`, and a `schema_revision` |
 | API log | `docker compose logs api --tail 20` | `Uvicorn running on http://0.0.0.0:8000` and one line per page you opened |
@@ -70,6 +70,7 @@ docker compose exec db psql -U vtrade -d vtrade -c "select type, count(*) from r
 | In game: `Back end not reachable at 127.0.0.1:47700` | `ingest` is not running, or the port is different | `docker compose ps`; start the back end. The plugin keeps retrying (every 5 s, up to every 2 minutes) and says `Back end connected` when it is back. `/vtrade connect` retries at once |
 | `unsent updates` keeps growing | Not connected, or the back end does not reply | See the line above. Updates are saved in the cache file and sent later. Above 5,000 the oldest are dropped, and you are told once |
 | `refused` is above 0 in `/vtrade status` | The back end rejected a message as invalid (usually a plugin and back end of different versions) | `/vtrade status` shows the last refused update and why. Update both parts to the same version. `docker compose logs ingest \| Select-String nack` lists them all |
+| `last refused: ... does not match any of the expected tags` | The ingest container runs older code than the plugin, so it refuses the newer message types. Refused updates are dropped, not resent | `docker compose up -d --build --force-recreate`, then `docker compose logs ingest \| Select-String listening`: the newest line must show the same `version` as `/vtrade status` |
 | `docker compose up` says the port is already allocated | Another program uses 47700 or 8000 (for example `tools/listen.py` left running) | Close it, or pick another port: set `INGEST_PORT` or `API_PORT` in `.env` (copy `.env.example`). If you change `INGEST_PORT`, also `/vtrade set backend_port <port>` in game |
 | Warnings in the ingest log about systems or stations | The game's IDs or names differ from the seed list | Not an error: ingest corrects its own copy. Copy the warning into the project thread so the seed CSVs can be fixed |
 | `/stockpile` shows no items | No inventory snapshot yet | Dock, or type `/vtrade sync`. If sync says the game gave no inventory list, report it: the game's inventory call did not work |

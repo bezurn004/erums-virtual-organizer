@@ -4,7 +4,7 @@ These steps check [DESIGN.md, Phase 2](DESIGN.md#phase-2-api-and-core-analysis) 
 
 Commands below are for PowerShell, run in the repository folder. If something does not start or a page will not load, see [Check that everything works](user-guide.md#3-check-that-everything-works) and [Troubleshooting](user-guide.md#4-troubleshooting) in the user guide. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
 
-**Result:** not run yet.
+**Result:** round 1 (2026-12-15) was run with the ingest container still on 0.3.0: it refused every `inventory_snapshot`, `best_price` and `transaction` message (30 refused), so Tests 2 to 6 need a second round with ingest rebuilt.
 
 ## Before you start
 
@@ -14,7 +14,7 @@ Commands below are for PowerShell, run in the repository folder. If something do
    ```
    docker compose up -d --build
    ```
-4. `docker compose ps` should list `db` (healthy), `ingest` and the new `api` (`127.0.0.1:8000->8000/tcp`).
+4. `docker compose ps` should list `db` (healthy), `ingest` and the new `api` (`127.0.0.1:8000->8000/tcp`). Check that ingest runs the new code: `docker compose logs ingest | Select-String listening` must end with a line showing `"version": "0.4.0"`. If it shows 0.3.0, run `docker compose up -d --build --force-recreate`.
 5. Open http://127.0.0.1:8000/health. **Expect:** `"status": "ok"`, `"schema_revision": "0002"`, and `raw_events` about the number of messages from your Phase 1 tests.
 6. Optional: `docker compose exec ingest pytest` runs the back-end tests against the separate test database.
 7. Copy the whole `plugins/VendettaTrade` folder into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`.
