@@ -9,7 +9,7 @@
                       (reason "price_update"; decision 0011)
     sector_changed    SECTOR_CHANGED
 
-  Phase 2 messages (0.4.0):
+  Phase 2 messages (0.4.0, fixed in 0.4.1):
     inventory_snapshot  entering the game, ENTERED_STATION, /vtrade sync
     transaction         TRANSACTION_COMPLETED with a change in credits,
                         described by the INVENTORY_* event before it
@@ -236,15 +236,13 @@ end
 -- inventory_snapshot ------------------------------------------------------
 
 -- Reads one item with the calls confirmed in Phase 0, and remembers it.
-local function read_item(id, info)
-	info = type(info) == "table" and info or {}
-	local name = info.name or get(GetInventoryItemName, id)
+local function read_item(id)
+	local name = get(GetInventoryItemName, id)
 	local qty = get(GetInventoryItemQuantity, id)
-	local cost = get(GetInventoryItemUnitCost, id) or info.unitcost
-	-- GUESS: PlayerInventoryPairs' iteminfo has the same itemtype field as
-	-- the sellable list's (confirmed there). Otherwise use the type learned
-	-- from the sellable list; ingest also matches commodities by name.
-	local item_type = info.itemtype or capture.item_type[id]
+	local cost = get(GetInventoryItemUnitCost, id)
+	-- Confirmed in Phase 2 (0.4.0 dump): GetInventoryItemType(id) is the
+	-- item type ID, the same as the merch itemid and the sellable itemtype.
+	local item_type = get(GetInventoryItemType, id) or capture.item_type[id]
 	if name then capture.item_name[id] = name end
 	if item_type then capture.item_type[id] = item_type end
 	capture.quantity[id] = qty
@@ -256,7 +254,6 @@ local function read_item(id, info)
 		quantity = qty,
 		location = get(GetInventoryItemLocation, id),
 		unit_cost = cost,
-		type = info.type,
 	}
 end
 
@@ -266,11 +263,12 @@ function capture.Inventory(reason)
 	if type(PlayerInventoryPairs) ~= "function" then return nil end
 	local items = {}
 	local ok = pcall(function()
-		-- GUESS: PlayerInventoryPairs() iterates (itemid, iteminfo), per the
-		-- wiki's API index. Not yet run in game.
-		for id, info in PlayerInventoryPairs() do
+		-- Confirmed in Phase 2: PlayerInventoryPairs() iterates
+		-- (itemid, number), not (itemid, iteminfo) as the wiki says, so
+		-- every field is read with the GetInventoryItem* calls.
+		for id in PlayerInventoryPairs() do
 			if type(id) == "number" then
-				items[#items + 1] = read_item(id, info)
+				items[#items + 1] = read_item(id)
 			end
 		end
 	end)
@@ -282,11 +280,12 @@ end
 -- transaction ---------------------------------------------------------------
 
 -- The item type of one of the player's items: learned from the sellable
--- list (confirmed in round 2), read again from it if not known yet.
+-- list (confirmed in round 2) or from GetInventoryItemType (Phase 2).
 local function type_of(id)
 	if capture.item_type[id] then return capture.item_type[id] end
-	if get(GetCurrentStationID) then pcall(sellable_list) end
-	return capture.item_type[id]
+	local t = get(GetInventoryItemType, id)
+	if t then capture.item_type[id] = t end
+	return t
 end
 
 -- INVENTORY_ADD / UPDATE / REMOVE: note how the quantity changed. The trade
@@ -366,6 +365,9 @@ end
 -- SYSTEM_BEST_PRICE(inventory id, price, location): the best price in this
 -- system for an item in the ship. location is sectorid * 100 + n
 -- (api-findings pattern 3); station IDs are sectorid * 256 + n.
+-- GUESS: price is for the whole stack, not one unit (Phase 2: 26 Silksteel
+-- reported 19557 where one sells for about 765). The stack's quantity is
+-- sent too, and ingest works out the price per unit.
 function capture.BestPrice(id, price, location)
 	if type(id) ~= "number" or type(price) ~= "number" or type(location) ~= "number" then
 		return nil
@@ -378,6 +380,7 @@ function capture.BestPrice(id, price, location)
 	if name then capture.item_name[id] = name end
 	return emit("best_price", {
 		price = price,
+		quantity = get(GetInventoryItemQuantity, id),
 		station_id = station,
 		location_id = location,
 		inventory_id = id,

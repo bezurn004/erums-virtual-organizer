@@ -2,7 +2,7 @@
 
 This is the contract between the plugin and the `ingest` service. Any change must bump `v`, be recorded here, and the server must keep accepting the previous version for at least one release. Background: [decision 0002](decisions/0002-local-tcp-architecture.md).
 
-v1 was settled in Phase 1 (plugin 0.3.0), the first release where the plugin and the server exchange more than a test line. Phase 2 (plugin 0.4.0) added three types to v1 without a version bump: no server had accepted them before, and a 0.3.0 plugin never sends them.
+v1 was settled in Phase 1 (plugin 0.3.0), the first release where the plugin and the server exchange more than a test line. Phase 2 (plugin 0.4.0, corrected in 0.4.1) added three types to v1 without a version bump: no server had accepted them before, and a 0.3.0 plugin never sends them.
 
 - **Transport:** TCP, newline-delimited JSON (NDJSON). One message per line, UTF-8.
 - **Direction:** the plugin sends events; the server sends acknowledgements.
@@ -49,9 +49,9 @@ Added in plugin 0.4.0. Only the fields in **bold** are required; the plugin leav
 
 | `type` | When | Payload |
 |---|---|---|
-| `inventory_snapshot` | Entering the game (`reason` `login`), `ENTERED_STATION` (`dock`), `/vtrade sync` (`sync`) | **`reason`**; **`items`**: `[{`**`inventory_id`**`, item_type_id, name, quantity, location, unit_cost, type}]`, everything you own, in the ship (`location` 0) and at every station (`location` = station ID). `type` is the game's item type name (`commodities`, `ship`, ...) |
+| `inventory_snapshot` | Entering the game (`reason` `login`), `ENTERED_STATION` (`dock`), `/vtrade sync` (`sync`) | **`reason`**; **`items`**: `[{`**`inventory_id`**`, item_type_id, name, quantity, location, unit_cost}]`, everything you own, in the ship (`location` 0) and at every station (`location` = station ID). `item_type_id` comes from `GetInventoryItemType` (0.4.1). The game gives no item kind, so ships and weapons are included; an optional `type` is still accepted |
 | `transaction` | `TRANSACTION_COMPLETED`, when credits changed | **`kind`** (`buy`, `sell` or `other`), **`credits_change`**, `credits_after`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost` (what was paid per unit, on sales) |
-| `best_price` | `SYSTEM_BEST_PRICE`, when an item's price or station changed since the last one sent | **`price`**, **`station_id`** (converted from `location_id`), `location_id` (the game's `sectorid * 100 + n`), `inventory_id`, `item_type_id`, `item_name`, `system_id` |
+| `best_price` | `SYSTEM_BEST_PRICE`, when an item's price or station changed since the last one sent | **`price`** (the game's number, which looks like the price for the whole stack: [api-findings](api-findings.md#summary-of-patterns), pattern 13), `quantity` (the stack's size, from 0.4.1), **`station_id`** (converted from `location_id`), `location_id` (the game's `sectorid * 100 + n`), `inventory_id`, `item_type_id`, `item_name`, `system_id`. Ingest stores `price / quantity`; without `quantity` the price is not used for routes |
 
 How a `transaction` is worked out ([api-findings.md](api-findings.md#summary-of-patterns), pattern 8): the plugin keeps each stack's last quantity. `INVENTORY_ADD`, `INVENTORY_UPDATE` and `INVENTORY_REMOVE` note how a stack changed; the next `TRANSACTION_COMPLETED` compares credits with the last known amount. More goods and fewer credits is a `buy`; fewer goods and more credits is a `sell`; `quantity` is the change in the stack and `unit_price` the change in credits divided by it. A change in credits with no stack change, or with several, is sent as `other`.
 
@@ -69,3 +69,4 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 |---|---|---|
 | 1 | 2026-12-14 | Phase 1: first full version. Payloads settled from the Phase 0 findings: item type and inventory IDs named apart, `hello` carries `systems`, `station_snapshot` carries `reason`. |
 | 1 | 2026-12-14 | Phase 2: `inventory_snapshot`, `transaction` and `best_price` added. No bump: no server accepted them before. `price_update` and `undocked` dropped from the sketch. |
+| 1 | 2026-12-15 | Plugin 0.4.1: `best_price` gains the optional `quantity`. No bump: an added optional field, which every v1 server already accepts. |

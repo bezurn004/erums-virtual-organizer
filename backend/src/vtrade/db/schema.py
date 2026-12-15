@@ -151,7 +151,9 @@ best_price_observations = Table(
     Column("station_id", Integer, nullable=False),
     Column("item_type_id", BigInteger),
     Column("item_name", Text),
-    Column("price", Integer, nullable=False),  # what that station pays (a sell_price)
+    Column("price", Integer, nullable=False),  # per unit: what that station pays (a sell_price)
+    Column("quantity", Integer),  # stack size the game priced; null before plugin 0.4.1
+    Column("total_price", Integer),  # the game's number, for the whole stack
     Column("char", Text, nullable=False),
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_best_price_station_item_time", "station_id", "item_type_id", "observed_at"),

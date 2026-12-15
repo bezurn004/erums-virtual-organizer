@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/api`, `backend/src/vtrade/analysis`
 - **Roadmap:** Phase 2, with deeper analysis in Phase 4
-- **Status:** Phase 2 built (back end 0.4.0); waiting for the in-game test in [phase2-testing.md](../phase2-testing.md)
+- **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase2-testing.md](../phase2-testing.md))
 
 ## Goal
 
@@ -35,7 +35,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 
 ## Latest prices
 
-The `latest_prices` view (migration `0002`) holds, per station and item, the newest `buy_price` and the newest `sell_price`, each with its time. They are found separately, because a dock only gives a sell price for goods you own. Sell prices also come from `best_price` messages (other stations' prices, seen without docking); at the same time a docked price wins. `sell_source` says which (`dock`, `price_update` or `best_price`).
+The `latest_prices` view (migration `0002`) holds, per station and item, the newest `buy_price` and the newest `sell_price`, each with its time. They are found separately, because a dock only gives a sell price for goods you own. Sell prices also come from `best_price` messages (other stations' prices, seen without docking), per unit and only from plugin 0.4.1 on (migration `0003`); at the same time a docked price wins. `sell_source` says which (`dock`, `price_update` or `best_price`).
 
 ## Route ranking (v1)
 

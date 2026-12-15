@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/ingest`, PostgreSQL 16, Alembic migrations
 - **Roadmap:** Phase 1, Phase 2 message types
-- **Status:** Phase 1 done (0.3.0, tested in game 2026-12-14). Phase 2 types built in 0.4.0
+- **Status:** Phase 1 done (0.3.0, tested in game 2026-12-14). Phase 2 types built in 0.4.0, tested in game 2026-12-15, corrected in 0.4.1
 
 ## Goal
 
@@ -50,11 +50,11 @@ Phase 1 tables (migration `0001`):
 | `price_observations` | `station_id`, `item_type_id`, `observed_at`, `buy_price`, `sell_price`, `source` (`dock` / `price_update`), `char`, `msg_id` | One row per item type per snapshot, joining merch and sellable prices. The core time series. |
 | `desired_items` | `observed_at`, `rank`, `item_name`, `msg_id` | The shortage list is the same at every station ([api-findings](../api-findings.md#summary-of-patterns), pattern 10), so it is stored once per change, not per station |
 
-Phase 2 tables (migration `0002`):
+Phase 2 tables (migrations `0002` and `0003`):
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `best_price_observations` | `observed_at`, `system_id`, `station_id`, `item_type_id`, `item_name`, `price`, `char`, `msg_id` | From `best_price`: what another station in the system pays. `item_type_id` is null when neither the plugin nor the commodity list knows the item |
+| `best_price_observations` | `observed_at`, `system_id`, `station_id`, `item_type_id`, `item_name`, `price`, `quantity`, `total_price`, `char`, `msg_id` | From `best_price`: what another station in the system pays. `price` is per unit (`total_price / quantity`, migration `0003`); rows without `quantity` (plugin 0.4.0) may be stack totals and are left out of `latest_prices`. `item_type_id` is null when neither the plugin nor the commodity list knows the item |
 | `transactions` | `char`, `ts`, `kind`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost`, `credits_change`, `credits_after`, `msg_id` | The ledger. `unit_cost` (what was paid) is filled in on sales |
 | `inventory_snapshots` | `char`, `taken_at`, `reason`, `msg_id` | One row per `inventory_snapshot`; the newest per character is the current stockpile |
 | `inventory_items` | `snapshot_id`, `inventory_id`, `item_type_id`, `item_name`, `item_kind`, `quantity`, `location_station_id` (null = in the ship), `unit_cost` | The snapshot's items, ships and weapons included |

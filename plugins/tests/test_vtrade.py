@@ -253,14 +253,14 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "VendettaTrade 0.4.0" in text
+    assert "VendettaTrade 0.4.1" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[VendettaTrade] ") for line in run(game, "status")]
-    assert lines[0] == "VendettaTrade 0.4.0"
+    assert lines[0] == "VendettaTrade 0.4.1"
     assert lines[1] == (
         "  Lua files loaded [5]: verbose check file status with '/vtrade status files'"
     )
@@ -538,7 +538,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.4.0"
+    assert hello["payload"]["plugin_version"] == "0.4.1"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -763,16 +763,18 @@ names = { [501] = "Ferric Ore", [188] = "Consumer Electronics", [108] = "Centaur
 function GetInventoryItemName(id) return names[id] end
 costs = { [501] = 12 }
 function GetInventoryItemUnitCost(id) return costs[id] end
+item_types = { [501] = 9001, [188] = 2700000003, [108] = 7000 }
+function GetInventoryItemType(id) return item_types[id] end
 """
 
+# As seen in game (0.4.0): the iterator gives (itemid, number), and
+# GetInventoryItemType gives the item type ID.
 INVENTORY_STUB = """
 function PlayerInventoryPairs()
-  local items = {
-    [501] = { name = "Ferric Ore", itemtype = 9001, type = "commodities" },
-    [108] = { name = "Centaur", type = "ship" },
-  }
-  return pairs(items)
+  return pairs({ [501] = 1, [108] = 1 })
 end
+item_types = { [501] = 9001, [108] = 7000 }
+function GetInventoryItemType(id) return item_types[id] end
 """
 
 
@@ -856,6 +858,7 @@ def test_best_price_sent_only_on_change(live, ingest):
     first, second = payloads(ingest, "best_price")
     assert first == {
         "price": 42,
+        "quantity": 5,
         "station_id": 208641,  # Deneb O-3 station 1 = Ellias Stand
         "location_id": 81501,
         "inventory_id": 501,
@@ -881,7 +884,7 @@ def test_inventory_snapshot_on_dock_and_sync(live, ingest):
     assert dock["reason"] == "dock" and sync["reason"] == "sync"
     items = sorted(sync["items"], key=lambda i: i["inventory_id"])
     assert items == [
-        {"inventory_id": 108, "name": "Centaur", "location": 0, "type": "ship"},
+        {"inventory_id": 108, "item_type_id": 7000, "name": "Centaur", "location": 0},
         {
             "inventory_id": 501,
             "item_type_id": 9001,
@@ -889,7 +892,6 @@ def test_inventory_snapshot_on_dock_and_sync(live, ingest):
             "quantity": 5,
             "location": 215809,
             "unit_cost": 12,
-            "type": "commodities",
         },
     ]
 
@@ -901,10 +903,13 @@ def test_sync_without_inventory_api(live, ingest):
 
 
 def test_dump_checks_the_inventory_api(game):
-    game.execute(INVENTORY_STUB + "function GetInventoryItemType(id) return 77 end")
+    game.execute(INVENTORY_STUB)
     text = "\n".join(run(game, "dump"))
     assert "--- Inventory (PlayerInventoryPairs) ---" in text
-    assert "itemid=501 info.itemtype=9001 GetInventoryItemType=77" in text
+    assert "second value of item 1: 1" in text
+    assert "itemid=501 GetInventoryItemType=9001" in text
+    # Five Ferric Ore, best price 42: 8.4 each if 42 is for the stack.
+    assert "bestprice=42 at 81501 (8.4 per unit if it is for the stack)" in text
     assert "(MATCHES sellable itemtype)" in text
     assert "inventory items: 2" in text
 

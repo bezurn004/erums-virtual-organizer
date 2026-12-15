@@ -85,6 +85,31 @@ async def test_phase2_messages_are_stored(loaded):
         ]
 
 
+async def test_best_price_is_stored_per_unit(loaded):
+    async with loaded.connect() as conn:
+        rows = (
+            await conn.execute(
+                select(best_price_observations).order_by(best_price_observations.c.price)
+            )
+        ).all()
+    # 680 for a stack of 2; 1560 for a stack of 3.
+    assert [(r.price, r.quantity, r.total_price) for r in rows] == [(340, 2, 680), (520, 3, 1560)]
+
+
+async def test_best_price_without_quantity_is_not_used(api, loaded):
+    # Plugin 0.4.0 sent no quantity, so its price may be a stack total.
+    server = IngestServer(loaded, SEED_DIR)
+    line = (
+        '{"v":1,"id":"old-1","type":"best_price","ts":1797220600,"char":"Sample",'
+        '"payload":{"price":19557,"station_id":208641,"item_type_id":2700000003}}'
+    )
+    assert "ack" in await server.handle_line(line.encode())
+    prices = await get(api, "/prices/latest", item="Consumer Electronics", **OLD)
+    assert 19557 not in [p["sell_price"] for p in prices]
+    hist = await get(api, "/prices/history", item="Consumer Electronics", **OLD)
+    assert 19557 not in [h["sell_price"] for h in hist]
+
+
 async def test_best_price_with_unknown_item_is_kept(engine):
     server = IngestServer(engine, SEED_DIR)
     line = (
@@ -102,7 +127,7 @@ async def test_best_price_with_unknown_item_is_kept(engine):
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0002"
+    assert body["status"] == "ok" and body["schema_revision"] == "0003"
     assert body["raw_events"] == 12
 
 

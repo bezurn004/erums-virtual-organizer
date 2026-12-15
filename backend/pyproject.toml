@@ -1,6 +1,6 @@
 [project]
 name = "vtrade"
-version = "0.4.0"
+version = "0.4.1"
 description = "VendettaTrade back end: ingest service, database and API"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"

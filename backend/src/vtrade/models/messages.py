@@ -124,8 +124,9 @@ class BestPricePayload(_Model):
     # SYSTEM_BEST_PRICE: the best price in the current system for an item
     # in the ship. location_id is the game's sectorid * 100 + n; the plugin
     # converts it to station_id (api-findings pattern 3).
-    price: int
+    price: int  # GUESS (Phase 2): for the whole stack in the ship, not one unit
     station_id: int
+    quantity: int | None = None  # the stack's size, from plugin 0.4.1
     location_id: int | None = None
     inventory_id: int | None = None
     item_type_id: int | None = None

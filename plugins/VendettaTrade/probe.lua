@@ -322,7 +322,7 @@ function probe.CollectDump(max_items)
 	local i_ok, i_err = try(function()
 		for itemid, info in PlayerInventoryPairs() do
 			n = n + 1
-			if n == 1 then add("  fields of item 1: " .. keys_of(info)) end
+			if n == 1 then add("  second value of item 1: " .. show(info)) end
 			if n <= max_items then
 				local t = (type(info) == "table") and info or {}
 				local _, gtype = try(function() return GetInventoryItemType(itemid) end)
@@ -331,12 +331,20 @@ function probe.CollectDump(max_items)
 				local _, where = try(function() return GetInventoryItemLocation(itemid) end)
 				local check = ""
 				if sell_types[itemid] ~= nil then
-					check = (sell_types[itemid] == t.itemtype) and "  (MATCHES sellable itemtype)"
+					check = (sell_types[itemid] == gtype) and "  (MATCHES sellable itemtype)"
 						or ("  (sellable itemtype " .. show(sell_types[itemid]) .. ")")
 				end
-				add(string.format("  itemid=%s info.itemtype=%s GetInventoryItemType=%s info.type=%s name=%s qty=%s location=%s%s",
-					show(itemid), show(t.itemtype), show(gtype), show(t.type), show(iname or t.name),
-					show(qty), show(where), check))
+				local _, bprice, bloc = try(function() return GetBestPriceInfoOfItem(itemid) end)
+				local best = ""
+				if type(bprice) == "number" then
+					best = " bestprice=" .. show(bprice) .. " at " .. show(bloc)
+					if type(qty) == "number" and qty > 1 then
+						best = best .. " (" .. string.format("%.1f", bprice / qty) .. " per unit if it is for the stack)"
+					end
+				end
+				add(string.format("  itemid=%s GetInventoryItemType=%s name=%s qty=%s location=%s%s%s",
+					show(itemid), show(gtype), show(iname or t.name),
+					show(qty), show(where), best, check))
 			end
 		end
 	end)

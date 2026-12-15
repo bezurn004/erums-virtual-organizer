@@ -118,7 +118,7 @@ A proper backup script is planned for Phase 5.
 ### Reading `/vtrade status`
 
 ```
-VendettaTrade 0.4.0
+VendettaTrade 0.4.1
   Lua files loaded [5]: verbose check file status with '/vtrade status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)

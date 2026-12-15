@@ -268,7 +268,11 @@ def _add_routes(app: FastAPI) -> None:
         po = price_observations
         q = select(po).where(po.c.item_type_id == item_type_id, po.c.observed_at >= since)
         bp = best_price_observations
-        qb = select(bp).where(bp.c.item_type_id == item_type_id, bp.c.observed_at >= since)
+        qb = select(bp).where(
+            bp.c.item_type_id == item_type_id,
+            bp.c.observed_at >= since,
+            bp.c.quantity.is_not(None),  # 0.4.0 rows may be stack totals
+        )
         if station is not None:
             q = q.where(po.c.station_id == station)
             qb = qb.where(bp.c.station_id == station)

@@ -489,6 +489,10 @@ async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
     await _ensure_station(conn, p.station_id)
     item_type_id = p.item_type_id or await _item_type_by_name(conn, p.item_name)
     system_id = p.system_id or ids.split_sector_id(ids.sector_of_station(p.station_id))[0]
+    # The game's price covers the whole stack (Phase 2 finding), so store the
+    # price per unit. Without a quantity (plugin 0.4.0) it stays as sent,
+    # and latest_prices leaves the row out.
+    price = round(p.price / p.quantity) if p.quantity and p.quantity > 0 else p.price
     await conn.execute(
         insert(best_price_observations).values(
             observed_at=_time(msg.ts),
@@ -496,7 +500,9 @@ async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
             station_id=p.station_id,
             item_type_id=item_type_id,
             item_name=p.item_name,
-            price=p.price,
+            price=price,
+            quantity=p.quantity,
+            total_price=p.price,
             char=msg.char,
             msg_id=msg.id,
         )

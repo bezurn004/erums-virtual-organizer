@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Component:** Lua plugin, `plugins/VendettaTrade`
 - **Roadmap:** Phase 0 (prove the API), Phase 1 (send core messages), Phase 2 (ledger and inventory messages)
-- **Status:** Phase 1 done (plugin 0.3.0, tested in game 2026-12-14). Phase 2 built in 0.4.0, waiting for the in-game test
+- **Status:** Phase 1 done (plugin 0.3.0, tested in game 2026-12-14). Phase 2 built in 0.4.0, tested in game 2026-12-15, corrected in 0.4.1
 
 ## Goal
 
@@ -111,11 +111,10 @@ What it sends is in [protocol.md](../protocol.md#phase-2-types).
 
 The plugin remembers, per inventory ID, the item type (from the sellable list's `itemtype`, confirmed in round 2), the last quantity, the price paid and the name. A sale's `unit_cost` is the price paid before the sale. The credits baseline is read on docking and after every trade, so credits that change while undocked (a mission reward) are not counted as a trade.
 
-New `GUESS:` marks in 0.4.0, checked by [phase2-testing.md](../phase2-testing.md); `/vtrade dump` now prints an inventory section to check the first two:
+What the Phase 2 test found (2026-12-15, [api-findings](../api-findings.md#summary-of-patterns) patterns 12 and 13), and how 0.4.1 changed:
 
-- `PlayerInventoryPairs()` iterates `itemid, iteminfo` (wiki API index), and `iteminfo.itemtype` matches the sellable list's `itemtype`. Without it, no `inventory_snapshot` is sent and `/vtrade sync` says so; ingest also matches item types by name.
-- `GetInventoryItemType(itemid)` is printed by the dump for comparison only; the plugin does not use it, because the wiki does not say whether it is the item type ID.
-- A newly bought stack shows up in `StationSellableInventoryPairs()` straight away, so its item type is known for the `transaction` message (ingest falls back to the name).
+- `PlayerInventoryPairs()` yields `itemid, <number>`, not an info table. Every field is read with `GetInventoryItem*` calls, and `GetInventoryItemType(itemid)` gives the item type ID (confirmed). No item kind is available, so ships and weapons are sent too.
+- `SYSTEM_BEST_PRICE`'s price looks like the price for the whole stack. `best_price` now carries the stack's `quantity`, and ingest stores the price per unit. Still marked `GUESS:` until a recheck with a stack of several units; `/vtrade dump` prints the best price beside the quantity.
 
 ## Outbox and offline behaviour
 
