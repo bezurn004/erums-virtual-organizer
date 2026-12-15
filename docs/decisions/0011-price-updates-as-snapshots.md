@@ -1,6 +1,6 @@
 # 0011. Send price changes as full station snapshots
 
-- **Status:** Proposed
+- **Status:** Approved
 - **Date:** 2026-12-14
 - **Proposed by:** Claude, for Blair to accept or change in the Phase 2 pull request
 
