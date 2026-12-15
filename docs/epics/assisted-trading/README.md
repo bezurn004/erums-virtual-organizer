@@ -1,0 +1,26 @@
+# Assisted trading epic
+
+- **Status:** Planned. Starts after core Phase 3, once [decision 0015](../../decisions/0015-assisted-trading.md) is accepted.
+
+## Goal
+
+Remove the tedious clicks between choosing a trade and making it. The player picks a route (in game or in the web UI); the plugin plots the course and, at each station, offers the planned buy or sell for the player to confirm. The player always flies the ship.
+
+## Rules
+
+From [decision 0015](../../decisions/0015-assisted-trading.md):
+
+- **The player triggers every trade.** A buy or sell happens only when the player types a command or confirms a prompt while docked. Nothing trades while the player is away.
+- **Check before trading.** Re-read the live station price and stop if it moved past the plan's limit, if credits or cargo space are short, or if another transaction is in progress. Each plan has a spending cap and only sells what it bought.
+- **Never fly.** Plotting a course in the PDA is fine; steering, jumping and docking stay with the player.
+- **Game rules.** Before release, confirm with the VO community or developers that player-confirmed trading plugins are acceptable.
+
+## Phases
+
+| Phase | Purpose |
+|---|---|
+| [A1](phase-a1.md) | Plot routes: `-n N` on the query commands sets the PDA course |
+| [A2](phase-a2.md) | Player-confirmed buy and sell at a station |
+| [A3](phase-a3.md) | Trade plans from the web UI, carried out stop by stop with confirmation |
+
+Feasibility notes for each piece: [decision 0013, review section](../../decisions/0013-in-game-query-commands.md#review-feasibility-and-implementation-claude-2026-12-15).

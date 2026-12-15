@@ -1,8 +1,8 @@
 # Phase 0 in-game tests
 
-These steps check the risky assumptions in [DESIGN.md, Phase 0](DESIGN.md#phase-0-prove-the-risky-assumptions-plugin-only). Write what you find in [api-findings.md](api-findings.md): change "To confirm" to what you saw, and add a row to the test log at the bottom.
+These steps check the risky assumptions in [core epic, Phase 0](phase-0.md). Write what you find in [api-findings.md](../../api-findings.md): change "To confirm" to what you saw, and add a row to the test log at the bottom.
 
-- **Round 1** (tests 1–7, plugin **0.2.0**): done on 2026-12-14. Blair's raw results are kept under each test. What they show is summarized in [api-findings.md](api-findings.md#summary-of-patterns).
+- **Round 1** (tests 1–7, plugin **0.2.0**): done on 2026-12-14. Blair's raw results are kept under each test. What they show is summarized in [api-findings.md](../../api-findings.md#summary-of-patterns).
 - **Round 2** (tests 8–13, plugin **0.2.1**): follow-up questions from round 1. See [Round 2](#round-2-plugin-021) below.
 
 ## Before you start
@@ -821,7 +821,7 @@ Listening on 0.0.0.0:47700. Type /vtrade ping in the game.
 
 ## Test 7: cache file across a restart
 
-This tests [decision 0008](decisions/0008-outbox-persistence.md): can a dedicated file hold the outbox?
+This tests [decision 0008](../../decisions/0008-outbox-persistence.md): can a dedicated file hold the outbox?
 
 1. Type `/vtrade cachetest write 64`. **Expect:** `Wrote ... bytes ... in 0.xx s` and `Immediate read-back: OK`. Note whether the game paused while writing.
 2. Quit the game completely and start it again.
@@ -1466,5 +1466,5 @@ GetNumStationDesiredItems(): 10
 ## Afterwards
 
 - Tick the Phase 0 items in `docs/DESIGN.md` that passed.
-- Write the answers in [api-findings.md](api-findings.md) and add a row to its test log.
+- Write the answers in [api-findings.md](../../api-findings.md) and add a row to its test log.
 - Remove the `GUESS:` comments in the plugin for anything now confirmed.

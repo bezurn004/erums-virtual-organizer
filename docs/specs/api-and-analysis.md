@@ -3,7 +3,7 @@
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/vtrade/api`, `backend/src/vtrade/analysis`
 - **Roadmap:** Phase 2, with deeper analysis in Phase 4
-- **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase2-testing.md](../phase2-testing.md))
+- **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase-2-testing.md](../epics/core/phase-2-testing.md))
 
 ## Goal
 
@@ -65,5 +65,5 @@ The merch list's `locallyproduced` field may be a better signal; it is not captu
 
 ## Acceptance checks
 
-- `/routes` returns sensible ranked trades from real captured data, matching what you would work out by hand. `tests/test_api.py` does this for the sample data; [phase2-testing.md](../phase2-testing.md) does it in game.
+- `/routes` returns sensible ranked trades from real captured data, matching what you would work out by hand. `tests/test_api.py` does this for the sample data; [phase-2-testing.md](../epics/core/phase-2-testing.md) does it in game.
 - Route ranking has tests with fixed data (`tests/test_routes.py`).

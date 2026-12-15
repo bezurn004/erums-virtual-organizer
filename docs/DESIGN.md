@@ -1,27 +1,25 @@
 # VendettaTrade — Design Overview
 
-**Status:** v0.2 (December 2026)
+**Status:** v0.3 (December 2026): roadmap split into epics
 **Owner:** Blair (`bezurn004`)
 **Repo:** https://github.com/bezurn004/vendetta-trade-plugin
 
-Start here. This page gives the goals, the architecture and the roadmap. Details live in smaller documents, listed below, so each can change without touching the rest. It is meant for both humans and Claude Code sessions working in this repo.
+Start here. This page gives the goals, the architecture and the list of epics. Details live in smaller documents, listed below, so each can change without touching the rest. It is meant for both humans and Claude Code sessions working in this repo.
 
 ## Documentation map
 
 | Document | What it holds |
 |---|---|
 | [`docs/user-guide.md`](user-guide.md) | For players: running and troubleshooting the back end, and the `/vtrade` commands |
-| `docs/DESIGN.md` (this page) | Goals, architecture, repository layout, roadmap with checklists |
+| `docs/DESIGN.md` (this page) | Goals, architecture, repository layout, epic index |
+| [`docs/epics/`](epics/) | One folder per epic: goal, rules, and one document per phase with its checklist and test steps |
 | [`docs/decisions/`](decisions/) | One short record per decision: what, why, alternatives |
-| [`docs/specs/`](specs/) | One spec per epic or component, with acceptance checks |
+| [`docs/specs/`](specs/) | One spec per component, with acceptance checks |
 | [`docs/protocol.md`](protocol.md) | Wire protocol between the plugin and the back end |
 | [`docs/background.md`](background.md) | What the spreadsheet prototype taught about VO prices |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
-| [`docs/phase0-testing.md`](phase0-testing.md) | Step-by-step in-game tests for Phase 0 |
-| [`docs/phase1-testing.md`](phase1-testing.md) | Step-by-step tests for Phase 1: back end and plugin together |
-| [`docs/phase2-testing.md`](phase2-testing.md) | Step-by-step tests for Phase 2: trades, inventory, best prices and the API |
 
-When something changes: update the spec it affects, add a decision record if a choice was made, and tick the roadmap checkbox here when an item is finished.
+When something changes: update the spec it affects, add a decision record if a choice was made, and tick the checkbox in the phase document when an item is finished.
 
 ---
 
@@ -47,13 +45,18 @@ VendettaTrade will:
 
 - No cloud hosting. A proof of concept comes first, then a cloud move can be considered.
 - No multi-user or community sharing yet. This is planned for later (see [specs/community-use.md](specs/community-use.md)).
-- No automated trading. The plugin **observes and records**; it does not buy, sell or fly for the player.
+- No automated trading in the core epic. The plugin **observes and records**; it does not buy, sell or fly for the player. Plotting a course and player-confirmed trades are proposed for the separate [assisted-trading epic](epics/assisted-trading/README.md) ([decision 0015](decisions/0015-assisted-trading.md)); flying stays with the player always.
 - No in-game route analysis. The plugin stays thin; analysis lives in the back end.
 
 ### Epics
 
-1. **Trade data capture** (current focus): record prices, shortages, trades and inventory, and turn them into route suggestions. See [decision 0007](decisions/0007-trading-first.md).
-2. **Mining** (later): a secondary epic, not in focus now. It gets its own spec when work starts.
+The work is split into epics, each with one purpose and its own phases ([decision 0014](decisions/0014-epics-and-phase-documents.md)). Trading is the main focus ([decision 0007](decisions/0007-trading-first.md)); over time the project grows into a play aid as well as a data tool.
+
+1. **[Core: market data and analysis](epics/core/README.md)** (current focus): capture, back end, API, web UI and in-game query commands. Observes only.
+2. **[Assisted trading](epics/assisted-trading/README.md)** (planned): plotted courses and player-confirmed buys and sells.
+3. **[Mining](epics/mining/README.md)** (later).
+
+Ideas for later epics: missions, faction standings, capital ship building. See [epics/README.md](epics/README.md).
 
 ---
 
@@ -117,11 +120,9 @@ vendetta-trade-plugin/
 │   ├── background.md          # lessons from the spreadsheet prototype
 │   ├── protocol.md            # wire protocol
 │   ├── api-findings.md        # Phase 0 results: what each VO API call really returns
-│   ├── phase0-testing.md      # in-game test steps for Phase 0
-│   ├── phase1-testing.md      # test steps for Phase 1
-│   ├── phase2-testing.md      # test steps for Phase 2
+│   ├── epics/                 # one folder per epic: README, phase documents, test steps
 │   ├── decisions/             # decision records
-│   └── specs/                 # one spec per epic or component
+│   └── specs/                 # one spec per component
 ├── plugins/
 │   └── VendettaTrade/
 │       ├── main.lua           # existing skeleton; entry point
@@ -167,87 +168,13 @@ The repo name says "plugin", but this monorepo holds the whole system. Renaming 
 
 ## 4. Roadmap
 
-Each phase ends with a clear **exit check**. Keep the phases small; each should be done in days, not weeks. Tick items here as they are finished.
+The roadmap lives in the epics, one document per phase: see [epics/README.md](epics/README.md).
 
-### Phase 0: prove the risky assumptions (plugin only)
-
-Spec: [trade-data-capture.md](specs/trade-data-capture.md). Blair tests each item in game, following [phase0-testing.md](phase0-testing.md). Plugin 0.2.0 has all the Phase 0 commands; tick an item once its in-game test passes.
-
-- [x] `/vtrade dump` prints to chat on docking: station ID and name, the first 10 merch items with prices, sellable items with prices, and the desired-items list.
-- [x] `/vtrade dump` also prints the system ID, sector ID and the result of `SplitSectorID`, checked against the grid label shown in game (e.g. `Itan J-11`), to confirm how IDs map to names ([decision 0006](decisions/0006-game-ids-as-keys.md)).
-- [x] Log what each event in the capture spec delivers. Write the results in `docs/api-findings.md`, including surprises.
-- [x] Minimal TCP test: on `/vtrade ping`, connect to `127.0.0.1:47700` and send one line. On Windows, run a listener with `python -c` using `socket`, or `ncat -l 47700`, and confirm it arrives. Also test against a port published from a Docker container.
-- [x] Outbox cache file test: write the outbox to a dedicated file (likely `SaveSystemNotes` with a reserved ID), restart the game and read it back. Record the size limit found ([decision 0008](decisions/0008-outbox-persistence.md)).
-- [x] Test whether multi-file plugins (`dofile`) work.
-
-Round 2 (plugin 0.2.1), from what round 1 found ([api-findings.md](api-findings.md#summary-of-patterns)):
-
-- [x] Link inventory item IDs to station item types (`itemtype`), and confirm what `unitcost` holds.
-- [x] Trace a buy and a sale through `INVENTORY_*` events and the change in credits, so the ledger can be built without item data in `TRANSACTION_COMPLETED`.
-- [x] Check that `SYSTEM_BEST_PRICE` prices for another station match that station's own prices.
-- [x] Run `/vtrade idscan` to get every station ID, for the seed CSVs ([decision 0006](decisions/0006-game-ids-as-keys.md)). Ran, but the game names every possible ID, so the scan cannot find real stations. Station IDs come from the seed list and the formula instead ([decision 0009](decisions/0009-seed-station-ids.md)).
-- [x] Record the details round 1 missed: socket close method, refused-connection text, cache write times.
-- [x] Check the desired-items list at a non-Itani station.
-
-Phase 0 is complete (2026-12-14): the exit check passed in both rounds.
-
-**Exit check:** docking prints real market data and IDs, and one line reaches a listener on the host.
-
-### Phase 1: ingest and database
-
-Spec: [ingest-and-database.md](specs/ingest-and-database.md). Plugin 0.3.0 and the back end are built and tested on Windows in game ([phase1-testing.md](phase1-testing.md)).
-
-- [x] `docker-compose.yml` with `db` (Postgres 16) and `ingest`. Publish `127.0.0.1:47700`. Keep the database in a named volume. Set services to restart automatically.
-- [x] Pydantic models for protocol v1. Alembic migration for the core tables. Load the reference data from `db-batch/seed/`.
-- [x] Add the game's IDs to the seed CSVs: `system_id` from `SystemNames`, `sector_id` from the formula, `station_id` = `sector_id * 256 + 1` ([decision 0009](decisions/0009-seed-station-ids.md)). Ingest flags a docked station whose ID or name differs from the seed list. System IDs other than Deneb, Eo and Verasi are checked against the game's `SystemNames`, which the plugin sends on connect.
-- [x] Plugin: JSON encoder, TCP client with buffering, acks, outbox and reconnect. Send `hello`, `docked`, `station_snapshot` and `sector_changed`.
-- [x] Plugin: outbox persistence as chosen in Phase 0, or a gentle one-line warning when unsent updates are lost. Limits: [decision 0010](decisions/0010-outbox-limits.md).
-- [x] `tools/fake_client.py` replays recorded NDJSON for tests.
-- [x] pytest for ingest: validation, deduplication, ack and nack. CI runs `ruff` and `pytest` on every pull request.
-
-Phase 1 is complete (2026-12-14): all eight tests in [phase1-testing.md](phase1-testing.md) passed.
-
-**Exit check:** docking at a station creates `raw_events` and `price_observations` rows with no typing, and restarting the back end loses nothing.
-
-### Phase 2: API and core analysis
-
-Specs: [api-and-analysis.md](specs/api-and-analysis.md), [trade-data-capture.md](specs/trade-data-capture.md#phase-2-build-040). Plugin and back end 0.4.1. Round 1 of [phase2-testing.md](phase2-testing.md) passed on 2026-12-15 apart from two API findings, fixed in 0.4.1; the recheck passed the same day.
-
-- [x] FastAPI service in compose: `/health`, `/stations`, `/prices/latest`, `/prices/history`, `/routes` (v1 ranking), `/producer-map`. Also `/shortages`. `WS /live` moved to Phase 3 with the live dock panel.
-- [x] Plugin: `transaction`, `inventory_snapshot`, `best_price` and `price_update` messages. Built in 0.4.0, fixed in 0.4.1. Price updates stay full station snapshots ([decision 0011](decisions/0011-price-updates-as-snapshots.md)).
-- [x] `/stockpile` and `/ledger` endpoints.
-- [x] Tests for route ranking with fixed data.
-- [x] Housekeeping: shorter `/vtrade status`, with `/vtrade status files` for the file list.
-
-Phase 2 is complete (2026-12-15): the hand-checked Silksteel route matched, and the 0.4.1 recheck passed.
-
-**Exit check:** `/routes` returns sensible ranked trades from real captured data, matching what you would work out by hand.
-
-### Phase 3: web UI
-
-Spec: [web-ui.md](specs/web-ui.md). Starts when Phase 2 is complete.
-
-- [x] Confirm the front-end choice: React + TypeScript, served by the `api` container ([decision 0012](decisions/0012-react-front-end.md)).
-- [ ] `web/` scaffold, Docker build stage and CI jobs.
-- [ ] Market board, route planner, price history, producer map, stockpile and ledger views.
-- [ ] `/state` and `WS /live` in the API, and the live dock panel that uses them.
-- [ ] In-game query commands over protocol v2, if [decision 0013](decisions/0013-in-game-query-commands.md) is accepted: `/vtrade routes`, `here`, `best <item>`, `stock`, `ledger`.
-
-**Exit check:** a play session can be run with the browser open beside the game, and it shows where to go next.
-
-### Phase 4: deeper analysis
-
-- [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space.
-- [ ] Price-recovery estimates after large sales.
-- [ ] Multi-stop loop planner.
-- [ ] Universe map.
-- [ ] Mining epic: write its spec, then build on the `cargo_alert_pct` placeholder.
-
-### Phase 5: hardening, and preparing for others (later)
-
-- [ ] Backups (`pg_dump` script). Configuration through environment variables. A versioned plugin release zip.
-- [ ] Install guide for other players.
-- [ ] Design for multiple users ([community-use.md](specs/community-use.md)) before any cloud work.
+| Epic | Phases | Now |
+|---|---|---|
+| [Core](epics/core/README.md) | [0](epics/core/phase-0.md), [1](epics/core/phase-1.md), [2](epics/core/phase-2.md), [3](epics/core/phase-3.md), [4](epics/core/phase-4.md), [5](epics/core/phase-5.md) | Phases 0–2 complete; Phase 3 (web UI) next |
+| [Assisted trading](epics/assisted-trading/README.md) | [A1](epics/assisted-trading/phase-a1.md), [A2](epics/assisted-trading/phase-a2.md), [A3](epics/assisted-trading/phase-a3.md) | Planned; waits on decision 0015 |
+| [Mining](epics/mining/README.md) | written when work starts | Later |
 
 ---
 

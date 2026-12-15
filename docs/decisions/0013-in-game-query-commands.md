@@ -1,8 +1,8 @@
 # 0013. Answer in-game query commands from the back end
 
-- **Status:** Pending Review
+- **Status:** Proposed
 - **Date:** 2026-12-15
-- **Proposed by:** Claude, amended by Blair, Claude to scrutinize feasibility and implementation adoption
+- **Proposed by:** Claude, amended by Blair (command flags, automation), reviewed by Claude; split into epics by Blair's choice on 2026-12-15
 
 ## Context
 
@@ -28,7 +28,7 @@ Navigable:
         -s --safe (avoids nation state or greyspace routes)
             a determination of the faction standing for the player between Itani, Serco, and UIT would need to be known to know which nation states are safe to traverse. Possibly the UIT corporations needs to be calculated, as I am fuzzy on if those corporations have their own faction standing
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell))
+        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
 
 `/vtrade here`
     Description: what this station pays for your cargo, and the best place to sell each item instead
@@ -36,7 +36,7 @@ Navigable:
         -j --jumps [N] (lists the best routes within 'n' jumps from this station, must be greater than 1)
         -s --safe (avoids nation state or greyspace routes)
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell))
+        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
     
 `/vtrade best <item>`
     Description: cheapest seller and best payer
@@ -44,7 +44,7 @@ Navigable:
         -j --jumps [N] (lists the best routes within 'n' jumps from this station, must be greater than 1)
         -s --safe (avoids nation state or greyspace routes)
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell))
+        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
 
 Informational:
 `/vtrade stock`
@@ -67,13 +67,15 @@ Informational:
         -f --filter [(filter out costs or gains for certain transaction categories)
         -t --time (calculates the gain / loss over the duration)
 
-## Automation
-~The commands only display information. They never buy, sell or fly.~ -strike this.
-We want to allow the user to choose from the displayed results and set an auto-nav in the Your PDA > Navigation for the commands `routes`, `here`, `best`
-We also want to auto-purchase / sell the items based on their selection. This creates a user-guided mission that removes tedious UI interaction and allows for more streamlined trading.
-The player will always be responsible for flying the starcraft to their destinations
+## Where each part is built
 
-Some of these same features will be available in the web app. The user of the web app can make these queries, choose a trade route based on the foundings, clicks a button and the game will have plotted the routes, buy orders, and sale orders will be queued in text / lua constructs that will execute the commands as the ship traverses the game universe.
+Blair chose on 2026-12-15 to keep the core epic observe-only and give navigation and trading their own epic ([decision 0014](0014-epics-and-phase-documents.md)):
+
+- **Core epic, Phase 3:** the query commands and the flags that need no new game data. In the core epic the commands only display information.
+- **Core epic, Phase 4:** the flags that need an in-game probe first: `-s`, `stock -t`, and ledger categories beyond trade.
+- **Assisted-trading epic:** `-n` (plotting, Phase A1), player-confirmed buy and sell (Phase A2) and plans sent from the web UI (Phase A3), under the rules in [decision 0015](0015-assisted-trading.md).
+
+Blair's original automation notes, kept for the record: let the user choose from the displayed results and set an auto-nav in the PDA for `routes`, `here` and `best`; buy and sell based on their selection as a user-guided mission; the player always flies; the web UI can send a chosen route to the game, with buy and sell orders queued for each stop.
 
 ## Review: feasibility and implementation (Claude, 2026-12-15)
 

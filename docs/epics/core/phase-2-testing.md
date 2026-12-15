@@ -1,10 +1,10 @@
 # Phase 2 tests: trades, inventory, best prices and the API
 
-These steps check [DESIGN.md, Phase 2](DESIGN.md#phase-2-api-and-core-analysis) on your PC: plugin 0.4.0 sends your inventory, trades and best prices, and the new `api` container answers questions about them in the browser. Write what you see under each test (tick the box, add notes or screenshots), and anything surprising in [api-findings.md](api-findings.md).
+These steps check [core epic, Phase 2](phase-2.md) on your PC: plugin 0.4.0 sends your inventory, trades and best prices, and the new `api` container answers questions about them in the browser. Write what you see under each test (tick the box, add notes or screenshots), and anything surprising in [api-findings.md](../../api-findings.md).
 
-Commands below are for PowerShell, run in the repository folder. If something does not start or a page will not load, see [Check that everything works](user-guide.md#3-check-that-everything-works) and [Troubleshooting](user-guide.md#4-troubleshooting) in the user guide. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
+Commands below are for PowerShell, run in the repository folder. If something does not start or a page will not load, see [Check that everything works](../../user-guide.md#3-check-that-everything-works) and [Troubleshooting](../../user-guide.md#4-troubleshooting) in the user guide. The API answers in JSON; Firefox and Chrome show it formatted. Every endpoint is also listed, with a **Try it out** button, at http://127.0.0.1:8000/docs.
 
-**Result, round 1 (2026-12-15, plugin and back end 0.4.0, Verasi):** Tests 1, 3, 4, 5 and 7 passed. Test 2 showed that the game's inventory list gives only item IDs, and that `GetInventoryItemType` gives the item type. In Test 6, the route Blair checked by hand matched (Silksteel, Verasi Central → Kannik Hold, 26 × (765 − 296) = 12,194), but the top route was wrong: the game's best price for a stack of 26 Silksteel (19,557) was stored as the price of one. Both were fixed in 0.4.1 ([api-findings](api-findings.md#summary-of-patterns), patterns 12 and 13); see the recheck at the end. Before the rebuild, the ingest container was still on 0.3.0 and refused 31 messages; after it, everything was acked.
+**Result, round 1 (2026-12-15, plugin and back end 0.4.0, Verasi):** Tests 1, 3, 4, 5 and 7 passed. Test 2 showed that the game's inventory list gives only item IDs, and that `GetInventoryItemType` gives the item type. In Test 6, the route Blair checked by hand matched (Silksteel, Verasi Central → Kannik Hold, 26 × (765 − 296) = 12,194), but the top route was wrong: the game's best price for a stack of 26 Silksteel (19,557) was stored as the price of one. Both were fixed in 0.4.1 ([api-findings](../../api-findings.md#summary-of-patterns), patterns 12 and 13); see the recheck at the end. Before the rebuild, the ingest container was still on 0.3.0 and refused 31 messages; after it, everything was acked.
 
 ## Before you start
 
@@ -155,7 +155,7 @@ Results: [x] - here is the full raw data from http:/127.0.0.1:8000/stockpile
    - `sell`, `quantity` 2, `unit_price` the price the station paid, `unit_cost` what you paid, and `profit` = 2 × (price − cost)
    - `sell`, `quantity` 1, the same prices
    - each with the station's name; `credits_after` matches your credits in game
-5. The totals at the top add these up. Selling back at the same station loses about 5% ([api-findings](api-findings.md#summary-of-patterns), pattern 5), so expect a small loss.
+5. The totals at the top add these up. Selling back at the same station loses about 5% ([api-findings](../../api-findings.md#summary-of-patterns), pattern 5), so expect a small loss.
 6. If any entry says `"kind": "other"`, note what you did just before: it means the plugin saw the credits change but could not tell which goods moved.
 
 Results: [x] - here is the full raw data from http:/127.0.0.1:8000/ledger

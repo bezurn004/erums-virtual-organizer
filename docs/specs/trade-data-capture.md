@@ -7,7 +7,7 @@
 
 ## Goal
 
-Record market and cargo data automatically while the player plays. Docking at a station should be enough to record its market. The plugin observes and records only; it never buys, sells or flies for the player.
+Record market and cargo data automatically while the player plays. Docking at a station should be enough to record its market. The plugin observes and records only; it never buys, sells or flies for the player. (Plotting and player-confirmed trades are proposed for the separate [assisted-trading epic](../epics/assisted-trading/README.md).)
 
 ## Starting point
 
@@ -186,7 +186,7 @@ On docking, or when typed, print to chat:
 
 A copy is saved with `SaveSystemNotes` under the reserved ID `4771`, so it can be copied from `settings/<character>/system4771notes.txt`. The outbox uses reserved ID `4770`. Both are far above the real system IDs.
 
-How to run the Phase 0 tests in game: [phase0-testing.md](../phase0-testing.md). Results go in [api-findings.md](../api-findings.md).
+How to run the Phase 0 tests in game: [phase-0-testing.md](../epics/core/phase-0-testing.md). Results go in [api-findings.md](../api-findings.md).
 
 ## Acceptance checks
 

@@ -1,8 +1,8 @@
 # VendettaTrade
 
-A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan.
+A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.4.1, the Phase 2 build. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/phase2-testing.md](docs/phase2-testing.md).
+**Status:** v0.4.1; Phase 2 of the core epic is complete. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/epics/core/phase-2-testing.md](docs/epics/core/phase-2-testing.md).
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 

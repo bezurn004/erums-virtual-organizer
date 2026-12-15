@@ -6,7 +6,7 @@ Each finding has a **source**:
 
 - **wiki**: stated on the [Vendetta Lua wiki](https://www.vo-wiki.com/racecar2/index.php/API_Index2). Usually right, sometimes out of date.
 - **plugin**: seen in another working plugin's code.
-- **in game**: seen by Blair in the game. Round 1 used plugin 0.2.0 on 2026-12-14, docked at Esta Outpost (Eo L-4) and Deneb Meditation (Deneb K-5). Raw output is in [phase0-testing.md](phase0-testing.md).
+- **in game**: seen by Blair in the game. Round 1 used plugin 0.2.0 on 2026-12-14, docked at Esta Outpost (Eo L-4) and Deneb Meditation (Deneb K-5). Raw output is in [phase-0-testing.md](epics/core/phase-0-testing.md).
 
 Code that relies on anything not confirmed **in game** carries a `GUESS:` comment. When a finding is confirmed, update its row here and remove the matching `GUESS:` comment.
 
@@ -140,6 +140,6 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 |---|---|---|---|
 | 2026-12-14 | 0.2.0 | Phase 0 round 1: tests 1–7 in Eo and Deneb | All passed. Findings above. |
 | 2026-12-14 | 0.2.1 | Phase 0 round 2: tests 8–13 in Deneb and Verasi | 8, 9, 10, 12, 13 passed. 11 (`idscan`) showed `GetStationName` answers for any ID (pattern 11). |
-| 2026-12-14 | 0.3.0 | Phase 1: tests 1–8 in [phase1-testing.md](phase1-testing.md), Verasi, with the Docker back end on Windows | All passed. No seed ID warnings. The back end closing a connection shows up as `Recv()` returning `nil` with error 0. |
-| 2026-12-15 | 0.4.0 | Phase 2: tests 1–7 in [phase2-testing.md](phase2-testing.md), Verasi | Trades, stockpile, routes and restarts passed. Found patterns 12 and 13; fixed in 0.4.1. |
+| 2026-12-14 | 0.3.0 | Phase 1: tests 1–8 in [phase-1-testing.md](epics/core/phase-1-testing.md), Verasi, with the Docker back end on Windows | All passed. No seed ID warnings. The back end closing a connection shows up as `Recv()` returning `nil` with error 0. |
+| 2026-12-15 | 0.4.0 | Phase 2: tests 1–7 in [phase-2-testing.md](epics/core/phase-2-testing.md), Verasi | Trades, stockpile, routes and restarts passed. Found patterns 12 and 13; fixed in 0.4.1. |
 | 2026-12-15 | 0.4.1 | Phase 2 recheck A and B, Verasi | Item types read for stored goods; best price for a stack of 10 confirmed as the stack total and stored per unit. Phase 2 complete. |
