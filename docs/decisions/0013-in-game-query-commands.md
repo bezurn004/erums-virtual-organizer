@@ -1,6 +1,6 @@
 # 0013. Answer in-game query commands from the back end
 
-- **Status:** Proposed
+- **Status:** Approved
 - **Date:** 2026-12-15
 - **Proposed by:** Claude, amended by Blair (command flags, automation), reviewed by Claude; split into epics by Blair's choice on 2026-12-15
 
@@ -23,12 +23,22 @@ Navigable:
     Description: best routes from here for the current ship)
     Arguments:
         -l --local (only list the best routes in the local sector)
-        -j --jumps [N] (lists the best routes within 'n' jumps from this station, must be greater than 1)
+        -j --jumps [N] (lists the best routes within 'n' systems from this station, must be greater than 1. If not declared then full universe is listed)
         -bl --buy-local (only calculates the goods sold at this station to sell to different stations, ignores any held items at the station)
         -s --safe (avoids nation state or greyspace routes)
             a determination of the faction standing for the player between Itani, Serco, and UIT would need to be known to know which nation states are safe to traverse. Possibly the UIT corporations needs to be calculated, as I am fuzzy on if those corporations have their own faction standing
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
+
+    Examples
+        `/vtrade routes -j 3 -s -t or
+            # Find the best route within 3 systems to sell ores (purchased or mined)
+            ```
+            Output:
+            [1] Station-A J-2 Ishik Ore +12,500 profit (24 cu)
+            [2] Station-C K-13 Premium Carbonic Ore +10,750 (24 cu)
+            [3] Station-A J-2 Premium Aquean Ore +6,500 (18 cu) # the player only has 18 cu of mined ore in the stations hold
+            Enter /vtrade choose [n] to accept the trade route
+            ```
 
 `/vtrade here`
     Description: what this station pays for your cargo, and the best place to sell each item instead
@@ -36,7 +46,6 @@ Navigable:
         -j --jumps [N] (lists the best routes within 'n' jumps from this station, must be greater than 1)
         -s --safe (avoids nation state or greyspace routes)
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
     
 `/vtrade best <item>`
     Description: cheapest seller and best payer
@@ -44,7 +53,20 @@ Navigable:
         -j --jumps [N] (lists the best routes within 'n' jumps from this station, must be greater than 1)
         -s --safe (avoids nation state or greyspace routes)
         -t --type [tg,or,sc] ('tg' = trade goods [default], 'or' = ores, 'sc' = ship components)
-        -n --nav [N] (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
+
+Confirmation:
+`/vtrade choose'
+    Description: Choose a consignment and the potential assisted game actions like auto-nav, auto-buy, and aut-sell
+    Arguments:
+        [n] (required: choose the number of the previously selected options to accept the consignment)
+        -n --nav (choose the previously displayed number to set the trade mission (auto-nav, buy, sell)) *(assisted-trading epic, phases A1 and A2)*
+        -aa --auto-all (auto buy and sale items at the source and destination)
+        -ap --auto-purchase (auto buy items at source)
+        -as --auto-sell (auto sell items at the destination)
+    Examples:
+        `/vtrade choose 1 -n
+            (auto-navs to the destination. If after undocking the items for the consignment are not in the players ship hold a warning message will appear in the chat console)
+
 
 Informational:
 `/vtrade stock`
