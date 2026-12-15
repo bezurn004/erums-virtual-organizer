@@ -75,6 +75,48 @@ The player will always be responsible for flying the starcraft to their destinat
 
 Some of these same features will be available in the web app. The user of the web app can make these queries, choose a trade route based on the foundings, clicks a button and the game will have plotted the routes, buy orders, and sale orders will be queued in text / lua constructs that will execute the commands as the ship traverses the game universe.
 
+## Review: feasibility and implementation (Claude, 2026-12-15)
+
+Checked against the Vendetta Lua API index (vo-wiki.com/racecar2, `API_Index2` and `NavRoute`) and what Phases 0 to 2 found. "Easy" means the data and code exist already; "Medium" needs new data from the plugin; "Probe first" needs an in-game test like Phase 0 before it can be built.
+
+### Query flags
+
+| Command and flag | Feasibility | What it takes |
+|---|---|---|
+| `routes -j N` | Easy | `/routes` already takes `max_jumps`. Any N of 1 or more works. |
+| `routes -l` (local) | Easy | Read as "within the current system", since most sectors have one station at most. A filter on the system. |
+| `routes -bl` (buy here) | Easy | A filter on `buy_at` = the docked station. |
+| `routes / here / best -t tg,or,sc` | Easy for ores, medium for components | The market data has `sortgroup` ("ore" for ores, seen in the dump) and `type` ("commodities" or not). The plugin already reads `sortgroup`; ingest needs to store it. Components are priced per item and sell with small margins, so they get their own ranking rules. |
+| `-s` (safe) | Medium | Grayspace and Serco are already excluded by default. A standing-aware filter needs the player's standings: `GetPlayerFactionStanding(factionid, charid)` exists, so the plugin can send them at login and when they change. Stations already have a `faction_id` from `GetStationFaction`. UIT corporations (Valent, Orion, Axia and so on) have their own standings in game; which faction IDs they use is a probe item. A route counts as safe when every station and sector on it belongs to a faction where your standing is above the level that makes station guards shoot. |
+| `stock -l`, `-sn`, `-sq` | Easy | Sorting and limits on `/stockpile`. One note: `-sq` "greatest first" is descending order, so its default would be `desc`. |
+| `stock -t goods,ores,ships,weapons,drops,misc` | Probe first | Needs each item's class. `GetInventoryItemClassType` and `GetInventoryItemClassSubType` exist, but their numbers are undocumented. One probe run maps them, then the plugin sends them with the inventory. |
+| `ledger -d`, `-f`, `-t` | Easy | Filters and totals on `/ledger`. |
+| `ledger` categories | Trade: done. Others: probe first | Today a credit change with no cargo change is stored as `other`. Telling repairs, ship purchases, missions and donations apart needs the event or chat message that comes with each one. A probe run that logs events during a repair, a ship purchase, a mission payout and a `/givemoney` will show which can be told apart. Ship and component purchases probably can (the inventory changes). Possible extra categories: ammo reloads and station fees. |
+
+### Navigation (`-n N`)
+
+Feasible and low risk. `NavRoute.SetFinalDestination(sectorid)` and `NavRoute.SetFullRoute({sectorids})` set the course in the PDA. The plugin keeps the last list it printed, and `-n 2` plots the route to that row's buy station, then the sell station. The player still flies. Probe first whether `SetFinalDestination` plots across systems by itself; if not, the back end sends the full sector list. The wiki warns that a wrong argument type to `SetFullRoute` breaks the HUD, so the plugin checks it first.
+
+### Buying and selling
+
+Technically feasible: `PurchaseMerchandiseItem(itemid, amount, callback)` and `SellInventoryItem(itemid, amount)` exist, and plugins such as cargopreset already load cargo on command. Three things to settle before building it:
+
+1. **Project rule.** "The plugin observes; it never buys, sells or flies" is in DESIGN.md, CLAUDE.md and the capture spec. Changing it takes a new decision record that replaces it, and the specs change with it.
+2. **Game rules.** Plugins that act on a player's command, like cargopreset and AutoRR, are common. Trades that happen while the player is away from the keyboard look like botting, and I could not find a written Guild Software policy. To stay on the safe side, every buy or sell happens only when the player types a command or confirms a prompt while docked; nothing trades on its own. A short question on the VO forum, or to the developers, before release would settle it.
+3. **Safety.** Stored prices can be hours old. Before buying, the plugin re-reads the live station price and stops if it differs from the plan by more than a set margin, if credits or cargo space are short, or if `IsTransactionInProgress()` is true. Each command has a spending cap, and it only ever sells items the plan bought.
+
+### Plans from the web UI
+
+Feasible, and the largest piece. The connection only carries acks from the back end today, so this adds a "plan" message from the back end to the plugin. A plan lists stops, each with a station, items, amounts and price limits. The plugin keeps it in its saved settings, plots the next stop, and on docking at a stop shows "Buy 26 Silksteel at 296 (7,696 cr)? /vtrade go" rather than trading by itself.
+
+### Suggested order
+
+1. Phase 3a: web UI views (already planned).
+2. Phase 3b: query commands with the easy flags, and `-n` navigation (protocol v2).
+3. Probe round: item classes, faction IDs and standings, ledger events, cross-system plotting.
+4. Phase 3c: the flags that depend on the probe (`-s`, `stock -t`, ledger categories).
+5. A new epic, trade automation, with its own decision record and spec: buy and sell on confirmation, then plans from the web UI.
+
 ## Alternatives considered
 
 - **Ranking in Lua inside the plugin:** works without the back end, but duplicates the analysis and needs the price history in the game client. Not chosen.
