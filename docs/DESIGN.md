@@ -223,9 +223,13 @@ Specs: [api-and-analysis.md](specs/api-and-analysis.md), [trade-data-capture.md]
 
 ### Phase 3: web UI
 
-- [ ] Confirm the front-end choice ([web-ui.md](specs/web-ui.md)).
-- [ ] Market board, route planner, price history, stockpile and ledger views.
-- [ ] `WS /live` in the API, and the live dock panel that uses it.
+Spec: [web-ui.md](specs/web-ui.md). Starts when Phase 2 is complete.
+
+- [x] Confirm the front-end choice: React + TypeScript, served by the `api` container ([decision 0012](decisions/0012-react-front-end.md)).
+- [ ] `web/` scaffold, Docker build stage and CI jobs.
+- [ ] Market board, route planner, price history, producer map, stockpile and ledger views.
+- [ ] `/state` and `WS /live` in the API, and the live dock panel that uses them.
+- [ ] In-game query commands over protocol v2, if [decision 0013](decisions/0013-in-game-query-commands.md) is accepted: `/vtrade routes`, `here`, `best <item>`, `stock`, `ledger`.
 
 **Exit check:** a play session can be run with the browser open beside the game, and it shows where to go next.
 
@@ -260,7 +264,7 @@ Specs: [api-and-analysis.md](specs/api-and-analysis.md), [trade-data-capture.md]
 
 Questions about the game's API are listed in [specs/trade-data-capture.md](specs/trade-data-capture.md#open-questions) and answered in Phase 0. Project-level questions:
 
-1. Front end: React + TypeScript, or Python server-rendered pages first? *(before Phase 3)*
+1. ~~Front end: React + TypeScript, or Python server-rendered pages first?~~ React + TypeScript ([decision 0012](decisions/0012-react-front-end.md)).
 2. Rename the repo to reflect the whole system? *(any time)*
 
 ---
