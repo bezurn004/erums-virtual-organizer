@@ -9,7 +9,7 @@ The plugin's new commands are tested in round 2; round 1 only needs it recording
 ## Before you start
 
 1. Start **Docker Desktop**.
-2. Get this pull request's code: `git fetch origin`, `git checkout claude/project-thread-f92yxu`, `git pull`.
+2. Get this pull request's code: `git fetch origin`, `git checkout core-phase-4`, `git pull`.
 3. Rebuild and start the back end. Your data is kept. The first build also downloads the web UI's packages and compiles it, so it takes a few minutes longer than before; later builds reuse that work.
    ```
    docker compose up -d --build
