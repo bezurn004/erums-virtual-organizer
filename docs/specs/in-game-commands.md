@@ -2,7 +2,7 @@
 
 - **Epics:** [core](../epics/core/README.md) (query commands, Phases 3 and 4) and [assisted trading](../epics/assisted-trading/README.md) (`/vtrade choose`, Phases A1 and A2)
 - **Decisions:** [0013](../decisions/0013-in-game-query-commands.md) (commands and flags), [0015](../decisions/0015-assisted-trading.md) (rules for plotting and trading)
-- **Status:** Draft, for Blair to review. Examples show the intended output; numbers are made up.
+- **Status:** Query commands built in Phase 3 round 2 (plugin and back end 0.5.0), awaiting Blair's in-game test ([phase-3-testing.md](../epics/core/phase-3-testing.md#round-2-in-game-query-commands)). `/vtrade choose` and consignments are not built (assisted-trading epic). Examples show the intended output; numbers are made up. [How the built commands differ from the examples](#as-built-phase-3) is listed below.
 
 ## Goal
 
@@ -59,7 +59,7 @@ Edge cases:
 
 What this station pays for the cargo in your ship, and the best place within range to sell each item instead. Needs you to be docked.
 
-Flags: the shared ones.
+Flags: the shared ones, and `-a` (`--all`) to include your ship, weapons and equipment, which are left out by default because they are not trade goods.
 
 ```
 /vtrade here
@@ -139,6 +139,22 @@ Repairs: -1,860   Ammo: -400   Other: -500
 ```
 
 Edge case: a period with nothing recorded prints `Nothing recorded in the last 2 days.`
+
+### As built (Phase 3)
+
+Tested against the sample data in `backend/tests/test_queries.py`. Where the build differs from the examples above:
+
+- **No "Enter /vtrade choose" line yet.** Lists are numbered, but `choose` arrives with the assisted-trading epic (Phase A1); until then the line would point at a command that does not exist.
+- **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
+- **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means no recorded jumps join the two systems.
+- **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
+- **Phase 4 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come in Phase 4, instead of the usage line.
+- **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /vtrade sync to update` when the inventory is older than an hour.
+- **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 4.
+- **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
+- **Ship and equipment:** `here` lists trade goods only and ends with `Left out: 5 ship and equipment items (/vtrade here -a shows them).` An item counts as a trade good when it is in the seed list or a station sells it as merch; ships, weapons and equipment only ever appear in a station's sellable list. Added after the Phase 3 in-game tests.
+- **Long answers:** the back end sends up to 60 lines; the plugin shows 10 at a time.
+- **Settings:** `max_price_age_days`, `allow_grayspace` and `allow_serco` exist and are sent with each query. They are changed with `/vtrade set` for now; the settings window gets them with the assisted-trading settings. They are saved per PC (in `config.ini`), like the other settings, not per character yet.
 
 ## Consignments: `/vtrade choose` (assisted-trading epic)
 

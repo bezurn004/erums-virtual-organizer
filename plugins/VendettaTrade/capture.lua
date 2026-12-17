@@ -74,10 +74,10 @@ local function session_id()
 	return capture.session
 end
 
-local function envelope(msg_type, payload)
+local function envelope(msg_type, payload, version)
 	capture.seq = capture.seq + 1
 	return {
-		v = 1,
+		v = version or 1,
 		id = session_id() .. "-" .. capture.seq,
 		type = msg_type,
 		ts = now(),
@@ -96,6 +96,7 @@ local function emit(msg_type, payload)
 	return line
 end
 capture.Emit = emit
+capture.Envelope = envelope
 
 -- hello -------------------------------------------------------------------
 
@@ -436,6 +437,50 @@ function capture.Start()
 	capture.money = get(GetMoney)
 	capture.pending = {}
 	capture.Inventory("login")
+end
+
+-- query context (protocol v2) -----------------------------------------------
+
+-- Where the player is and what they carry, for /vtrade queries. Goods are
+-- those in the ship (location 0) and, when docked, stored at this station.
+function capture.QueryContext()
+	local station = get(GetCurrentStationID)
+	-- GUESS: PlayerInStation() is true while docked (wiki API index); when
+	-- it is missing, a station ID means docked, as in /vtrade dump.
+	local docked = get(PlayerInStation)
+	if docked == nil then docked = station ~= nil and station ~= 0 end
+	if not docked then station = nil end
+	local held = {}
+	if type(PlayerInventoryPairs) == "function" then
+		pcall(function()
+			for id in PlayerInventoryPairs() do
+				if type(id) == "number" then
+					local loc = get(GetInventoryItemLocation, id)
+					if loc == 0 or (station and loc == station) then
+						held[#held + 1] = {
+							item_type_id = get(GetInventoryItemType, id) or capture.item_type[id],
+							name = get(GetInventoryItemName, id),
+							quantity = get(GetInventoryItemQuantity, id),
+							unit_cost = get(GetInventoryItemUnitCost, id),
+							location = loc,
+						}
+					end
+				end
+			end
+		end)
+	end
+	return {
+		docked = docked and true or false,
+		station_id = station,
+		sector_id = get(GetCurrentSectorid),
+		credits = get(GetMoney),
+		cargo_max = get(GetActiveShipMaxCargo),
+		cargo_used = get(GetActiveShipCargoCount),
+		held = held,
+		max_price_age_days = tonumber(VT.settings.max_price_age_days),
+		allow_grayspace = VT.settings.allow_grayspace == "YES",
+		allow_serco = VT.settings.allow_serco == "YES",
+	}
 end
 
 VT.capture = capture

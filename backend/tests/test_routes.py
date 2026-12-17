@@ -196,3 +196,47 @@ def test_ledger_totals():
         "realized_profit": -48,  # 2 x (442 - 466)
         "sales_with_unknown_cost": 1,
     }
+
+
+# System hops (Phase 3, for the in-game -j flag) ------------------------------
+
+# Deneb is system 4 (sectors 769-1024); system 5 starts at sector 1025 and
+# system 6 at 1281. Recorded jumps: Deneb K-5 -> system 5 -> system 6.
+FAR_STATIONS = {
+    **STATIONS,
+    5: Station(5, "Five Hub", 1030, "Five F-1", "Itani"),
+    6: Station(6, "Six Hub", 1290, "Six J-1", "Itani"),
+}
+FAR_LINKS = [*LINKS, (843, 1030), (1030, 1290)]
+
+
+def rank_far(buys, sells, **kw):
+    params = RouteParams(cargo_cu=10, **kw)
+    return rank_routes(buys, sells, ITEMS, FAR_STATIONS, FAR_LINKS, params, NOW)
+
+
+def test_routes_count_system_hops():
+    routes, _ = rank_far([q(1, GEMS, 100)], [q(6, GEMS, 200), q(5, GEMS, 150), q(2, GEMS, 120)])
+    got = {r.sell_station.station_id: r.systems for r in routes}
+    assert got == {6: 2, 5: 1, 2: 0}
+    assert routes[0].as_dict()["systems"] == 2
+
+
+def test_max_systems_between_stations():
+    routes, skipped = rank_far([q(1, GEMS, 100)], [q(6, GEMS, 200), q(5, GEMS, 150)], max_systems=1)
+    assert [r.sell_station.station_id for r in routes] == [5]
+    assert skipped["too_far"] == 1
+
+
+def test_max_systems_near_here():
+    # Standing in system 5: system 6 and Deneb are both one hop away.
+    buys = [q(1, GEMS, 100), q(5, GEMS, 110)]
+    sells = [q(6, GEMS, 200)]
+    routes, _ = rank_far(buys, sells, max_systems=1, near_sector=1030)
+    assert [(r.buy_station.station_id, r.systems) for r in routes] == [(1, 2), (5, 1)]
+    # Standing in Deneb, -j 0: only this system's stations count.
+    routes, skipped = rank_far(buys, sells, max_systems=0, near_sector=843)
+    assert routes == [] and skipped["too_far"] == 2
+    # No recorded way to a system: it is out of range.
+    routes, _ = rank_far(buys, sells, max_systems=5, near_sector=3000)
+    assert routes == []

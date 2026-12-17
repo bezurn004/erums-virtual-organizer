@@ -18,15 +18,28 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from vtrade import __version__, config
+from vtrade.ingest import queries
 from vtrade.ingest.store import store_message
-from vtrade.models.messages import MessageError, parse_message
+from vtrade.models.messages import MessageError, Query, parse_message
 
 log = logging.getLogger("vtrade.ingest")
 
 MAX_LINE = 4 * 1024 * 1024  # a station snapshot is a few kB
+
+# PostgreSQL NOTIFY channel for the web UI's live updates (docs/specs/web-ui.md).
+LIVE_CHANNEL = "vtrade_live"
+LIVE_TYPES = {
+    "docked",
+    "station_snapshot",
+    "transaction",
+    "inventory_snapshot",
+    "best_price",
+    "sector_changed",
+}
 
 
 class JsonFormatter(logging.Formatter):
@@ -70,8 +83,27 @@ class IngestServer:
             )
             return {"nack": exc.msg_id, "error": exc.reason}
 
+        if isinstance(msg, Query):
+            # Answered on this connection, never stored (protocol v2).
+            try:
+                async with self.engine.connect() as conn:
+                    lines = await queries.answer(conn, msg)
+            except Exception:
+                log.exception("query failed", extra={"fields": {"id": msg.id}})
+                lines = ["VendettaTrade: the back end could not answer; see its log."]
+            self.counts["query"] += 1
+            log.info("query", extra={"fields": {"id": msg.id, "name": msg.payload.name}})
+            return {"reply": msg.id, "lines": lines}
+
         async with self.engine.begin() as conn:
             stored = await store_message(conn, msg, self.seed_dir)
+            if stored and msg.type in LIVE_TYPES:
+                # Delivered to listeners (the API's WS /live) when this commits.
+                event = {"type": msg.type, "char": msg.char, "id": msg.id, "ts": msg.ts}
+                await conn.execute(
+                    text("SELECT pg_notify(:channel, :payload)"),
+                    {"channel": LIVE_CHANNEL, "payload": json.dumps(event)},
+                )
         self.counts[msg.type if stored else "duplicate"] += 1
         log.info(
             "stored" if stored else "duplicate",
