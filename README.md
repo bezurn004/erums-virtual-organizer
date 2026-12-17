@@ -1,5 +1,7 @@
 # VendettaTrade
 
+[![CI](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
 **Status:** v0.4.1; Phase 2 of the core epic is complete. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A local API answers questions such as "what is the best trade for my hold?" in the browser; a proper screen for it comes in Phase 3. Test steps: [docs/epics/core/phase-2-testing.md](docs/epics/core/phase-2-testing.md).
@@ -7,6 +9,19 @@ A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
 It has two parts: the **plugin** in the game, and the **back end**, which runs in Docker on the same PC and stores what the plugin sends. The plugin only watches and records. It never buys, sells or flies for you.
+
+## How it works
+
+```mermaid
+flowchart LR
+    VO["Vendetta Online<br/>Lua plugin"] -- "JSON lines over TCP<br/>127.0.0.1:47700" --> ING["ingest<br/>Python asyncio"]
+    ING --> DB[("PostgreSQL")]
+    API["api<br/>FastAPI + React web UI"] --> DB
+    BR["Browser"] --> API
+    VO -- "/vtrade queries" --> ING
+```
+
+Everything runs on your own PC in Docker. More detail: [architecture](docs/DESIGN.md#2-architecture-overview) and the [decision records](docs/decisions/README.md) explaining each choice.
 
 ## Install the back end
 
@@ -97,6 +112,10 @@ Settings are saved in the game's `config.ini` under the `[VendettaTrade]` sectio
 - `python tools/listen.py` starts a simple test listener on `127.0.0.1:47700` for `/vtrade ping`.
 - API reference: the [Vendetta Lua wiki](https://www.vo-wiki.com/racecar2/index.php/API_Index) and its [plug-in tutorial](https://www.vo-wiki.com/racecar2/index.php/Plug-in_scripting_tutorial).
 - Lines marked `GUESS` in the code use behaviour that the official docs do not confirm. Check them in game.
+
+## Contributing
+
+Bugs and ideas go in [GitHub Issues](https://github.com/bezurn004/vendetta-trade-plugin/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made, [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/conventions.md](docs/conventions.md) for the project's working practices.
 
 ## License
 

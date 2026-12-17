@@ -20,6 +20,7 @@ VendettaTrade records Vendetta Online market and cargo data automatically. A Lua
 - **Python:** 3.12+, `ruff` for linting and formatting, `pytest` for tests. Add tests with every ingest or analysis change.
 - **Networking:** publish container ports on `127.0.0.1` only.
 - **Scope:** the plugin observes and records; it must not buy, sell or fly for the player. The exception is the assisted-trading epic (decision 0015): plotting a course, and trades the player starts or confirms, behind the `assist_enabled` setting. Flying always stays with the player.
+- **Git and GitHub:** see `docs/conventions.md`. PR titles use Conventional Commits (`feat(web): ...`, `fix(api): ...`); PRs are squash-merged. Link issues with `Fixes #N`, and add a line to `CHANGELOG.md` under Unreleased. New bugs and wishlist items from testing become GitHub Issues with labels (`bug`/`enhancement`, `epic:*`, `area:*`).
 - **Docs:** user-facing text in plain language. Keep README install and usage steps, and `docs/user-guide.md` (running, troubleshooting, commands), current.
 
 ## Useful commands (once they exist)
