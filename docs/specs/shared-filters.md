@@ -1,0 +1,94 @@
+# Spec: shared filters and tree layout
+
+- **Epic:** [Core](../epics/core/README.md)
+- **Components:** back end (database, API, query answers), web UI, plugin settings
+- **Roadmap:** Core Phase 4, first part (see [phase-4.md](../epics/core/phase-4.md))
+- **Status:** Proposed in [decision 0016](../decisions/0016-shared-filters-and-tree-layout.md), waiting on Blair
+- **Issues:** [#9](https://github.com/bezurn004/vendetta-trade-plugin/issues/9) (this spec), [#16](https://github.com/bezurn004/vendetta-trade-plugin/issues/16) (global filters), [#19](https://github.com/bezurn004/vendetta-trade-plugin/issues/19) (tree layout), [#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12) (routes grouped by item), [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) (market stations collapse), [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) (producer tree), [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) (stock filters), [#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17) (web filters to match `-l`, `-bl`, `-t`)
+
+## Goal
+
+Set once how far to look, which goods count, and which space is safe, and have every web page and every `/vtrade` command use the same answer. Show long lists as trees that start collapsed, so a page stays readable with 60+ stations and 170 goods in a 600 px window beside the game.
+
+This came out of the [Phase 3 tests](../epics/core/phase-3-testing.md) (Tests 4, 5, 7, 9 and 10).
+
+## Part 1: shared filters
+
+### What can be filtered
+
+| Filter | Meaning | Default | Today |
+|---|---|---|---|
+| `max_systems` | Only stations within N systems of where you are. Empty: the whole known universe. | empty | `-j N` per command, Max systems box per page |
+| `max_jumps` | Only routes whose two stations are at most N recorded jumps apart. | empty | Max jumps box on the Routes page |
+| `max_price_age_days` | Ignore prices older than this. | 7 | plugin setting, Price age box |
+| `item_types` | Which kinds of goods count: `trade_goods`, `ores`, `gear` (ships, weapons, equipment). Item drops (`drops`: scrap metal, hive parts) join once the Phase 4 item-class probe can tell them apart. | `trade_goods`, `ores` | `-t tg,or`; gear filtered on the dock panel only |
+| `spaces` | Which spaces may hold a station on a route: any of `Itani`, `Serco`, `UIT`, `Grayspace`. "Safe space only" is the three nation spaces without Grayspace. | `Itani`, `UIT` | `allow_grayspace`, `allow_serco` |
+| `exclude_systems` | Systems never used, by name, for example a system where you are hunted. | none | none |
+| `exclude_items` | Goods never suggested (for example ones you cannot carry). | none | none |
+
+`spaces` replaces `allow_grayspace` and `allow_serco`. The dock panel's rule from Phase 3 stays: docked in a space that is switched off, routes from here include that space, with a box to leave it out.
+
+How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = any other item in the seed list or sold by a station as merch; `gear` = everything else in your inventory (the Phase 3 `trade_good` rule). The probe in Phase 4 replaces this with the game's own item classes.
+
+"Safe for your standings" (`-s`) is not part of this spec: it needs the standings probe and stays a Phase 4 flag on top of these filters.
+
+### Where they are kept
+
+The back end keeps one set of filters per character in a new `preferences` table (Alembic migration): `char` (primary key), the filters as JSON, and `updated_at`. A character with no row uses the defaults above. The filters are a preference, not recorded game data, so this is the first table the API writes to (see the decision record).
+
+- **API:** `GET /preferences?char=` returns the filters (stored or default) and `updated_at`. `PUT /preferences?char=` replaces them, after checking each value. Changes are sent on `WS /live` as `{"type": "preferences"}`, so an open page refreshes.
+- **Every analysis endpoint** (`/routes`, `/prices/latest`, `/producer-map`, `/stockpile`, `/items`, `/stations/{id}`) applies the stored filters by default. A query parameter overrides one filter for that request (`max_systems=2`), and `filters=none` turns them all off. Each answer gains `filters`: what was applied, and which values came from the request.
+- **In game:** query answers use the stored filters; a command flag overrides one for that command (`-j 2`, `-t or`). The plugin stops keeping `max_price_age_days`, `allow_grayspace` and `allow_serco` itself.
+
+### Changing them
+
+- **Web UI:** a filter bar under the page tabs on every page shows the active filters in one line (`Within 3 systems · trade goods, ores · Itani, UIT · 7 days`). Clicking it opens a panel with every filter, saved with a Save button. A page's own boxes (cargo size, sort order, a one-off Max systems) change only that page and are kept in its address, as now; a "Reset to my filters" link clears them.
+- **In game, by command:** `/vtrade filters` prints the stored filters. `/vtrade set <filter> <value>` changes one, for example `/vtrade set max_systems 3`, `/vtrade set spaces Itani,UIT`, `/vtrade set exclude_systems +Latos` (`+` adds, `-` removes). These are query messages (protocol v2, new names `filters` and `set_filter`), answered by the back end like the other queries. Plugin-only settings (`assist_enabled`, `trade_margin_pct` and the like) stay in the plugin.
+- **In game, in the settings window:** a Filters section shows the values the back end last sent and changes them through the same query. While the back end is down the section is read-only and says why. Query commands need the back end anyway, so nothing is lost.
+
+### Older plugins
+
+Plugin 0.5.x keeps sending `max_price_age_days`, `allow_grayspace` and `allow_serco` in the query context. The back end uses them only for a character with no stored filters, so an old plugin works as before until filters are saved.
+
+## Part 2: tree layout
+
+### One component
+
+A shared `TreeTable` component in `web/src/components/`: a table whose rows can hold child rows, built on TanStack Table's row expanding. It is used by every page below, so they look and behave alike.
+
+- A group row shows a [+] or [−], its summary columns, and a count (`+ 6 more routes`). Clicking the row or pressing Enter or Space toggles it. It carries `aria-expanded`, so screen readers and the tests can find it.
+- Groups start collapsed. "Expand all" and "Collapse all" sit above each tree.
+- What is open is kept per page in the browser's local storage, so it stays while browsing and after a reload, but not in the address (the address keeps filters only).
+- Live updates (`WS /live`) keep open groups open.
+
+### Pages
+
+| Page | Group row | Children | Issue |
+|---|---|---|---|
+| **Routes** | One row per item: its best route. | The item's other routes, best first. | [#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12) |
+| **Market** | One section per station: name, location, number of prices, age of the newest. | The station's price table, as today. | [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) |
+| **Producers** | One row per item, with the counts per class (`P 2 · $+ 1 · S 4 · B 9`). | Up to four class groups (produces, sells, pays a premium, buys); opening one lists its stations with their price: what the station charges, or what it pays when it does not make the item. | [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) |
+| **Stock** | One row per type of goods (trade goods, ores, gear; drops after the probe), with totals. | The items, as today. A text box above it filters by part of a name, in any order of words (`ore prem` finds "Premium Ferric Ore"). | [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) |
+| **Dock panel** | Best trades from here: one row per item, as on Routes. Cargo stays flat (it is short). | | |
+
+**Route order ([#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12)).** Items are ranked by the profit of their best route (per hold, or the page's sort). Within an item, routes are ordered by profit, then by how close the buy station is to you (systems, then jumps), then by how close the sell station is to the buy station. The API returns this order (`group=item` on `/routes` returns `items: [{item, best, routes: [...]}]`), so the page and `/vtrade routes` agree.
+
+### Routes page filters to match the commands ([#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17))
+
+The Routes page gains three boxes, equal to the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`, uses `from_station`) and the item types (`-t`, from the shared filters). With the same values, page and command list the same routes in the same order.
+
+## Acceptance checks
+
+- Saving a filter in the web UI changes the next `/vtrade routes` answer, and `/vtrade set` changes an open page within a few seconds, without a reload.
+- A command flag or a page box overrides a stored filter only for that answer; `filters=none` and an empty `preferences` table give today's results.
+- An old plugin (0.5.0) with no stored filters gives the same answers as in Phase 3.
+- Every tree opens and closes with mouse and keyboard, starts collapsed, and remembers what was open after a reload.
+- The Producers page fits a 600 px window, and every station for an item is two clicks away.
+- The Routes page with `-l`, `-bl` and `-t` set the same way as a command lists the same routes as the command (a back-end test compares the two on the sample data).
+
+## Open questions
+
+1. Per character, as proposed, or one set for the whole PC? Different characters have different standings, which argues for per character.
+2. Should `exclude_systems` also stop routes that only fly *through* a system? Routes do not know the path flown yet (Phase 4 jump-aware routes), so the first version only drops stations *in* the system.
+3. Default `spaces`: Itani and UIT, as proposed (today's behaviour), or every nation space including Serco?
+4. Default `max_systems`: empty (the whole known universe, today's behaviour) or a number such as 3?
