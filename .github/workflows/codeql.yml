@@ -1,0 +1,45 @@
+name: CodeQL
+
+# Static security analysis of the Python back end and the workflow files.
+# Results appear under the repository's Security tab, Code scanning.
+# Guide: docs/conventions.md#dependabot-and-codeql
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, actions]
+    steps:
+      # See ci.yml: actions/checkout cannot fetch SHA-256 repositories.
+      - name: Check out
+        env:
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch "$REF" \
+            "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git log -1 --format='Checked out %H'
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}
