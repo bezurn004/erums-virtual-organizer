@@ -16,6 +16,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from vtrade import ids
+
 # How many of the cheapest buy stations and best-paying sell stations are
 # paired for each item. Keeps the work small however many stations exist.
 PAIRS_PER_ITEM = 5
@@ -53,6 +55,10 @@ class RouteParams:
     cargo_cu: float
     credits: int | None = None  # None: no limit
     max_jumps: int | None = None  # only routes with a known jump count up to this
+    # System hops (the in-game -j flag). With near_sector: both stations at
+    # most this many systems from it; without: between the two stations.
+    max_systems: int | None = None
+    near_sector: int | None = None
     allow_grayspace: bool = False
     allow_serco: bool = False
     from_station: int | None = None
@@ -71,6 +77,7 @@ class Route:
     units: int
     jumps: int | None
     now: datetime = field(repr=False)
+    systems: int | None = None
 
     @property
     def profit_per_unit(self) -> int:
@@ -119,6 +126,7 @@ class Route:
             "profit_per_hold": self.profit_per_hold,
             "capital": self.capital,
             "jumps": self.jumps,
+            "systems": self.systems,
             "profit_per_jump": (
                 None if self.profit_per_jump is None else round(self.profit_per_jump, 1)
             ),
@@ -147,6 +155,11 @@ def jumps_from(graph: dict[int, set[int]], start: int) -> dict[int, int]:
                 dist[nxt] = dist[here] + 1
                 queue.append(nxt)
     return dist
+
+
+def system_graph(links: Iterable[tuple[int, int]]) -> dict[int, set[int]]:
+    """System adjacency from recorded jumps between sectors of different systems."""
+    return jump_graph((ids.split_sector_id(a)[0], ids.split_sector_id(b)[0]) for a, b in links)
 
 
 def _allowed(station: Station, params: RouteParams) -> bool:
@@ -186,12 +199,31 @@ def rank_routes(
         raise ValueError(f"unknown sort: {params.sort!r}")
     skipped = {"no_volume": 0, "risky_space": 0, "too_far": 0, "unaffordable": 0}
 
+    links = list(links)
+    sys_graph = system_graph(links)
+    sys_cache: dict[int, dict[int, int]] = {}
+
+    def system_hops(a_sector: int, b_sector: int) -> int | None:
+        a, b = ids.split_sector_id(a_sector)[0], ids.split_sector_id(b_sector)[0]
+        if a not in sys_cache:
+            sys_cache[a] = jumps_from(sys_graph, a)
+        return sys_cache[a].get(b)
+
+    def near_enough(st: Station) -> bool:
+        if params.max_systems is None or params.near_sector is None:
+            return True
+        n = system_hops(params.near_sector, st.sector_id)
+        return n is not None and n <= params.max_systems
+
     def usable(q: Quote) -> bool:
         st = stations.get(q.station_id)
         if st is None:
             return False
         if not _allowed(st, params):
             skipped["risky_space"] += 1
+            return False
+        if not near_enough(st):
+            skipped["too_far"] += 1
             return False
         return True
 
@@ -244,7 +276,126 @@ def rank_routes(
                 if params.max_jumps is not None and (n is None or n > params.max_jumps):
                     skipped["too_far"] += 1
                     continue
-                routes.append(Route(item, b, s, bst, sst, units, n, now))
+                hops = system_hops(bst.sector_id, sst.sector_id)
+                between = params.max_systems is not None and params.near_sector is None
+                if between and (hops is None or hops > params.max_systems):
+                    skipped["too_far"] += 1
+                    continue
+                routes.append(Route(item, b, s, bst, sst, units, n, now, hops))
 
     routes.sort(key=_SORT_KEYS[params.sort], reverse=True)
     return routes[: params.limit], skipped
+
+
+# Phase 3: in-game queries ------------------------------------------------------
+
+
+class Reach:
+    """Jumps and system hops over the recorded jumps, with the range rules
+    of RouteParams (risky space, max_systems from near_sector)."""
+
+    def __init__(self, links: Iterable[tuple[int, int]], params: RouteParams):
+        links = list(links)
+        self.params = params
+        self._sys_graph = system_graph(links)
+        self._sys_cache: dict[int, dict[int, int]] = {}
+
+    def system_hops(self, a_sector: int, b_sector: int) -> int | None:
+        a, b = ids.split_sector_id(a_sector)[0], ids.split_sector_id(b_sector)[0]
+        if a not in self._sys_cache:
+            self._sys_cache[a] = jumps_from(self._sys_graph, a)
+        return self._sys_cache[a].get(b)
+
+    def allowed(self, st: Station) -> bool:
+        return _allowed(st, self.params)
+
+    def in_range(self, st: Station) -> bool:
+        p = self.params
+        if p.max_systems is None or p.near_sector is None:
+            return True
+        n = self.system_hops(p.near_sector, st.sector_id)
+        return n is not None and n <= p.max_systems
+
+
+@dataclass(frozen=True)
+class Holding:
+    """Goods you own: in your ship (station_id None) or stored at a station."""
+
+    item_type_id: int
+    quantity: int
+    unit_cost: int | None  # what you paid; None (mined, or unknown) counts as 0
+    station_id: int | None = None
+
+
+@dataclass
+class OwnedRoute:
+    item: Item
+    holding: Holding
+    sell: Quote
+    sell_station: Station
+    systems: int | None
+
+    @property
+    def cost(self) -> int:
+        return self.holding.unit_cost or 0
+
+    @property
+    def profit(self) -> int:
+        return (self.sell.price - self.cost) * self.holding.quantity
+
+    @property
+    def cu(self) -> float | None:
+        v = self.item.volume_cu
+        return None if v is None else v * self.holding.quantity
+
+
+def rank_owned(
+    holdings: Iterable[Holding],
+    sells: Iterable[Quote],
+    items: dict[int, Item],
+    stations: dict[int, Station],
+    reach: Reach,
+    here_station: int | None = None,
+    here_sector: int | None = None,
+) -> tuple[list[OwnedRoute], dict[str, int]]:
+    """The best place to sell each lot of goods you own, best profit first.
+
+    A lot is sold somewhere else than where it is (for goods in your ship:
+    not the station you are docked at). System hops are counted from where
+    you are (here_sector) when known, else from where the goods are stored.
+    """
+    skipped = {"risky_space": 0, "too_far": 0}
+    sell_by_item: dict[int, list[Quote]] = {}
+    for q in sells:
+        sell_by_item.setdefault(q.item_type_id, []).append(q)
+    out = []
+    for h in holdings:
+        item = items.get(h.item_type_id)
+        if item is None or h.quantity <= 0:
+            continue
+        where = h.station_id if h.station_id is not None else here_station
+        best: tuple[Quote, Station] | None = None
+        for q in sorted(sell_by_item.get(h.item_type_id, []), key=lambda q: -q.price):
+            st = stations.get(q.station_id)
+            if st is None or q.station_id == where:
+                continue
+            if not reach.allowed(st):
+                skipped["risky_space"] += 1
+                continue
+            if not reach.in_range(st):
+                skipped["too_far"] += 1
+                continue
+            best = (q, st)
+            break
+        if best is None:
+            continue
+        q, st = best
+        start = here_sector
+        if start is None and h.station_id is not None and h.station_id in stations:
+            start = stations[h.station_id].sector_id
+        hops = reach.system_hops(start, st.sector_id) if start is not None else None
+        route = OwnedRoute(item, h, q, st, hops)
+        if route.profit > 0:
+            out.append(route)
+    out.sort(key=lambda r: -r.profit)
+    return out, skipped

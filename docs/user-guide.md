@@ -11,7 +11,7 @@ Commands are for **PowerShell**, run in the repository folder (the folder with `
 | Plugin | In the game (`plugins/VendettaTrade`) | | Records markets, trades, inventory and jumps, and sends them to `ingest` |
 | `db` | Docker container | not published | PostgreSQL database. Your data lives in the Docker volume `vendetta-trade_vtrade-db` |
 | `ingest` | Docker container | `127.0.0.1:47700` | Receives the plugin's messages and stores them. Also sets up the database tables when it starts |
-| `api` | Docker container | http://127.0.0.1:8000 | Answers questions about your data in the browser (routes, prices, stockpile, ledger). List: http://127.0.0.1:8000/docs |
+| `api` | Docker container | http://127.0.0.1:8000 | The web UI at http://127.0.0.1:8000/, and the API it uses (list: http://127.0.0.1:8000/docs) |
 
 `127.0.0.1` means "this PC only": nothing is reachable from other computers.
 
@@ -65,8 +65,14 @@ docker compose exec db psql -U vtrade -d vtrade -c "select type, count(*) from r
 | What you see | Likely cause | What to do |
 |---|---|---|
 | A page on `127.0.0.1:8000` "cannot be reached" | The `api` container is not running | `docker compose ps`. If `api` is not listed, your folder has a version from before the API (check `docker-compose.yml` has an `api:` section, see "Update to a new version"), then `docker compose up -d --build`. If it is listed but exited or restarting, read `docker compose logs api --tail 50` |
+| http://127.0.0.1:8000/ shows "The web UI is not built into this image" | The `api` container runs an image built before the web UI, or the build failed | `docker compose up -d --build`. If the build stops at `npm ci` or `npm run build`, copy the last 30 lines of its output into the project thread. The first build downloads Node packages, so it needs the internet |
+| The web page's dot says `offline` | The page cannot reach `WS /live`, so it refreshes only every minute | Reload the page. If it stays offline, `docker compose logs api --tail 50` and look for `live listener` warnings |
+| The web page says "Could not load this from the API" | The `api` container stopped, or the database is not ready | `docker compose ps`, then `docker compose logs api --tail 50` |
 | `/health` says `"status": "degraded"` | The API cannot reach the database, or the tables are not set up yet | Wait half a minute after a first start (ingest sets up the tables). Then check `docker compose ps` shows `db` healthy and `docker compose logs ingest` for errors |
 | A page shows `Internal Server Error` | Usually the database tables are older than the API code | `docker compose up -d --build` to rebuild both, then check the ingest log for the `upgrade` line |
+| In game: `The back end refused the query` | The ingest container is older than the plugin and does not know queries | `docker compose up -d --build --force-recreate` |
+| In game: `No answer from the back end within 10 s` | The back end is busy, or stuck | Try again. If it keeps happening, `docker compose logs ingest --tail 50` |
+| In game: `Your ship's cargo size is not known yet` or `Where you are is not known yet` | The plugin could not read your ship or sector | Dock once, then try again |
 | In game: `Back end not reachable at 127.0.0.1:47700` | `ingest` is not running, or the port is different | `docker compose ps`; start the back end. The plugin keeps retrying (every 5 s, up to every 2 minutes) and says `Back end connected` when it is back. `/vtrade connect` retries at once |
 | `unsent updates` keeps growing | Not connected, or the back end does not reply | See the line above. Updates are saved in the cache file and sent later. Above 5,000 the oldest are dropped, and you are told once |
 | `refused` is above 0 in `/vtrade status` | The back end rejected a message as invalid (usually a plugin and back end of different versions) | `/vtrade status` shows the last refused update and why. Update both parts to the same version. `docker compose logs ingest \| Select-String nack` lists them all |
@@ -104,6 +110,12 @@ A proper backup script is planned for Phase 5.
 | `/vtrade status files` | Each Lua file and whether it loaded |
 | `/vtrade connect` | Connect to the back end now, without waiting for the next retry |
 | `/vtrade disconnect` | Stop sending. Recording goes on; updates wait until `/vtrade connect` |
+| `/vtrade routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-t tg,or` (trade goods, ores) |
+| `/vtrade here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
+| `/vtrade best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
+| `/vtrade stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
+| `/vtrade ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |
+| `/vtrade more` | The rest of the last answer: answers show 10 lines at a time |
 | `/vtrade sync` | Send your full inventory now. It is also sent when you enter the game and when you dock |
 | `/vtrade settings` | List the saved settings |
 | `/vtrade set <key> <value>` | Change a setting (table below) |
@@ -113,12 +125,14 @@ A proper backup script is planned for Phase 5.
 | `/vtrade events save` | Save the last 1,000 events to a file |
 | `/vtrade help` | The command list |
 
+The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back end, so they need it connected; otherwise they say `back end not connected; try /vtrade connect` at once. Their answers match the web UI. Prices older than an hour show their age, as `(5 h old)`; "sys" counts systems between stations, using the jumps you have recorded (`? sys` when no recorded jumps join them). Flags can be written short or long (`-j 3` or `--jumps 3`), in any order. `-s` (safe routes), `-t sc`, stock `-t` and ledger `-f` need game data the plugin learns to read in Phase 4, and say so.
+
 `dump` and `events save` write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat. Unsent updates are kept in `system4770notes.txt` in the same folder; don't edit it.
 
 ### Reading `/vtrade status`
 
 ```
-VendettaTrade 0.4.1
+VendettaTrade 0.5.0
   Lua files loaded [5]: verbose check file status with '/vtrade status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
@@ -150,9 +164,14 @@ Saved in the game's `config.ini` under `[VendettaTrade]`, shared by every charac
 | `debug` | `NO` | `YES` prints a dump on every dock and shows refused updates in chat |
 | `open_on_login` | `NO` | `YES` opens the window when you enter the game |
 | `cargo_alert_pct` | `90` | Placeholder for a future mining alert |
+| `max_price_age_days` | `7` | Query commands ignore prices older than this many days |
+| `allow_grayspace` | `NO` | `YES` lets query commands include Grayspace stations |
+| `allow_serco` | `NO` | `YES` lets query commands include Serco stations |
 
 Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 
-## 6. Using the API
+## 6. Using the web UI and the API
+
+Open **http://127.0.0.1:8000/** for the web UI; its pages are listed in the [README](../README.md#see-your-data). Put the browser beside the game: it is laid out for a window about 600 pixels wide. The dot at the top right says `live` when the page receives updates as you play: it then refreshes by itself a few seconds after you dock, trade or jump. Filters are kept in the address, so bookmark a page to come back to it with the same filters.
 
 Open http://127.0.0.1:8000/docs: every question the API answers is listed there with a **Try it out** button. The everyday ones are in the [README](../README.md#see-your-data). Remember that `buy_price` is what a station charges you and `sell_price` is what it pays you.

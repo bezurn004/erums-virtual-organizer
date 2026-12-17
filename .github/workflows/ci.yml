@@ -69,3 +69,97 @@ jobs:
         run: pytest
       - name: Plugin tests (Lua 5.1 through lupa)
         run: pytest plugins/tests -p no:asyncio
+
+  # Web UI (web/): lint, type check, unit tests, build, and a check that the
+  # TypeScript API types match the API's OpenAPI schema.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      # See the lint job: actions/checkout cannot fetch SHA-256 repositories.
+      - name: Check out
+        env:
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch "$REF" \
+            "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git log -1 --format='Checked out %H'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - name: API types match the API
+        run: |
+          pip install -e backend
+          python -c "import json; from vtrade.api.app import app; print(json.dumps(app.openapi()))" > /tmp/openapi.json
+          cd web
+          VTRADE_OPENAPI=/tmp/openapi.json npm run gen:api
+          git diff --exit-code src/api/schema.d.ts || {
+            echo "::error::web/src/api/schema.d.ts is out of date: run npm run gen:api in web/ with the API running"; exit 1; }
+
+  # One browser smoke test of the built app against the API with the sample data.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vtrade
+          POSTGRES_PASSWORD: vtrade
+          POSTGRES_DB: vtrade
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vtrade"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://vtrade:vtrade@localhost:5432/vtrade
+      VTRADE_WEB_DIR: ${{ github.workspace }}/web/dist
+    steps:
+      - name: Check out
+        env:
+          REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 --branch "$REF" \
+            "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git log -1 --format='Checked out %H'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e backend
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: web
+      - name: Start ingest and the API, load the samples
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          vtrade-seed
+          nohup vtrade-ingest > /tmp/ingest.log 2>&1 &
+          nohup vtrade-api > /tmp/api.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+          python ../tools/fake_client.py ../samples/*.ndjson
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npx playwright test
+        working-directory: web
+      - name: Service logs
+        if: failure()
+        run: tail -n 100 /tmp/ingest.log /tmp/api.log

@@ -1,0 +1,317 @@
+/* Dark by default (the game is dark); follows a light system theme too.
+   Built for a narrow window beside the game (about 600 px). */
+:root {
+  --bg: #0f1216;
+  --panel: #171b21;
+  --line: #2a303a;
+  --text: #dde3ea;
+  --muted: #8b95a3;
+  --accent: #5fb3ff;
+  --pos: #5fd38d;
+  --neg: #ff7b72;
+  --age0: #5fd38d;
+  --age1: #a6d86b;
+  --age2: #e3c35a;
+  --age3: #e69a50;
+  --age4: #ff7b72;
+  --produces: #1f4d33;
+  --sells: #2a303a;
+  --premium: #5a4a12;
+  --buys: #1d3b5c;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --line: #d9dee5;
+    --text: #1b2027;
+    --muted: #5d6673;
+    --accent: #0a66c2;
+    --pos: #157347;
+    --neg: #b42318;
+    --age0: #157347;
+    --age1: #4d7c0f;
+    --age2: #a16207;
+    --age3: #c2410c;
+    --age4: #b42318;
+    --produces: #d3f2df;
+    --sells: #eceff3;
+    --premium: #fbeab0;
+    --buys: #d6e6fa;
+    color-scheme: light;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  flex: 1;
+}
+nav a {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+nav a[aria-current="page"] {
+  background: var(--line);
+  color: var(--text);
+}
+.live {
+  font-size: 12px;
+  color: var(--muted);
+}
+.live-live {
+  color: var(--pos);
+}
+.live-offline {
+  color: var(--neg);
+}
+main {
+  padding: 12px;
+  max-width: 1400px;
+}
+footer {
+  padding: 12px;
+}
+h1 {
+  font-size: 18px;
+  margin: 4px 0 12px;
+}
+h2 {
+  font-size: 15px;
+  margin: 16px 0 8px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+.pos {
+  color: var(--pos);
+}
+.neg {
+  color: var(--neg);
+}
+.loc {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.filters label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+input,
+select,
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+input[type="number"] {
+  width: 7.5em;
+}
+button {
+  cursor: pointer;
+}
+button.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  text-decoration: underline;
+}
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--line);
+  border-color: var(--accent);
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  vertical-align: top;
+}
+th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+tbody tr:last-child td {
+  border-bottom: none;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.age {
+  font-size: 11px;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+.age-0 {
+  color: var(--age0);
+}
+.age-1 {
+  color: var(--age1);
+}
+.age-2 {
+  color: var(--age2);
+}
+.age-3 {
+  color: var(--age3);
+}
+.age-4 {
+  color: var(--age4);
+}
+.age.report {
+  border-style: dashed;
+}
+.age-3 ~ *,
+.price:has(.age-4) .num {
+  opacity: 0.6;
+}
+.card {
+  margin-bottom: 16px;
+}
+.card h2 {
+  margin-bottom: 2px;
+}
+.card p {
+  margin: 0 0 6px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.tile .label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.tile .value {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.empty,
+.loading,
+.error {
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.error {
+  border-color: var(--neg);
+  color: var(--neg);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cls {
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.cls-produces {
+  background: var(--produces);
+}
+.cls-sells {
+  background: var(--sells);
+}
+.cls-premium {
+  background: var(--premium);
+}
+.cls-buys {
+  background: var(--buys);
+}
+table.grid th[scope="row"] {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+}
+code {
+  font-size: 12px;
+}

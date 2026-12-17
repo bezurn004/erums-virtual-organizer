@@ -178,7 +178,8 @@ end
   and the server ignores messages it already has.
 
   Replies are one JSON line each: {"ack": "<id>"} or
-  {"nack": "<id>", "error": "..."}. Both remove the message from the outbox
+  {"nack": "<id>", "error": "..."}, and {"reply": "q-...", "lines": [...]}
+  for queries (query.lua). Both remove the message from the outbox
   (a nacked message would be refused again). They are matched as plain text,
   because the plugin has no JSON decoder.
 
@@ -296,6 +297,18 @@ local function on_connected()
 end
 
 local function handle_reply(line)
+	-- Answers to /vtrade queries (protocol v2) are decoded by query.lua.
+	if line:find('"reply"%s*:') then
+		if VT.query then VT.query.OnReply(line) end
+		return
+	end
+	local qid = line:match('"nack"%s*:%s*"(q%-[^"]*)"')
+	if qid then
+		if VT.query then
+			VT.query.OnNack(qid, line:match('"error"%s*:%s*"(.-)"%s*[,}]') or line)
+		end
+		return
+	end
 	local id = line:match('"ack"%s*:%s*"([^"]*)"')
 	if id then
 		client.acks = client.acks + 1
@@ -406,6 +419,14 @@ function client.Disconnect()
 	drop("disconnected by the player", false)
 	client.warned_down = false
 	client.retry_ms = RETRY_MIN_MS
+end
+
+-- Sends one line now (a query): not kept in the outbox. Returns false
+-- when not connected.
+function client.SendLine(line)
+	if client.state ~= "connected" then return false end
+	push_line(line .. "\n")
+	return true
 end
 
 -- Called by the outbox when a new message is added.

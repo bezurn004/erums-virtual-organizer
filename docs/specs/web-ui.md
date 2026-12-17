@@ -1,7 +1,7 @@
 # Spec: web UI
 
 - **Roadmap:** Phase 3
-- **Status:** Draft, ready to build once Phase 2 is complete. Front end chosen ([decision 0012](../decisions/0012-react-front-end.md)); in-game commands proposed ([decision 0013](../decisions/0013-in-game-query-commands.md)).
+- **Status:** Round 1 built (back end 0.5.0): the app, its build and CI, every view except the universe map, `/state` and `WS /live`. In-game commands next. Front end chosen in [decision 0012](../decisions/0012-react-front-end.md); in-game commands accepted in [decision 0013](../decisions/0013-in-game-query-commands.md).
 
 ## Goal
 
@@ -11,9 +11,10 @@ Run a play session with the browser open beside the game, and see at a glance wh
 
 - **App:** React + TypeScript single-page app in `web/`, built with Vite.
 - **Data:** TanStack Query for API calls, caching and refresh. TypeScript types generated from the API's OpenAPI schema (`openapi-typescript`), checked in CI.
-- **Charts:** ECharts. Tables: TanStack Table (sorting, filtering, column choice).
-- **Serving:** a Node stage in the Docker build compiles the app; the `api` container serves it at `http://127.0.0.1:8000/`. No Node install is needed on the Windows PC. During development, `npm run dev` in `web/` proxies API calls to port 8000.
-- **Tests:** Vitest and Testing Library for components; one Playwright smoke test against the API with the sample data. CI adds lint, type check, test and build jobs for `web/`.
+- **Charts:** ECharts (only the line and scatter charts are bundled). Tables: TanStack Table v8 (sorting; v9 was brand new when this was built).
+- **Serving:** a Node stage in the Docker build compiles the app; the `api` container serves it at `http://127.0.0.1:8000/` (`index.html` at `/`, the bundle under `/assets`, from `VTRADE_WEB_DIR`). No Node install is needed on the Windows PC. During development, `npm run dev` in `web/` proxies API calls to port 8000.
+- **Page addresses:** the app's pages are hash URLs, such as `/#/routes?cargo_cu=60&sort=unit`. The API already uses `/routes`, `/ledger` and `/stockpile` for JSON, so hash URLs keep the two apart without moving the API. Filters are written into the address with `replaceState`, so Back moves between pages, not between filter changes.
+- **Tests:** Vitest and Testing Library for components; a Playwright smoke test (`web/e2e/`) against the API with the sample data, which also checks that a docking sent to ingest updates the dock panel without a reload. CI has a `web` job (lint, type check, unit tests, build, and a check that `src/api/schema.d.ts` matches the API's OpenAPI schema) and an `e2e` job.
 - **Reads, and later plans:** in the core epic the UI only reads from the API and never writes to the database. In the [assisted-trading epic](../epics/assisted-trading/README.md) (Phase A3) it can send a chosen route or loop to the game as a plan: the API stores the plan and the plugin plots and trades it under the rules of [decision 0015](../decisions/0015-assisted-trading.md). The browser never acts in the game directly.
 
 ## Design considerations
@@ -28,18 +29,21 @@ Run a play session with the browser open beside the game, and see at a glance wh
 
 ## Views
 
-1. **Live dock panel** (home page): current station, what it pays for your cargo, and the best next stops. Updates on docking through `WS /live`.
-2. **Route planner:** filters for cargo size, credits, maximum jumps, risky space and sort order; the result table links each route to its price history.
-3. **Market board:** pick a system to see the latest prices per station, shaded by age.
-4. **Price history:** a chart per item and station, buy and sell prices, docked and best-price points marked differently.
-5. **Producer map:** a station × commodity grid using the API's classes (produces, sells, buys, pays a premium).
-6. **Stockpile and ledger:** what is stored where and its value; trades, profit per day and per item.
+1. **Live dock panel** (home page, `#/`): current station, what it pays for your cargo, and the best next stops. Updates on docking through `WS /live`. "Pays here" comes from the station's latest prices (`/stations/{id}`), the best price elsewhere from `/stockpile`, and the next stops from `/routes?from_station=` (the five best trades that buy here). Your ship, weapons and equipment are hidden from the cargo list until you tick "Show your ship and equipment" (`/state` marks each item with `trade_good`). When the station is in Grayspace or Serco space, the next stops include that space (you are already there), with a box to leave it out (`/state` gives `station_space`).
+2. **Route planner** (`#/routes`): filters for cargo size, credits, maximum jumps, maximum systems, price age, risky space and sort order; the result table links each route to its price history. Profit per hold is the second column, so it stays visible in a narrow window.
+3. **Market board** (`#/market`): pick a system (default: the one you are docked in) to see the latest prices per station, shaded by age, as "charges you" and "pays you".
+4. **Price history** (`#/history`): a chart per item and station, buy (dashed) and sell (solid) prices as steps; best-price reports are separate triangles.
+5. **Producer map** (`#/producers`): a commodity × station grid using the API's classes (produces, sells, buys, pays a premium), filtered by item name and system.
+6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value; trades and totals over the last day, 7 days, 30 days or everything.
 7. Later: a **universe map** with routes drawn on it.
 
 ## API additions
 
-- `WS /live`: sends a short event when ingest stores a docking, snapshot, transaction or inventory change, so the UI knows what to refresh. Ingest notifies the API through PostgreSQL `LISTEN`/`NOTIFY`.
-- `/state`: the current character, station, ship cargo and credits, for the live dock panel.
+- `WS /live`: sends a short event (`{"type", "char", "id", "ts"}`) when ingest stores a docking, station snapshot, transaction, inventory snapshot, best price or sector change, so the UI knows what to refresh. Ingest sends `NOTIFY vtrade_live` in the same transaction as the data; one `LISTEN` connection per API process passes it on to every browser. On connecting, the browser gets `{"type": "hello"}`, then `{"type": "listening"}` once the API is listening (the page shows `live`). The page refreshes every query on each event; without the socket it falls back to a refresh every minute.
+- `/state`: the current character, station, ship cargo and credits, for the live dock panel. "Docked" means the newest `docked` message is newer than the newest `sector_changed`; there is no undock message, so after undocking without a jump the panel still shows the station.
+- `/items`: commodities with a known item type, and how many stations have a fresh price for each (the item picker).
+- `/stations` gains `system_name`; `/routes` gains `max_systems`, `near_sector` and a `systems` count per route.
+- Every endpoint has a typed response model, so the OpenAPI schema (and the generated TypeScript types) describe the JSON exactly.
 - Anything else a view needs is added to [api-and-analysis.md](api-and-analysis.md) in the same pull request.
 
 ## In-game commands
@@ -48,11 +52,11 @@ Accepted in [decision 0013](../decisions/0013-in-game-query-commands.md), detail
 
 ## Build order
 
-1. `web/` scaffold, Docker build stage, serving from `api`, CI jobs.
-2. Route planner and market board (they use endpoints that exist).
-3. Price history, producer map, stockpile and ledger.
-4. `/state`, `WS /live` and the live dock panel.
-5. Protocol v2 and the in-game commands (if decision 0013 is accepted).
+1. `web/` scaffold, Docker build stage, serving from `api`, CI jobs. *(round 1)*
+2. Route planner and market board (they use endpoints that exist). *(round 1)*
+3. Price history, producer map, stockpile and ledger. *(round 1)*
+4. `/state`, `WS /live` and the live dock panel. *(round 1)*
+5. Protocol v2 and the in-game commands. *(round 2)*
 
 ## Acceptance checks
 
