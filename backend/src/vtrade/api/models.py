@@ -196,12 +196,18 @@ class CargoItem(BaseModel):
     item_name: str | None
     quantity: int | None
     unit_cost: int | None
+    trade_good: bool = Field(
+        description="Goods traded as cargo; false for the ship, weapons and equipment"
+    )
 
 
 class StateResponse(BaseModel):
     char: str | None
     docked: bool = Field(description="Docked at `station`, as far as the recorded events show")
     station: StationRef | None = Field(description="The station of the last docking")
+    station_space: str | None = Field(
+        description="That station's space: Itani, Serco, UIT or Grayspace"
+    )
     docked_at: str | None
     sector_id: int | None = Field(description="Where you are: the station's sector, or the last")
     sector: str | None = Field(description='Sector label, e.g. "Deneb K-5"')

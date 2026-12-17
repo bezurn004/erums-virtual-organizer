@@ -150,6 +150,17 @@ async def test_here(loaded):  # noqa: F811
     assert await ask(loaded, "here", context=in_space) == [
         "Dock first: /vtrade here shows what this station pays."
     ]
+    ship = {"item_type_id": 4000000001, "name": "Centaur", "quantity": 1, "location": 0}
+    with_ship = {**DOCKED_ELLIAS, "held": [*DOCKED_ELLIAS["held"], ship]}
+    lines = await ask(loaded, "here", context=with_ship)
+    assert len(lines) == 4 and "Centaur" not in " ".join(lines[:3])
+    assert lines[3] == "Left out: 1 ship and equipment item (/vtrade here -a shows them)."
+    lines = await ask(loaded, "here", "-a", context=with_ship)
+    assert (
+        lines[3]
+        == "[3] Centaur x1: here: not bought | no other buyer known in the whole known universe"
+    )
+    assert len(lines) == 4
     empty = {**DOCKED_ELLIAS, "held": [DOCKED_ELLIAS["held"][2]]}
     assert await ask(loaded, "here", context=empty) == [
         "Your ship carries no cargo. /vtrade routes suggests what to buy."

@@ -29,7 +29,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 
 ## Views
 
-1. **Live dock panel** (home page, `#/`): current station, what it pays for your cargo, and the best next stops. Updates on docking through `WS /live`. "Pays here" comes from the station's latest prices (`/stations/{id}`), the best price elsewhere from `/stockpile`, and the next stops from `/routes?from_station=` (the five best trades that buy here).
+1. **Live dock panel** (home page, `#/`): current station, what it pays for your cargo, and the best next stops. Updates on docking through `WS /live`. "Pays here" comes from the station's latest prices (`/stations/{id}`), the best price elsewhere from `/stockpile`, and the next stops from `/routes?from_station=` (the five best trades that buy here). Your ship, weapons and equipment are hidden from the cargo list until you tick "Show your ship and equipment" (`/state` marks each item with `trade_good`). When the station is in Grayspace or Serco space, the next stops include that space (you are already there), with a box to leave it out (`/state` gives `station_space`).
 2. **Route planner** (`#/routes`): filters for cargo size, credits, maximum jumps, maximum systems, price age, risky space and sort order; the result table links each route to its price history. Profit per hold is the second column, so it stays visible in a narrow window.
 3. **Market board** (`#/market`): pick a system (default: the one you are docked in) to see the latest prices per station, shaded by age, as "charges you" and "pays you".
 4. **Price history** (`#/history`): a chart per item and station, buy (dashed) and sell (solid) prices as steps; best-price reports are separate triangles.

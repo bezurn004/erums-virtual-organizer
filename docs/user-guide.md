@@ -111,7 +111,7 @@ A proper backup script is planned for Phase 5.
 | `/vtrade connect` | Connect to the back end now, without waiting for the next retry |
 | `/vtrade disconnect` | Stop sending. Recording goes on; updates wait until `/vtrade connect` |
 | `/vtrade routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-t tg,or` (trade goods, ores) |
-| `/vtrade here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Flags: `-j N`, `-l`, `-t` |
+| `/vtrade here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
 | `/vtrade best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
 | `/vtrade stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
 | `/vtrade ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |

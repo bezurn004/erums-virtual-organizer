@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { mockApi, renderWithClient, ROUTES, STATION } from "../test/util";
 import { DockPanel } from "./DockPanel";
 
@@ -15,15 +15,38 @@ const STATE = {
   ship: "Centaur",
   cargo_max: 60,
   cargo_used: 12,
+  station_space: "Itani",
   cargo: [
-    { item_type_id: 1, item_name: "NanoFeed", quantity: 10, unit_cost: 110 },
-    { item_type_id: 2, item_name: "Precious Metals", quantity: 2, unit_cost: 63 },
+    {
+      item_type_id: 1,
+      item_name: "NanoFeed",
+      quantity: 10,
+      unit_cost: 110,
+      trade_good: true,
+    },
+    {
+      item_type_id: 2,
+      item_name: "Precious Metals",
+      quantity: 2,
+      unit_cost: 63,
+      trade_good: true,
+    },
+    {
+      item_type_id: 3,
+      item_name: "Mineral Scanner",
+      quantity: 1,
+      unit_cost: 0,
+      trade_good: false,
+    },
   ],
   inventory_at: null,
 };
 
 test("nothing recorded yet: says what to do in game", async () => {
-  mockApi({ "/state": { ...STATE, char: null, docked: false, cargo: [] }, "/routes": ROUTES });
+  mockApi({
+    "/state": { ...STATE, char: null, docked: false, cargo: [] },
+    "/routes": ROUTES,
+  });
   renderWithClient(<DockPanel />);
   expect(await screen.findByText(/dock at a station/)).toBeInTheDocument();
 });
@@ -60,7 +83,11 @@ test("docked: what this station pays, the best price elsewhere and next stops", 
           unit_cost: 63,
           sell_price_here: null,
           best_sell_price: 340,
-          best_sell_at: { station_id: 215809, name: "Deneb Meditation", location: "Deneb K-5" },
+          best_sell_at: {
+            station_id: 215809,
+            name: "Deneb Meditation",
+            location: "Deneb K-5",
+          },
         },
       ],
       totals: {},
@@ -74,4 +101,31 @@ test("docked: what this station pays, the best price elsewhere and next stops", 
   expect(screen.getByText("not bought")).toBeInTheDocument();
   expect(await screen.findByText("Deneb Meditation")).toBeInTheDocument();
   expect(await screen.findByText("Consumer Electronics")).toBeInTheDocument();
+});
+
+test("ship and equipment are hidden until asked for", async () => {
+  mockApi({
+    "/state": STATE,
+    "/stockpile": { items: [], totals: {} },
+    "/routes": ROUTES,
+  });
+  renderWithClient(<DockPanel />);
+  expect(await screen.findByText("NanoFeed")).toBeInTheDocument();
+  expect(screen.queryByText("Mineral Scanner")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText(/Show your ship and equipment \(1\)/));
+  expect(screen.getByText("Mineral Scanner")).toBeInTheDocument();
+});
+
+test("docked in grey space: routes include it, with a switch to leave it out", async () => {
+  const calls = mockApi({
+    "/state": { ...STATE, station_space: "Grayspace" },
+    "/stockpile": { items: [], totals: {} },
+    "/routes": ROUTES,
+  });
+  renderWithClient(<DockPanel />);
+  const box = await screen.findByLabelText(/Include Grayspace space/);
+  expect(box).toBeChecked();
+  expect(calls.some((c) => c.includes("allow_grayspace=true"))).toBe(true);
+  fireEvent.click(box);
+  expect(box).not.toBeChecked();
 });

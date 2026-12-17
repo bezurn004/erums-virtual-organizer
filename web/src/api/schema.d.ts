@@ -258,6 +258,11 @@ export interface components {
             quantity: number | null;
             /** Unit Cost */
             unit_cost: number | null;
+            /**
+             * Trade Good
+             * @description Goods traded as cargo; false for the ship, weapons and equipment
+             */
+            trade_good: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -491,6 +496,11 @@ export interface components {
             docked: boolean;
             /** @description The station of the last docking */
             station: components["schemas"]["StationRef"] | null;
+            /**
+             * Station Space
+             * @description That station's space: Itani, Serco, UIT or Grayspace
+             */
+            station_space: string | null;
             /** Docked At */
             docked_at: string | null;
             /**

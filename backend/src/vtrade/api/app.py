@@ -203,6 +203,7 @@ def _add_routes(app: FastAPI) -> None:
                     "item_name": r.item_name or names.item_name(r.item_type_id),
                     "quantity": r.quantity,
                     "unit_cost": r.unit_cost,
+                    "trade_good": names.is_trade_good(r.item_type_id),
                 }
                 for r in rows
             ]
@@ -211,6 +212,7 @@ def _add_routes(app: FastAPI) -> None:
             "char": char,
             "docked": is_docked,
             "station": names.station(dp.get("station_id")),
+            "station_space": names.space(dp.get("station_id")),
             "docked_at": _iso(docked.ts) if docked else None,
             "sector_id": sector_id,
             "sector": names.sector_label(sector_id),

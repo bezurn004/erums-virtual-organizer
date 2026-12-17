@@ -161,3 +161,31 @@ def test_live_refuses_other_web_sites(engine):
             pass
         with client.websocket_connect("/live", headers={"origin": "http://127.0.0.1:8000"}) as ws:
             assert json.loads(ws.receive_text()) == {"type": "hello"}
+
+
+async def test_state_tells_gear_from_trade_goods(loaded):  # noqa: F811
+    """The ship, weapons and equipment are cargo the game lists, but not trade goods."""
+    server = IngestServer(loaded, SEED_DIR)
+    scanner = 859300209  # sold at a station, so it gets a commodity row with no class
+    lines = [
+        '{"v":1,"id":"g-1","type":"station_snapshot","ts":1797220900,"char":"Sample",'
+        '"payload":{"station_id":208641,"merch":[],"sellable":[{"inventory_id":300,'
+        f'"item_type_id":{scanner},"name":"Mineral Scanner","sell_price":124}}]}}}}',
+        '{"v":1,"id":"g-2","type":"inventory_snapshot","ts":1797220901,"char":"Sample",'
+        '"payload":{"reason":"dock","items":['
+        '{"inventory_id":108,"name":"Centaur","quantity":1,"location":0},'
+        f'{{"inventory_id":300,"item_type_id":{scanner},"name":"Mineral Scanner",'
+        '"quantity":1,"location":0},'
+        '{"inventory_id":159,"item_type_id":1119407124,"name":"NanoFeed","quantity":10,'
+        '"location":0,"unit_cost":110}]}}',
+    ]
+    for line in lines:
+        assert "ack" in await server.handle_line(line.encode())
+    app = create_app(loaded)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        s = await get(client, "/state")
+    goods = {c["item_name"]: c["trade_good"] for c in s["cargo"]}
+    assert goods == {"Centaur": False, "Mineral Scanner": False, "NanoFeed": True}
+    assert s["station_space"] == "Itani"

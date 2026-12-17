@@ -59,7 +59,7 @@ Edge cases:
 
 What this station pays for the cargo in your ship, and the best place within range to sell each item instead. Needs you to be docked.
 
-Flags: the shared ones.
+Flags: the shared ones, and `-a` (`--all`) to include your ship, weapons and equipment, which are left out by default because they are not trade goods.
 
 ```
 /vtrade here
@@ -152,6 +152,7 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /vtrade sync to update` when the inventory is older than an hour.
 - **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 4.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
+- **Ship and equipment:** `here` lists trade goods only and ends with `Left out: 5 ship and equipment items (/vtrade here -a shows them).` An item counts as a trade good when it is in the seed list or a station sells it as merch; ships, weapons and equipment only ever appear in a station's sellable list. Added after the Phase 3 in-game tests.
 - **Long answers:** the back end sends up to 60 lines; the plugin shows 10 at a time.
 - **Settings:** `max_price_age_days`, `allow_grayspace` and `allow_serco` exist and are sent with each query. They are changed with `/vtrade set` for now; the settings window gets them with the assisted-trading settings. They are saved per PC (in `config.ini`), like the other settings, not per character yet.
 

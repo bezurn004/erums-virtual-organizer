@@ -41,6 +41,10 @@ class Names:
         self.item_ids: dict[str, int] = {}
         self.system_names: dict[int, str] = {}
         self.item_class: dict[int, str | None] = {}
+        # Goods a station sells as cargo. Ships, weapons and equipment only ever
+        # appear in a station's sellable list, so their rows have no class
+        # (not in the seed list) and no volume (never station merch).
+        self.trade_goods: set[int] = set()
 
     async def load(self) -> Names:
         system_rows = (await self.conn.execute(select(systems))).all()
@@ -62,7 +66,16 @@ class Names:
             self.items[r.item_type_id] = routes.Item(r.item_type_id, r.item_name, r.volume_cu)
             self.item_ids[r.item_name.lower()] = r.item_type_id
             self.item_class[r.item_type_id] = r._mapping["class"]
+            if r._mapping["class"] is not None or r.volume_cu is not None:
+                self.trade_goods.add(r.item_type_id)
         return self
+
+    def is_trade_good(self, item_type_id: int | None) -> bool:
+        return item_type_id in self.trade_goods
+
+    def space(self, station_id: int | None) -> str | None:
+        s = self.stations.get(station_id) if station_id is not None else None
+        return s.space if s else None
 
     def station(self, station_id: int | None) -> dict | None:
         if station_id is None:

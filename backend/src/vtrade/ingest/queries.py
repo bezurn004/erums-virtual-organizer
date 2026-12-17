@@ -29,7 +29,7 @@ TYPE_NAMES = {"tg": "trade goods", "or": "ores", "sc": "ship components"}
 
 USAGE = {
     "routes": "Usage: /vtrade routes [-j N] [-l] [-bl] [-t tg,or]",
-    "here": "Usage: /vtrade here [-j N] [-l] [-t tg,or]",
+    "here": "Usage: /vtrade here [-j N] [-l] [-t tg,or] [-a]",
     "best": "Usage: /vtrade best <item> [-j N] [-l]",
     "stock": "Usage: /vtrade stock [-l N] [-sn [asc|desc] | -sq [asc|desc]]",
     "ledger": "Usage: /vtrade ledger [-d N] [-t]",
@@ -68,6 +68,7 @@ FLAGS: dict[str, list[tuple[str, Flag]]] = {
     "here": [
         ("jumps", Flag(("-j", "--jumps"), "int")),
         ("local", Flag(("-l", "--local"), "switch")),
+        ("all", Flag(("-a", "--all"), "switch")),
         ("safe", Flag(("-s", "--safe"), "switch", LATER["-s"])),
         ("types", Flag(("-t", "--type"), "types")),
     ],
@@ -396,9 +397,20 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
     if not station:
         raise Refusal("Dock first: /vtrade here shows what this station pays.")
     keep, _ = type_filter(ctx, args) if args.flags.get("types") else (lambda _i: True, "")
-    cargo = [h for h in await ship_cargo(ctx) if keep(h.item_type_id)]
+    held = await ship_cargo(ctx)
+    gear = 0
+    if not args.flags.get("all"):
+        # The ship, its weapons and equipment are not trade goods.
+        gear = sum(1 for h in held if not ctx.names.is_trade_good(h.item_type_id))
+        held = [h for h in held if ctx.names.is_trade_good(h.item_type_id)]
+    cargo = [h for h in held if keep(h.item_type_id)]
+    gear_line = (
+        f"Left out: {gear} ship and equipment item{'s' if gear != 1 else ''}"
+        " (/vtrade here -a shows them)."
+    )
     if not cargo:
-        return ["Your ship carries no cargo. /vtrade routes suggests what to buy."]
+        out = ["Your ship carries no cargo. /vtrade routes suggests what to buy."]
+        return out + [gear_line] if gear else out
     params, scope = range_params(ctx, args)
     reach = routes.Reach(await load_links(ctx.conn), params)
     _, sells = await load_quotes(ctx.conn, ctx.since)
@@ -445,6 +457,8 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
         else:
             text += f" | no other buyer known in {scope}"
         out.append(f"[{n}] {name} x{qty}: {text}")
+    if gear:
+        out.append(gear_line)
     return out
 
 
