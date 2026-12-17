@@ -24,7 +24,7 @@ The plugin's new commands are tested in round 2; round 1 only needs it recording
 2. **Expect:** a dark page with `VendettaTrade` and the pages Dock, Routes, Market, History, Producers, Stock and Ledger along the top. The dot at the top right turns green and says `live` within a few seconds. The bottom line says `back end 0.5.0`.
 3. Open http://127.0.0.1:8000/docs. **Expect:** the API's list, as before, now also with `/items` and `/state`.
 
-Results:
+Results: [x] both pages and status' are showing the correct values. Navigated all top level sub-pages on the index page and all tables loaded successfully
 
 ## Test 2: the dock panel follows you (the main test)
 
@@ -38,7 +38,14 @@ Results:
 
 Note: there is no undock message from the game, so after undocking (without a jump) the panel still shows the station until you jump.
 
-Results:
+Results: [x]
+   - heading changed very quickly after dock, both after sector change and on next station dock
+   - all stats for the ship and player credits are correct
+   - in addition to the 10 XiRite Alloy, it lists my ship along with its components. It would be good to have the ship and components toggled off by default, as selling ships and components is not typically how a trader operates.
+   - Currently at the two docked stations it states 'Nothing bought here sells for more anywhere recorded. Dock at more stations to record their prices.' - I will dock at about 5+ more stations to see if this changes with a better sample size
+      - after the third station the Best trades from here table appeared. Oddly, within one system there is listed a trade that takes two jumps.
+      -- This two jump listing might be because I plotted two jumps to avoid an asteroid belt, but still managed to get snagged by a ion-storm, which are hazards that can have enemies in them that snag you out of nav-jumps within a system, usually around asteroid belts. The trip between the 2nd station and the 3rd had two total jumps [1 - ion-storm, 2 pre-naved empty sector to avoid asteroid belt, 3 final destination]
+      -- journey: O-11 (docked at Verasi Crossroads), ion-storm (didn't catch sector), O-15 (empty space), L-15 (Axia Garden), E-14 (Verasi Central)
 
 ## Test 3: trades show up by themselves
 
@@ -46,7 +53,7 @@ Results:
 2. **Expect:** within a few seconds the credits on the Dock page change, and the Ledger page (Last day) lists the trade, with credits, and the profit for a sale of goods whose price you paid is known.
 3. Compare the totals on the Ledger page with what you remember of the session.
 
-Results:
+Results: [x] - both expected behaviors occurred. screenshots saved
 
 ## Test 4: route planner
 
@@ -56,7 +63,7 @@ Results:
 4. Bookmark the page, close the tab, and open the bookmark. **Expect:** the same filters.
 5. Check the top route by hand against the game, as in Phase 2 Test 6.
 
-Results:
+Results: [x] - this worked as expected. It would probably a good idea to group the same item into a collapsed sub-list that could be expanded to show the additional trade goods. In many cases when I have checked the routes table, it lists the same trade good many times buying and selling from stations relatively nearby. Would be best to rank the particular by total profit, then closest buy location, then closest sale location from the buy location. See screenshot.
 
 ## Test 5: market board
 
@@ -64,38 +71,67 @@ Results:
 2. Pick another system you have traded in. **Expect:** its stations. Stations you never docked at show "No recent prices" or only best-price reports.
 3. Check the age shading: prices from today are green to yellow, older ones orange to red.
 
-Results:
+Results: [x] - This works as expected. It would be good to be able to be able to collapse all / one station so that the vertical scrolling is not as long. Especially useful in systems with over 3 space stations.
 
 ## Test 6: price history
 
 1. Click an item name on the Market or Routes page. **Expect:** the History page with that item chosen and a chart: one line per station and side, dashed for what a station charges, solid for what it pays, and triangles for best-price reports.
 2. Choose a station in the second box. **Expect:** only that station's lines.
 
-Results:
+Results: [x] This works, its a bit of a messy chart but offers some visualization. Will need more price points and steady trading to see price fluctuations. Currently buy and sell prices are flat, too small of a sample size
 
 ## Test 7: producer map, stockpile
 
 1. Open **Producers**. **Expect:** a grid of items (rows) and stations (columns) with coloured cells: green P for stations that sell cheaply, gold $+ for stations that pay a premium. Type part of an item name in "Item contains" to filter.
 2. Open **Stock**. **Expect:** what you own in your ship and at stations, matching the game's inventory, with what you paid, the best price and where, and the totals at the top.
 
-Results:
+Results: [x] both work but could use some refinement
+   - Producers: With a large number of stations (over 60 in the game) we need a collapsable tree instead of rigid columns. Next to each trade good should be a [+] button to expand the details for that trade good. Under that plus would be up to 4 (+) with the color coded symbols in the legend. Clicking on those sub-plus would show the stations and their buy price (or sale price if they do not make the item)
+   - Stockpile: No way to filter on any particular type of good (ship component, trade good, item drop (scrap metal, hive parts) or to perform a fuzzy filter)
 
 ## Test 8: restarts
 
 1. With the page open, run `docker compose restart api`. **Expect:** the dot turns red (`offline`), then green (`live`) again within about 30 seconds, without reloading the page.
 2. Dock somewhere after that. **Expect:** the Dock page updates as in Test 2.
 
-Results:
+Results: [x] this worked, the offline status showed up after about 2 seconds and disappeared in under 2 seconds more, very fast.
 
 ## Test 9: readable beside the game
 
 1. Play for a while with the page beside the game. Is it readable at a glance at that width? Is anything cut off or too small? Would you want any page to show something first?
 
-Results:
+Results: [x] The data is readable but it is pretty cluttered with static tables. WOuld like to see more collapsable data trees, as when dealing with commodities with many points of purchase and over 60 stations, it can get pretty cluttered. The dock screen's best route's table never loaded when visiting any of the grey-space stations. Would be good to have some universal filters such as: show safe space only, default max systems
 
 ## Round 1, optional: tests on your PC
 
 `docker compose exec ingest pytest` runs the back-end tests, including the new ones for `/state` and `WS /live`.
+
+Results: [x]
+PS C:\Games\Vendetta-Plugin\vendetta-trade-plugin> docker compose exec ingest pytest
+============================================================================================== test session starts ==============================================================================================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app/backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.5.0, anyio-4.16.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collected 81 items
+
+tests/test_api.py .............                                                                                                                                                                           [ 16%]
+tests/test_ids_and_seed.py ...............                                                                                                                                                                [ 34%]
+tests/test_ingest.py ...........                                                                                                                                                                          [ 48%]
+tests/test_messages.py .........                                                                                                                                                                          [ 59%]
+tests/test_phase3.py ............                                                                                                                                                                         [ 74%]
+tests/test_queries.py ........                                                                                                                                                                            [ 83%]
+tests/test_routes.py .............                                                                                                                                                                        [100%]
+
+=============================================================================================== warnings summary ================================================================================================
+tests/test_phase3.py:12
+  /app/backend/tests/test_phase3.py:12: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================================================================================== 81 passed, 1 warning in 13.31s =========================================================================================
 
 ## Round 2: in-game query commands
 
@@ -114,6 +150,11 @@ Since the game's chat cannot be copied, screenshots are the easiest way to recor
 5. Try `/vtrade routes -x`. **Expect:** the usage line. `/vtrade routes -s` says it comes in Phase 4.
 
 Results:
+- 2. for `/vtrade routes -l` I was not sure how to duplicate this on the web interface. The ingame command showed different routes compred to `/vtrade routes` and `/vtrade routes -j 1`
+- 3. They are the same
+- 4. for routes `-l` `bl` `-t` there is no way to replicate these filters on the web ui
+- 4. for routes `-t` it lists precious metals as a type of ore. I was not expecting this, but I am guessing the itemtype property for `precious metals` matches the expected "ore" types I would have anticipated
+- 5. `-x` = yes, `-s` = yes
 
 ### Test 11: here
 
@@ -123,7 +164,10 @@ Results:
 
 Note: the plugin decides "docked" with the game function `PlayerInStation()`, which was not tested in game before. If step 3 still answers as docked, report it.
 
-Results:
+Results: [x]
+- command works, but it lists the ship and its installed components as the best trades. They do not have price history, as I have not bought them while the database has been up. Ships and ship components should be off by default in any trade calculations.
+- verified the Vismetal and Nanopigments manual sale values match the output from the command
+- verified running command in space generates the error message
 
 ### Test 12: best
 
@@ -131,7 +175,7 @@ Results:
 2. `/vtrade best e` (many matches). **Expect:** `Did you mean: [1] ... [2] ...`.
 3. A misspelt name. **Expect:** `No item called "...". Check the spelling, ...`.
 
-Results:
+Results: [x] works as expected
 
 ### Test 13: stock, ledger and more
 
@@ -139,11 +183,15 @@ Results:
 2. `/vtrade stock -l 3 -sn`. **Expect:** three items, by name.
 3. Make a trade, then `/vtrade ledger`. **Expect:** `Last day: +N cr`, a `Trade:` line with the number of sales and buys, and the same totals as the Ledger page set to "Last day". `/vtrade ledger -d 7 -t` gives only the total for a week.
 
-Results:
+Results: [x]
+- 1. this works as expected
+- 2. this works as expected
+- 3. this works as expected, we should be capturing the 'other' amounts as ship repairs, which would require parsing the chat log, unless there is an API call to categorize these transactions
 
 ### Test 14: back end stopped
 
 1. `docker compose stop ingest`, wait until the plugin says the back end is not reachable, then type `/vtrade routes`. **Expect** at once: `back end not connected; try /vtrade connect`.
 2. `docker compose start ingest`, wait for `Back end connected`, and `/vtrade routes` works again.
 
-Results:
+Results: [x]
+- this works as expected
