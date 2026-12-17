@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as the docs or test steps say it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. One problem per issue, please. Check [open issues](../issues) first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Plugin (in game, /vtrade commands)
+        - Back end (ingest, database, API)
+        - Web UI (browser pages)
+        - Docs or install steps
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, in order. Include the station, sector or command if it matters.
+      placeholder: |
+        1. Dock at Latos M-7
+        2. Open the Dock page
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Screenshots help, since the game chat cannot be copied.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`/vtrade status` shows it, e.g. 0.5.0"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Output of `docker compose logs ingest` or `docker compose logs api`, if relevant."
+      render: text

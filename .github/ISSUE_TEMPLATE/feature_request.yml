@@ -1,0 +1,39 @@
+name: Feature or wishlist item
+description: An idea or improvement for the plugin, back end or web UI.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: Describe what is hard or slow today, from the player's side.
+      placeholder: The Routes page lists the same item many times, so I scroll past repeats.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Which epic does it belong to?
+      description: See docs/epics/README.md. If none fits, say so; new epics are discussed first.
+      options:
+        - Core (market data and analysis)
+        - Assisted trading
+        - Mining
+        - None of these / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it is done?
+      description: One or more checks someone could try, like the test steps in the phase documents.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
