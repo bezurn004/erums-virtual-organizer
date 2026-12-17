@@ -27,6 +27,7 @@ from vtrade.db.schema import (
     sector_links,
     sectors,
     stations,
+    system_links,
     systems,
     transactions,
 )
@@ -149,6 +150,11 @@ async def _hello(conn: AsyncConnection, msg: Hello, seed_dir: Path) -> None:
                 .on_conflict_do_nothing()
             )
         await seed.load_stations(conn, seed_dir, only_system_ids=set(wrong) | set(displaced))
+        # The new rows have no map position, and the links point at old IDs:
+        # fill both in again from the seed list, by name.
+        await seed.load_map_positions(conn, seed_dir)
+        await conn.execute(delete(system_links))
+        await seed.load_system_links(conn, seed_dir)
 
     await conn.execute(
         update(systems)

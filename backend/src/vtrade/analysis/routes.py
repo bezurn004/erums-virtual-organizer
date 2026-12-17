@@ -157,9 +157,14 @@ def jumps_from(graph: dict[int, set[int]], start: int) -> dict[int, int]:
     return dist
 
 
-def system_graph(links: Iterable[tuple[int, int]]) -> dict[int, set[int]]:
-    """System adjacency from recorded jumps between sectors of different systems."""
-    return jump_graph((ids.split_sector_id(a)[0], ids.split_sector_id(b)[0]) for a, b in links)
+def system_graph(
+    links: Iterable[tuple[int, int]], system_links: Iterable[tuple[int, int]] = ()
+) -> dict[int, set[int]]:
+    """System adjacency from recorded jumps between sectors of different
+    systems, plus the universe map's system links (pairs of system IDs), so
+    systems the player has not flown to yet are still reachable."""
+    pairs = [(ids.split_sector_id(a)[0], ids.split_sector_id(b)[0]) for a, b in links]
+    return jump_graph(pairs + list(system_links))
 
 
 def _allowed(station: Station, params: RouteParams) -> bool:
@@ -188,6 +193,7 @@ def rank_routes(
     links: Iterable[tuple[int, int]],
     params: RouteParams,
     now: datetime,
+    system_links: Iterable[tuple[int, int]] = (),
 ) -> tuple[list[Route], dict[str, int]]:
     """Rank profitable buy-here, sell-there trades.
 
@@ -200,7 +206,7 @@ def rank_routes(
     skipped = {"no_volume": 0, "risky_space": 0, "too_far": 0, "unaffordable": 0}
 
     links = list(links)
-    sys_graph = system_graph(links)
+    sys_graph = system_graph(links, system_links)
     sys_cache: dict[int, dict[int, int]] = {}
 
     def system_hops(a_sector: int, b_sector: int) -> int | None:
@@ -294,10 +300,15 @@ class Reach:
     """Jumps and system hops over the recorded jumps, with the range rules
     of RouteParams (risky space, max_systems from near_sector)."""
 
-    def __init__(self, links: Iterable[tuple[int, int]], params: RouteParams):
+    def __init__(
+        self,
+        links: Iterable[tuple[int, int]],
+        params: RouteParams,
+        system_links: Iterable[tuple[int, int]] = (),
+    ):
         links = list(links)
         self.params = params
-        self._sys_graph = system_graph(links)
+        self._sys_graph = system_graph(links, system_links)
         self._sys_cache: dict[int, dict[int, int]] = {}
 
     def system_hops(self, a_sector: int, b_sector: int) -> int | None:

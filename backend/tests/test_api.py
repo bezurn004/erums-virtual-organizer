@@ -127,7 +127,7 @@ async def test_best_price_with_unknown_item_is_kept(engine):
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0003"
+    assert body["status"] == "ok" and body["schema_revision"] == "0004"
     assert body["raw_events"] == 12
 
 

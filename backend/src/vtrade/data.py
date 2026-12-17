@@ -22,6 +22,7 @@ from vtrade.db.schema import (
     raw_events,
     sector_links,
     stations,
+    system_links,
     systems,
     transactions,
 )
@@ -144,6 +145,12 @@ async def load_quotes(
 async def load_links(conn: AsyncConnection) -> list[tuple[int, int]]:
     """Recorded jumps between sectors."""
     rows = await conn.execute(select(sector_links.c.from_sector_id, sector_links.c.to_sector_id))
+    return [(a, b) for a, b in rows.all()]
+
+
+async def load_system_links(conn: AsyncConnection) -> list[tuple[int, int]]:
+    """Which systems border each other, from the seed list's universe map."""
+    rows = await conn.execute(select(system_links.c.system_a_id, system_links.c.system_b_id))
     return [(a, b) for a, b in rows.all()]
 
 

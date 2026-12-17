@@ -48,6 +48,27 @@ def test_seed_systems():
     by_name = {r["name"]: int(r["system_id"]) for r in rows}
     assert by_name["Deneb"] == 4 and by_name["Eo"] == 5 and by_name["Verasi"] == 15
     assert sorted(by_name.values()) == list(range(1, 31))
+    for r in rows:
+        assert 0 <= int(r["map_x"]) <= 78 and 0 <= int(r["map_y"]) <= 47, r["name"]
+    places = [(r["map_x"], r["map_y"]) for r in rows]
+    assert len(set(places)) == 30
+
+
+def test_seed_system_links():
+    names = {r["name"] for r in read("systems.csv")}
+    rows = read("system_links.csv")
+    pairs = {frozenset((r["system_a"], r["system_b"])) for r in rows}
+    assert len(rows) == len(pairs) == 34
+    assert all(len(p) == 2 and p <= names for p in pairs)
+    # Every system is joined to the rest: one connected universe.
+    seen, todo = set(), ["Itan"]
+    while todo:
+        here = todo.pop()
+        if here not in seen:
+            seen.add(here)
+            todo += [n for p in pairs if here in p for n in p]
+    assert seen == names
+    assert frozenset(("Sol II", "Dantia")) in pairs
 
 
 def test_seed_station_ids_follow_the_formula():
