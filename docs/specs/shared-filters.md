@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** back end (database, API, query answers), web UI, plugin settings
 - **Roadmap:** Core Phase 4, first part (see [phase-4.md](../epics/core/phase-4.md))
-- **Status:** Proposed in [decision 0016](../decisions/0016-shared-filters-and-tree-layout.md), waiting on Blair
+- **Status:** Proposed in [decision 0016](../decisions/0016-shared-filters-and-tree-layout.md); Blair answered the open questions 2026-12-17
 - **Issues:** [#9](https://github.com/bezurn004/vendetta-trade-plugin/issues/9) (this spec), [#16](https://github.com/bezurn004/vendetta-trade-plugin/issues/16) (global filters), [#19](https://github.com/bezurn004/vendetta-trade-plugin/issues/19) (tree layout), [#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12) (routes grouped by item), [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) (market stations collapse), [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) (producer tree), [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) (stock filters), [#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17) (web filters to match `-l`, `-bl`, `-t`)
 
 ## Goal
@@ -22,11 +22,12 @@ This came out of the [Phase 3 tests](../epics/core/phase-3-testing.md) (Tests 4,
 | `max_jumps` | Only routes whose two stations are at most N recorded jumps apart. | empty | Max jumps box on the Routes page |
 | `max_price_age_days` | Ignore prices older than this. | 7 | plugin setting, Price age box |
 | `item_types` | Which kinds of goods count: `trade_goods`, `ores`, `gear` (ships, weapons, equipment). Item drops (`drops`: scrap metal, hive parts) join once the Phase 4 item-class probe can tell them apart. | `trade_goods`, `ores` | `-t tg,or`; gear filtered on the dock panel only |
-| `spaces` | Which spaces may hold a station on a route: any of `Itani`, `Serco`, `UIT`, `Grayspace`. "Safe space only" is the three nation spaces without Grayspace. | `Itani`, `UIT` | `allow_grayspace`, `allow_serco` |
-| `exclude_systems` | Systems never used, by name, for example a system where you are hunted. | none | none |
+| `spaces` | Which spaces may hold a station you trade at: any of `Itani`, `Serco`, `UIT`, `Grayspace`. "Safe space only" is the three nation spaces without Grayspace. Systems in a space that is switched off are left out of every search. | all four | `allow_grayspace`, `allow_serco` (both off) |
+| `exclude_systems` | Systems where you do not trade, by name. Every station in them is left out. Travel through them is not blocked: most systems are joined in a line, so there is usually no way around. | none | none |
+| `exclude_stations` | Stations where you do not trade, for example one whose faction would shoot you. | none | none |
 | `exclude_items` | Goods never suggested (for example ones you cannot carry). | none | none |
 
-`spaces` replaces `allow_grayspace` and `allow_serco`. The dock panel's rule from Phase 3 stays: docked in a space that is switched off, routes from here include that space, with a box to leave it out.
+`spaces` replaces `allow_grayspace` and `allow_serco`. All spaces are allowed by default; each character switches off what they want. Once the plugin can read faction standings (Phase 4 probe), stations the character cannot dock at will be left out automatically, on top of these filters. The dock panel's rule from Phase 3 stays: docked in a space that is switched off, routes from here include that space, with a box to leave it out.
 
 How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = any other item in the seed list or sold by a station as merch; `gear` = everything else in your inventory (the Phase 3 `trade_good` rule). The probe in Phase 4 replaces this with the game's own item classes.
 
@@ -43,12 +44,12 @@ The back end keeps one set of filters per character in a new `preferences` table
 ### Changing them
 
 - **Web UI:** a filter bar under the page tabs on every page shows the active filters in one line (`Within 3 systems · trade goods, ores · Itani, UIT · 7 days`). Clicking it opens a panel with every filter, saved with a Save button. A page's own boxes (cargo size, sort order, a one-off Max systems) change only that page and are kept in its address, as now; a "Reset to my filters" link clears them.
-- **In game, by command:** `/vtrade filters` prints the stored filters. `/vtrade set <filter> <value>` changes one, for example `/vtrade set max_systems 3`, `/vtrade set spaces Itani,UIT`, `/vtrade set exclude_systems +Latos` (`+` adds, `-` removes). These are query messages (protocol v2, new names `filters` and `set_filter`), answered by the back end like the other queries. Plugin-only settings (`assist_enabled`, `trade_margin_pct` and the like) stay in the plugin.
+- **In game, by command:** `/vtrade filters` prints the stored filters. `/vtrade set <filter> <value>` changes one, for example `/vtrade set max_systems 3`, `/vtrade set spaces Itani,UIT`, `/vtrade set exclude_systems +Latos` or `/vtrade set exclude_stations +"Latos M-7"` (`+` adds, `-` removes). These are query messages (protocol v2, new names `filters` and `set_filter`), answered by the back end like the other queries. Plugin-only settings (`assist_enabled`, `trade_margin_pct` and the like) stay in the plugin.
 - **In game, in the settings window:** a Filters section shows the values the back end last sent and changes them through the same query. While the back end is down the section is read-only and says why. Query commands need the back end anyway, so nothing is lost.
 
 ### Older plugins
 
-Plugin 0.5.x keeps sending `max_price_age_days`, `allow_grayspace` and `allow_serco` in the query context. The back end uses them only for a character with no stored filters, so an old plugin works as before until filters are saved.
+Plugin 0.5.x keeps sending `max_price_age_days`, `allow_grayspace` and `allow_serco` in the query context. The back end accepts and ignores them; the stored filters (or the defaults) decide. With an old plugin, `/vtrade filters` and `/vtrade set` are missing, so filters are changed in the web UI.
 
 ## Part 2: tree layout
 
@@ -81,14 +82,17 @@ The Routes page gains three boxes, equal to the in-game flags: "This system only
 
 - Saving a filter in the web UI changes the next `/vtrade routes` answer, and `/vtrade set` changes an open page within a few seconds, without a reload.
 - A command flag or a page box overrides a stored filter only for that answer; `filters=none` and an empty `preferences` table give today's results.
-- An old plugin (0.5.0) with no stored filters gives the same answers as in Phase 3.
+- An old plugin (0.5.0) still gets answers, using the stored filters.
+- With the default filters (all spaces, whole universe), Grayspace and Serco stations appear in routes; switching a space off removes its systems at any range.
 - Every tree opens and closes with mouse and keyboard, starts collapsed, and remembers what was open after a reload.
 - The Producers page fits a 600 px window, and every station for an item is two clicks away.
 - The Routes page with `-l`, `-bl` and `-t` set the same way as a command lists the same routes as the command (a back-end test compares the two on the sample data).
 
-## Open questions
+## Answered questions
 
-1. Per character, as proposed, or one set for the whole PC? Different characters have different standings, which argues for per character.
-2. Should `exclude_systems` also stop routes that only fly *through* a system? Routes do not know the path flown yet (Phase 4 jump-aware routes), so the first version only drops stations *in* the system.
-3. Default `spaces`: Itani and UIT, as proposed (today's behaviour), or every nation space including Serco?
-4. Default `max_systems`: empty (the whole known universe, today's behaviour) or a number such as 3?
+Blair, 2026-12-17:
+
+1. **Per character or per PC?** Per character.
+2. **Do excluded systems block travel through them?** No. Most systems are joined in a line, so blocking travel is rarely possible. Excluding only stops trading, at a whole system or a single station (`exclude_stations` added for this). Expected to be a rare edge case.
+3. **Default spaces?** All four: Itani, Serco, UIT and Grayspace. The character filters out what they want. When faction standings are tracked, stations the character cannot dock at are left out automatically.
+4. **Default range?** The whole known universe. The space filter takes precedence: systems in a switched-off space are left out at any range.
