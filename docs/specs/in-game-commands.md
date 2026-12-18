@@ -217,6 +217,8 @@ A numbered list can be chosen from until the next query replaces it, or for `cho
 
 ## Settings
 
+Planned for Phase 4: range, item types, valid space and price age move to the back end as shared filters, set with `/vtrade set <filter>` or the settings window and shown with `/vtrade filters` ([shared-filters.md](shared-filters.md), decision 0016, Proposed). The table below is today's.
+
 All adjustable values sit in the plugin's settings panel (`/vtrade` opens it) and can also be set with `/vtrade set <name> <value>`. They are saved per character.
 
 | Setting | Meaning | Default |

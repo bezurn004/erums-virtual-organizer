@@ -37,6 +37,10 @@ Run a play session with the browser open beside the game, and see at a glance wh
 6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value; trades and totals over the last day, 7 days, 30 days or everything.
 7. Later: a **universe map** with routes drawn on it.
 
+## Shared filters and tree layout (Phase 4)
+
+One set of filters (range, item types, valid space, excluded systems) shared with the in-game commands, and collapsible trees for long lists: see [shared-filters.md](shared-filters.md) (decision 0016, Proposed).
+
 ## API additions
 
 - `WS /live`: sends a short event (`{"type", "char", "id", "ts"}`) when ingest stores a docking, station snapshot, transaction, inventory snapshot, best price or sector change, so the UI knows what to refresh. Ingest sends `NOTIFY vtrade_live` in the same transaction as the data; one `LISTEN` connection per API process passes it on to every browser. On connecting, the browser gets `{"type": "hello"}`, then `{"type": "listening"}` once the API is listening (the page shows `live`). The page refreshes every query on each event; without the socket it falls back to a refresh every minute.
