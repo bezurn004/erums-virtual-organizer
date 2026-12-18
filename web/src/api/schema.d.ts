@@ -434,6 +434,19 @@ export interface components {
             /** Profit Per Jump */
             profit_per_jump: number | null;
         };
+        /** RouteGroup */
+        RouteGroup: {
+            /** Item Type Id */
+            item_type_id: number;
+            /** Item Name */
+            item_name: string;
+            best: components["schemas"]["Route"];
+            /**
+             * Routes
+             * @description All of this item's routes, best first (best included)
+             */
+            routes: components["schemas"]["Route"][];
+        };
         /** RouteParamsOut */
         RouteParamsOut: {
             /** Cargo Cu */
@@ -471,8 +484,16 @@ export interface components {
         /** RoutesResponse */
         RoutesResponse: {
             params: components["schemas"]["RouteParamsOut"];
-            /** Routes */
+            /**
+             * Routes
+             * @description Best first. With group=item: each item's best route
+             */
             routes: components["schemas"]["Route"][];
+            /**
+             * Items
+             * @description Only with group=item
+             */
+            items?: components["schemas"]["RouteGroup"][] | null;
             /** Skipped */
             skipped: {
                 [key: string]: number;
@@ -894,7 +915,10 @@ export interface operations {
                 from_station?: number | null;
                 to_station?: number | null;
                 sort?: string;
+                /** @description Routes to return; with group=item, items */
                 limit?: number;
+                /** @description item: one group per item, items ranked by their best route; within an item, by profit, then nearest buy station, then nearest sell station */
+                group?: "item" | null;
                 char?: string | null;
             };
             header?: never;

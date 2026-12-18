@@ -26,7 +26,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /prices/latest?station=&item=&max_age_days=` | Latest buy and sell price per station and item. `item` is an item type ID or a commodity name |
 | `GET /prices/history?item=&station=&max_age_days=` | Every price seen for an item, oldest first (default 90 days) |
 | `GET /items?priced=&max_age_days=` | Commodities with a known item type, and at how many stations each has a fresh price. `priced=true`: only those with one |
-| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=` | Ranked trade routes (below) |
+| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=&group=` | Ranked trade routes (below); `group=item` groups them by item |
 | `GET /producer-map?item=&max_age_days=` | Station × commodity classification (below) |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
 | `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere |
@@ -53,6 +53,8 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 - Sort by profit per hold (`sort=hold`, default), per unit (`unit`), per cu (`cu`) or per jump (`jump`, with unknown jump counts last).
 - Grayspace and Serco stations are left out unless `allow_grayspace` or `allow_serco` is set.
 - The answer lists what was left out and why (`skipped`: no volume known, risky space, too far, unaffordable).
+
+**Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
 Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A) and a penalty for price drops from selling large quantities.
 

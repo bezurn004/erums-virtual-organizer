@@ -1,7 +1,8 @@
-import { createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type Row } from "@tanstack/react-table";
+import { useMemo } from "react";
 import { ApiError, useApi, type S } from "../api/client";
 import { Price } from "../components/Age";
-import { DataTable } from "../components/DataTable";
+import { TreeTable } from "../components/TreeTable";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits } from "../lib/format";
@@ -12,11 +13,13 @@ const col = createColumnHelper<S["Route"]>();
 export const routeColumns = [
   col.accessor("item_name", {
     header: "Item",
-    cell: (c) => (
-      <a href={buildHash("history", { item: String(c.row.original.item_type_id) })}>
-        {c.getValue()}
-      </a>
-    ),
+    // Child rows are more routes for the same item: the name is on the group row.
+    cell: (c) =>
+      c.row.depth > 0 ? null : (
+        <a href={buildHash("history", { item: String(c.row.original.item_type_id) })}>
+          {c.getValue()}
+        </a>
+      ),
   }),
   col.accessor("profit_per_hold", {
     header: "Per hold",
@@ -67,13 +70,53 @@ export const routeColumns = [
   }),
 ];
 
+type Route = S["Route"];
+
+const routeKey = (r: Route) => `${r.buy_at.station_id}>${r.sell_at.station_id}`;
+
+/** Routes grouped by item (/routes?group=item): one row per item, its best
+ * route, opening to the item's other routes. Falls back to a flat list. */
+export function RouteTree({
+  data,
+  storageKey,
+  label,
+}: {
+  data: S["RoutesResponse"];
+  storageKey: string;
+  label: string;
+}) {
+  const { rows, children } = useMemo(() => {
+    const children = new Map<Route, Route[]>();
+    const rows = data.items
+      ? data.items.map((g) => {
+          children.set(g.best, g.routes.slice(1));
+          return g.best;
+        })
+      : data.routes;
+    return { rows, children };
+  }, [data]);
+  return (
+    <TreeTable
+      data={rows}
+      columns={routeColumns}
+      getSubRows={(r) => children.get(r)}
+      getRowId={(r: Route, _i: number, parent?: Row<Route>) =>
+        parent ? `${parent.id}:${routeKey(r)}` : `${r.item_type_id}`
+      }
+      storageKey={storageKey}
+      label={label}
+      countLabel={(n) => `+ ${n} more route${n === 1 ? "" : "s"}`}
+    />
+  );
+}
+
 const FIELDS = [
   ["cargo_cu", "Cargo (cu)", "your ship"],
   ["credits", "Credits", "no limit"],
   ["max_jumps", "Max jumps", "any"],
   ["max_systems", "Max systems", "any"],
   ["max_age_days", "Price age (days)", "7"],
-  ["limit", "Show", "20"],
+  ["limit", "Items shown", "20"],
 ] as const;
 
 export function RoutePlanner() {
@@ -88,6 +131,7 @@ export function RoutePlanner() {
       max_age_days: q("max_age_days"),
       limit: q("limit"),
       sort: q("sort") ?? "hold",
+      group: "item",
       allow_grayspace: q("allow_grayspace"),
       allow_serco: q("allow_serco"),
     from_station: q("from_station"),
@@ -175,7 +219,7 @@ export function RoutePlanner() {
               prices, or widen the filters.
             </Empty>
           ) : (
-            <DataTable data={res.data.routes} columns={routeColumns} label="routes" />
+            <RouteTree data={res.data} storageKey="routes" label="routes" />
           )}
         </>
       )}

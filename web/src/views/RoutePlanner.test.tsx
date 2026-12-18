@@ -1,9 +1,73 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { mockApi, renderWithClient, ROUTES } from "../test/util";
+import { mockApi, renderWithClient, ROUTE, ROUTES } from "../test/util";
 import { RoutePlanner } from "./RoutePlanner";
 
 beforeEach(() => {
   window.location.hash = "#/routes";
+  localStorage.clear();
+});
+
+// Two more Consumer Electronics routes, then one NanoFeed route.
+const SLOWER = {
+  ...ROUTE,
+  sell_at: { ...ROUTE.sell_at, station_id: 1, name: "Slow Buyer" },
+  profit_per_hold: 1200,
+};
+const SLOWEST = {
+  ...ROUTE,
+  sell_at: { ...ROUTE.sell_at, station_id: 2, name: "Slowest Buyer" },
+  profit_per_hold: 600,
+};
+const FEED = { ...ROUTE, item_type_id: 7, item_name: "NanoFeed", profit_per_hold: 360 };
+const GROUPED = {
+  ...ROUTES,
+  routes: [ROUTE, FEED],
+  items: [
+    {
+      item_type_id: ROUTE.item_type_id,
+      item_name: ROUTE.item_name,
+      best: ROUTE,
+      routes: [ROUTE, SLOWER, SLOWEST],
+    },
+    { item_type_id: 7, item_name: "NanoFeed", best: FEED, routes: [FEED] },
+  ],
+};
+
+test("one row per item; other routes for the item open under it", async () => {
+  mockApi({ "/routes": GROUPED });
+  const { unmount } = renderWithClient(<RoutePlanner />);
+  await screen.findByText("NanoFeed");
+  expect(screen.queryByText("Slow Buyer")).not.toBeInTheDocument();
+  const group = screen.getByText("+ 2 more routes").closest("tr")!;
+  expect(group).toHaveAttribute("aria-expanded", "false");
+  // NanoFeed has one route: nothing to open.
+  expect(screen.getByText("NanoFeed").closest("tr")).not.toHaveAttribute("aria-expanded");
+
+  fireEvent.click(group);
+  expect(group).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("Slow Buyer")).toBeInTheDocument();
+  expect(screen.getByText("Slowest Buyer")).toBeInTheDocument();
+  // The item name is not repeated on its other routes.
+  expect(screen.getAllByText("Consumer Electronics")).toHaveLength(1);
+
+  // Still open after a reload.
+  unmount();
+  renderWithClient(<RoutePlanner />);
+  expect(await screen.findByText("Slow Buyer")).toBeInTheDocument();
+});
+
+test("groups open with the keyboard, and expand all / collapse all work", async () => {
+  mockApi({ "/routes": GROUPED });
+  renderWithClient(<RoutePlanner />);
+  const group = (await screen.findByText("+ 2 more routes")).closest("tr")!;
+  fireEvent.keyDown(group, { key: "Enter" });
+  expect(screen.getByText("Slow Buyer")).toBeInTheDocument();
+  fireEvent.keyDown(group, { key: " " });
+  expect(screen.queryByText("Slow Buyer")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Expand all"));
+  expect(screen.getByText("Slowest Buyer")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Collapse all"));
+  expect(screen.queryByText("Slowest Buyer")).not.toBeInTheDocument();
 });
 
 test("shows ranked routes from the API, with names and price ages", async () => {
@@ -26,7 +90,7 @@ test("filters go into the address and the request", async () => {
   fireEvent.change(screen.getByPlaceholderText("your ship"), { target: { value: "24" } });
   expect(window.location.hash).toBe("#/routes?cargo_cu=24");
   await screen.findByText("Consumer Electronics");
-  expect(calls.at(-1)).toBe("/routes?cargo_cu=24&sort=hold");
+  expect(calls.at(-1)).toBe("/routes?cargo_cu=24&sort=hold&group=item");
 });
 
 test("explains what to do when the cargo size is unknown", async () => {
