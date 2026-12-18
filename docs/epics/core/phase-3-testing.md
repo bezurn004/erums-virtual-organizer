@@ -204,4 +204,7 @@ Two fixes from the results above. Rebuild first with `docker compose up -d --bui
 2. In game, `/vtrade here`. **Expect:** trade goods only, and a last line `Left out: N ship and equipment items (/vtrade here -a shows them).` `/vtrade here -a` lists them as before.
 3. Dock at a Grayspace station (Latos, for example) and open the Dock page. **Expect:** "Best trades from here" lists routes, with a ticked box "Include Grayspace space (this station is in it)". Unticking it leaves grey space out again.
 
-Results:
+Results: [x]
+- 1. this works as expected
+- 2. this works as expected
+- 3. this works as expected
