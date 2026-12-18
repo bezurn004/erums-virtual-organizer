@@ -1,6 +1,8 @@
+import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useApi, type S } from "../api/client";
 import { Empty, ErrorBox, Loading } from "../components/Status";
+import { TreeTable } from "../components/TreeTable";
 import { buildHash, useHash } from "../lib/router";
 
 export const CLASS_INFO: Record<string, { short: string; css: string; text: string }> = {
@@ -9,6 +11,120 @@ export const CLASS_INFO: Record<string, { short: string; css: string; text: stri
   "pays a premium": { short: "$+", css: "cls-premium", text: "pays a premium" },
   buys: { short: "B", css: "cls-buys", text: "buys at an ordinary price" },
 };
+const CLASSES = Object.keys(CLASS_INFO);
+const info = (cls: string) => CLASS_INFO[cls] ?? { short: "?", css: "", text: cls };
+
+/** A row of the producer tree: an item, one of its classes, or a station. */
+type Node = {
+  id: string;
+  kind: "item" | "class" | "station";
+  itemId: number;
+  name: string;
+  cls?: string;
+  counts?: [string, number][];
+  row?: S["ProducerRow"];
+  children?: Node[];
+};
+
+/** What a station charges, or else what it pays. */
+const price = (r: S["ProducerRow"]) => r.buy_price ?? r.sell_price ?? 0;
+
+/** Items, then their classes (produces, sells, pays a premium, buys), then
+ * stations: cheapest first where they sell, best-paying first where they buy. */
+export function producerTree(rows: S["ProducerRow"][]): Node[] {
+  const byItem = new Map<number, S["ProducerRow"][]>();
+  for (const r of rows) {
+    if (r.station.station_id == null) continue;
+    byItem.set(r.item_type_id, [...(byItem.get(r.item_type_id) ?? []), r]);
+  }
+  const items = [...byItem.entries()].map(([itemId, rs]): Node => {
+    const name = rs[0].item_name ?? `Item ${itemId}`;
+    const children = CLASSES.flatMap((cls): Node[] => {
+      const here = rs.filter((r) => r.class === cls);
+      if (here.length === 0) return [];
+      const selling = here[0].buy_price != null;
+      here.sort((a, b) => (selling ? price(a) - price(b) : price(b) - price(a)));
+      return [
+        {
+          id: `${itemId}:${info(cls).short}`,
+          kind: "class",
+          itemId,
+          name,
+          cls,
+          children: here.map((r) => ({
+            id: `${itemId}:${info(cls).short}:${r.station.station_id}`,
+            kind: "station",
+            itemId,
+            name,
+            cls,
+            row: r,
+          })),
+        },
+      ];
+    });
+    return {
+      id: String(itemId),
+      kind: "item",
+      itemId,
+      name,
+      counts: children.map((c) => [c.cls!, c.children!.length]),
+      children,
+    };
+  });
+  return items.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const col = createColumnHelper<Node>();
+const columns = [
+  col.display({
+    id: "what",
+    header: "Item / station",
+    cell: ({ row: { original: n } }) => {
+      if (n.kind === "item") {
+        return (
+          <>
+            <a href={buildHash("history", { item: String(n.itemId) })}>{n.name}</a>{" "}
+            <span className="counts small">
+              {n.counts!.map(([cls, k]) => (
+                <span key={cls} className={`cls ${info(cls).css}`} title={info(cls).text}>
+                  {info(cls).short} {k}
+                </span>
+              ))}
+            </span>
+          </>
+        );
+      }
+      if (n.kind === "class") {
+        return (
+          <>
+            <span className={`cls ${info(n.cls!).css}`}>{info(n.cls!).short}</span>{" "}
+            {info(n.cls!).text}{" "}
+            <span className="muted small">({n.children!.length})</span>
+          </>
+        );
+      }
+      const st = n.row!.station;
+      return (
+        <span title={`station ${st.station_id}`}>
+          {st.name} <span className="loc-inline muted small">{st.location}</span>
+        </span>
+      );
+    },
+  }),
+  col.display({
+    id: "price",
+    header: "Price",
+    cell: ({ row: { original: n } }) => {
+      if (n.kind !== "station") return null;
+      const r = n.row!;
+      return r.buy_price != null ? (
+        <span title="what the station charges">{r.buy_price.toLocaleString("en-US")}</span>
+      ) : (
+        <span title="what the station pays">pays {(r.sell_price ?? 0).toLocaleString("en-US")}</span>
+      );
+    },
+  }),
+];
 
 export function ProducerMap() {
   const { query, set } = useHash();
@@ -18,27 +134,17 @@ export function ProducerMap() {
     max_age_days: query.get("max_age_days") ?? undefined,
   });
 
-  const grid = useMemo(() => {
-    const data = (rows.data ?? []).filter(
-      (r) =>
-        (!filter || (r.item_name ?? "").toLowerCase().includes(filter)) &&
-        (!system || (r.station.location ?? "").startsWith(`${system} `)),
-    );
-    const stations = new Map<number, S["StationRef"]>();
-    const items = new Map<number, string>();
-    const cells = new Map<string, S["ProducerRow"]>();
-    for (const r of data) {
-      if (r.station.station_id == null) continue;
-      stations.set(r.station.station_id, r.station);
-      items.set(r.item_type_id, r.item_name ?? `Item ${r.item_type_id}`);
-      cells.set(`${r.item_type_id}:${r.station.station_id}`, r);
-    }
-    const st = [...stations.values()].sort((a, b) =>
-      (a.location ?? "").localeCompare(b.location ?? ""),
-    );
-    const it = [...items.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-    return { stations: st, items: it, cells };
-  }, [rows.data, filter, system]);
+  const tree = useMemo(
+    () =>
+      producerTree(
+        (rows.data ?? []).filter(
+          (r) =>
+            (!filter || (r.item_name ?? "").toLowerCase().includes(filter)) &&
+            (!system || (r.station.location ?? "").startsWith(`${system} `)),
+        ),
+      ),
+    [rows.data, filter, system],
+  );
 
   const systems = useMemo(
     () =>
@@ -78,49 +184,19 @@ export function ProducerMap() {
       </p>
       <ErrorBox error={rows.error} />
       {rows.isLoading && <Loading />}
-      {rows.data && grid.items.length === 0 && (
+      {rows.data && tree.length === 0 && (
         <Empty>No recent prices. Dock at stations to record what they sell and pay.</Empty>
       )}
-      {grid.items.length > 0 && (
-        <div className="table-wrap">
-          <table className="grid" aria-label="producer map">
-            <thead>
-              <tr>
-                <th>Item</th>
-                {grid.stations.map((s) => (
-                  <th key={s.station_id} title={`station ${s.station_id}`}>
-                    {s.name}
-                    <div className="loc">{s.location}</div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {grid.items.map(([id, name]) => (
-                <tr key={id}>
-                  <th scope="row">
-                    <a href={buildHash("history", { item: String(id) })}>{name}</a>
-                  </th>
-                  {grid.stations.map((s) => {
-                    const c = grid.cells.get(`${id}:${s.station_id}`);
-                    if (!c) return <td key={s.station_id} />;
-                    const info = CLASS_INFO[c.class] ?? { short: "?", css: "", text: c.class };
-                    const price = c.buy_price ?? c.sell_price;
-                    return (
-                      <td
-                        key={s.station_id}
-                        className={`cls ${info.css}`}
-                        title={`${s.name}: ${info.text}`}
-                      >
-                        {info.short} {price?.toLocaleString("en-US")}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {tree.length > 0 && (
+        <TreeTable
+          data={tree}
+          columns={columns}
+          getSubRows={(n) => n.children}
+          getRowId={(n) => n.id}
+          storageKey="producers"
+          label="producer map"
+          countLabel={null}
+        />
       )}
     </section>
   );

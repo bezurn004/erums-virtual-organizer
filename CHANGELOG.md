@@ -13,6 +13,8 @@ While the version starts with `0.`, any minor version may change the protocol or
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
 - Universe map seed data: `db-batch/seed/system_links.csv` (the 34 system-to-system links) and rough map positions (`map_x`, `map_y`) in `systems.csv`, loaded by `vtrade-seed` (migration `0004`). Route system counts and the in-game `-j` range now work in systems you have not flown to yet.
 - Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).
+- Route planner and dock panel show one row per item (its best route), which opens to the item's other routes; groups start collapsed, with Expand all / Collapse all, and stay open after a reload. `/routes?group=item` returns the routes grouped and ordered by profit, then nearest buy station, then nearest sell station ([#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12)).
+- The Producers page is a tree instead of a wide grid: one row per item with how many stations produce, sell, pay a premium for or buy it; open the item, then a class, to see those stations, cheapest seller or best payer first ([#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14)).
 
 ## [0.5.0] - 2026-12-17
 

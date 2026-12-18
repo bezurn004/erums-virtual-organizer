@@ -315,3 +315,30 @@ table.grid th[scope="row"] {
 code {
   font-size: 12px;
 }
+/* TreeTable: group rows open and close; child rows are indented. */
+.tree-tools {
+  margin: 4px 0;
+}
+tr.tree-group {
+  cursor: pointer;
+}
+tr.tree-group:hover,
+tr.tree-group:focus-visible {
+  background: var(--line);
+  outline: none;
+}
+.tree-toggle {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.tree-count {
+  margin-left: 8px;
+}
+tr.tree-child td {
+  font-size: 13px;
+}
+.counts .cls {
+  margin-left: 4px;
+}

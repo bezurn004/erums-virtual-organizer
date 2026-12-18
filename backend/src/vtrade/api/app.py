@@ -12,7 +12,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -49,6 +49,8 @@ from vtrade.db.schema import (
 )
 
 DEFAULT_MAX_AGE_DAYS = 7.0
+# rank_routes limit when grouping: every route, so each item keeps all of its own.
+ALL_ROUTES = 100_000
 
 
 def create_app(engine: AsyncEngine | None = None) -> FastAPI:
@@ -108,6 +110,22 @@ def _url(engine: AsyncEngine) -> str:
     return engine.url.render_as_string(hide_password=False)
 
 
+async def _whereabouts(conn: AsyncConnection, char: str | None):
+    """Newest dock and sector change, whether you are docked, and your sector."""
+    docked = await last_event(conn, char, "docked")
+    moved = await last_event(conn, char, "sector_changed")
+    dp = docked.message["payload"] if docked else {}
+    mp = moved.message["payload"] if moved else {}
+    is_docked = docked is not None and (
+        moved is None or (moved.ts, moved.id) < (docked.ts, docked.id)
+    )
+    if is_docked or moved is None:
+        sector_id, sector_since = dp.get("sector_id"), docked.ts if docked else None
+    else:
+        sector_id, sector_since = mp.get("to_sector_id"), moved.ts
+    return docked, moved, is_docked, sector_id, sector_since
+
+
 async def _conn(request: Request) -> AsyncIterator[AsyncConnection]:
     async with request.app.state.engine.connect() as conn:
         yield conn
@@ -155,17 +173,8 @@ def _add_routes(app: FastAPI) -> None:
         """Where you are, your credits and what your ship carries, from the newest events."""
         char = await default_char(conn, char)
         names = await Names(conn).load()
-        docked = await last_event(conn, char, "docked")
-        moved = await last_event(conn, char, "sector_changed")
+        docked, _, is_docked, sector_id, sector_since = await _whereabouts(conn, char)
         dp = docked.message["payload"] if docked else {}
-        mp = moved.message["payload"] if moved else {}
-        is_docked = docked is not None and (
-            moved is None or (moved.ts, moved.id) < (docked.ts, docked.id)
-        )
-        if is_docked or moved is None:
-            sector_id, sector_since = dp.get("sector_id"), docked.ts if docked else None
-        else:
-            sector_id, sector_since = mp.get("to_sector_id"), moved.ts
 
         credits, credits_at = dp.get("credits"), docked.ts if docked else None
         trade = (
@@ -434,7 +443,16 @@ def _add_routes(app: FastAPI) -> None:
         from_station: int | None = None,
         to_station: int | None = None,
         sort: Annotated[str, Query(pattern="^(hold|unit|cu|jump)$")] = "hold",
-        limit: Annotated[int, Query(ge=1, le=500)] = 20,
+        limit: Annotated[
+            int, Query(ge=1, le=500, description="Routes to return; with group=item, items")
+        ] = 20,
+        group: Annotated[
+            Literal["item"] | None,
+            Query(
+                description="item: one group per item, items ranked by their best route; "
+                "within an item, by profit, then nearest buy station, then nearest sell station"
+            ),
+        ] = None,
         char: str | None = None,
     ) -> models.RoutesResponse:
         """Ranked trades: buy at one station, sell at another, best first."""
@@ -461,11 +479,18 @@ def _add_routes(app: FastAPI) -> None:
             from_station=from_station,
             to_station=to_station,
             sort=sort,
-            limit=limit,
+            limit=ALL_ROUTES if group else limit,
         )
         ranked, skipped = routes.rank_routes(
             buys, sells, names.items, names.stations, links, params, now, sys_links
         )
+        groups = None
+        if group == "item":
+            here = near_sector
+            if here is None:
+                here = (await _whereabouts(conn, await default_char(conn, char)))[3]
+            groups = routes.group_by_item(ranked, links, sort, here, sys_links)[:limit]
+            ranked = [g.best for g in groups]
         return {
             "params": {
                 "cargo_cu": cargo_cu,
@@ -478,6 +503,17 @@ def _add_routes(app: FastAPI) -> None:
                 "sort": sort,
             },
             "routes": [r.as_dict() for r in ranked],
+            "items": None
+            if groups is None
+            else [
+                {
+                    "item_type_id": g.item.item_type_id,
+                    "item_name": g.item.name,
+                    "best": g.best.as_dict(),
+                    "routes": [r.as_dict() for r in g.routes],
+                }
+                for g in groups
+            ],
             "skipped": skipped,
         }
 
