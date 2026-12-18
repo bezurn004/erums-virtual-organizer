@@ -11,6 +11,7 @@ from vtrade.analysis import markets
 from vtrade.analysis.routes import (
     Item,
     Quote,
+    Reach,
     RouteParams,
     Station,
     jump_graph,
@@ -240,3 +241,25 @@ def test_max_systems_near_here():
     # No recorded way to a system: it is out of range.
     routes, _ = rank_far(buys, sells, max_systems=5, near_sector=3000)
     assert routes == []
+
+
+# Universe map: seeded system links (pairs of system IDs) ---------------------
+
+
+def test_system_links_reach_unflown_systems():
+    # Only Deneb's own jumps are recorded; the map says 4-5 and 5-6 border.
+    buys, sells = [q(1, GEMS, 100)], [q(6, GEMS, 200), q(5, GEMS, 150)]
+    params = RouteParams(cargo_cu=10)
+    routes, _ = rank_routes(buys, sells, ITEMS, FAR_STATIONS, LINKS, params, NOW)
+    assert {r.sell_station.station_id: r.systems for r in routes} == {6: None, 5: None}
+    routes, _ = rank_routes(buys, sells, ITEMS, FAR_STATIONS, LINKS, params, NOW, [(4, 5), (5, 6)])
+    got = {r.sell_station.station_id: (r.systems, r.jumps) for r in routes}
+    # System hops come from the map; sector jumps stay unknown until flown.
+    assert got == {6: (2, None), 5: (1, None)}
+
+
+def test_reach_uses_system_links():
+    params = RouteParams(cargo_cu=10, max_systems=1, near_sector=843)
+    reach = Reach(LINKS, params, [(4, 5), (5, 6)])
+    assert reach.system_hops(843, 1290) == 2
+    assert reach.in_range(FAR_STATIONS[5]) and not reach.in_range(FAR_STATIONS[6])

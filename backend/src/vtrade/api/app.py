@@ -33,6 +33,7 @@ from vtrade.data import (
     ledger_data,
     load_links,
     load_quotes,
+    load_system_links,
     stockpile_data,
 )
 from vtrade.db.schema import (
@@ -448,6 +449,7 @@ def _add_routes(app: FastAPI) -> None:
         since = now - timedelta(days=max_age_days)
         buys, sells = await load_quotes(conn, since)
         links = await load_links(conn)
+        sys_links = await load_system_links(conn)
         params = routes.RouteParams(
             cargo_cu=cargo_cu,
             credits=credits,
@@ -462,7 +464,7 @@ def _add_routes(app: FastAPI) -> None:
             limit=limit,
         )
         ranked, skipped = routes.rank_routes(
-            buys, sells, names.items, names.stations, links, params, now
+            buys, sells, names.items, names.stations, links, params, now, sys_links
         )
         return {
             "params": {
