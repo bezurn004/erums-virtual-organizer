@@ -36,10 +36,10 @@ jobs:
           git clone --depth 1 --branch "$REF" \
             "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
           git log -1 --format='Checked out %H'
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}

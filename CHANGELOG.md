@@ -4,13 +4,14 @@ All notable changes to VendettaTrade are listed here, newest first. The format f
 
 While the version starts with `0.`, any minor version may change the protocol or the database; migrations and the previous protocol version keep existing data working.
 
-## [Unreleased]
+## [0.5.1]
 
 ### Changed
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 
 ### Added
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
+- Universe map seed data: `db-batch/seed/system_links.csv` (the 34 system-to-system links) and rough map positions (`map_x`, `map_y`) in `systems.csv`, loaded by `vtrade-seed` (migration `0004`). Route system counts and the in-game `-j` range now work in systems you have not flown to yet.
 - Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).
 
 ## [0.5.0] - 2026-12-17

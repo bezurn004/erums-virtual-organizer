@@ -16,7 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from vtrade import ids
 from vtrade.analysis import routes
-from vtrade.data import Names, ledger_data, load_links, load_quotes, stockpile_data
+from vtrade.data import (
+    Names,
+    ledger_data,
+    load_links,
+    load_quotes,
+    load_system_links,
+    stockpile_data,
+)
 from vtrade.models.messages import HeldItem, Query, QueryContext
 
 MAX_LINES = 60  # the plugin shows 10 at a time
@@ -307,6 +314,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
     buys = [q for q in buys if keep(q.item_type_id)]
     sells = [q for q in sells if keep(q.item_type_id)]
     links = await load_links(ctx.conn)
+    sys_links = await load_system_links(ctx.conn)
 
     lines: list[str] = []
     candidates: list[tuple[int, str]] = []
@@ -314,7 +322,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
 
     if free > 0 and (credits is None or credits > 0):
         found, sk = routes.rank_routes(
-            buys, sells, ctx.names.items, ctx.names.stations, links, params, ctx.now
+            buys, sells, ctx.names.items, ctx.names.stations, links, params, ctx.now, sys_links
         )
         skipped.update({k: v for k, v in sk.items() if k != "no_volume"})
         for r in found:
@@ -346,7 +354,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
             and keep(h.item_type_id)
             and (h.location in (0, None) or (here and h.location == here))
         ]
-        reach = routes.Reach(links, params)
+        reach = routes.Reach(links, params, sys_links)
         owned, sk = routes.rank_owned(
             holdings, sells, ctx.names.items, ctx.names.stations, reach, here, ctx.here_sector
         )
@@ -412,7 +420,7 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
         out = ["Your ship carries no cargo. /vtrade routes suggests what to buy."]
         return out + [gear_line] if gear else out
     params, scope = range_params(ctx, args)
-    reach = routes.Reach(await load_links(ctx.conn), params)
+    reach = routes.Reach(await load_links(ctx.conn), params, await load_system_links(ctx.conn))
     _, sells = await load_quotes(ctx.conn, ctx.since)
     by_item: dict[int, list[routes.Quote]] = {}
     for q in sells:
@@ -491,8 +499,7 @@ async def q_best(ctx: Ctx, args: Args) -> list[str]:
         return [f"Did you mean: {shown}{more}? /vtrade best <full name>"]
     tid, name = matches[0]
     params, scope = range_params(ctx, args)
-    links = await load_links(ctx.conn)
-    reach = routes.Reach(links, params)
+    reach = routes.Reach(await load_links(ctx.conn), params, await load_system_links(ctx.conn))
     buys, sells = await load_quotes(ctx.conn, ctx.since)
 
     def usable(q: routes.Quote) -> bool:

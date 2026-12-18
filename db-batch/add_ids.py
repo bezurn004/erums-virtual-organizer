@@ -79,7 +79,7 @@ def main() -> None:
     for row in systems:
         row["system_id"] = SYSTEM_IDS[row["name"]]
     systems.sort(key=lambda r: r["system_id"])
-    write("systems.csv", ["system_id", "name", "space"], systems)
+    write("systems.csv", ["system_id", "name", "space", "map_x", "map_y"], systems)
 
     stations = read("stations.csv")
     for row in stations:

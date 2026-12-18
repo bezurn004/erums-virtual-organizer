@@ -17,12 +17,12 @@ import csv
 import logging
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from vtrade import config, ids
-from vtrade.db.schema import commodities, stations, systems
+from vtrade.db.schema import commodities, stations, system_links, systems
 
 log = logging.getLogger("vtrade.seed")
 
@@ -39,12 +39,61 @@ def _num(value: str, kind: type = float):
 
 async def load_systems(conn: AsyncConnection, seed_dir: Path) -> int:
     rows = [
-        {"system_id": int(r["system_id"]), "name": r["name"], "space": r["space"] or None}
+        {
+            "system_id": int(r["system_id"]),
+            "name": r["name"],
+            "space": r["space"] or None,
+            "map_x": _num(r.get("map_x", ""), int),
+            "map_y": _num(r.get("map_y", ""), int),
+        }
         for r in read_csv(seed_dir, "systems.csv")
     ]
     # No conflict target: skip a row whose ID or name is already present.
     result = await conn.execute(
         insert(systems).values(rows).on_conflict_do_nothing().returning(systems.c.system_id)
+    )
+    added = len(result.all())
+    await load_map_positions(conn, seed_dir)
+    return added
+
+
+async def load_map_positions(conn: AsyncConnection, seed_dir: Path) -> None:
+    """Give systems without a map position the seed list's, matched by name.
+
+    Covers systems seeded before the map columns existed and systems the
+    game's list added or renumbered. The game never sends a map position,
+    so this overwrites nothing seen in game.
+    """
+    for r in read_csv(seed_dir, "systems.csv"):
+        x, y = _num(r.get("map_x", ""), int), _num(r.get("map_y", ""), int)
+        if x is None or y is None:
+            continue
+        await conn.execute(
+            update(systems)
+            .where(systems.c.name == r["name"], systems.c.map_x.is_(None))
+            .values(map_x=x, map_y=y)
+        )
+
+
+async def load_system_links(conn: AsyncConnection, seed_dir: Path) -> int:
+    """Add the seed list's system links, by system name, once per pair."""
+    system_ids = dict((await conn.execute(select(systems.c.name, systems.c.system_id))).all())
+    pairs = set()
+    for r in read_csv(seed_dir, "system_links.csv"):
+        a, b = system_ids.get(r["system_a"]), system_ids.get(r["system_b"])
+        if a is None or b is None or a == b:
+            log.warning(
+                "seed system link %s - %s: unknown or same system", r["system_a"], r["system_b"]
+            )
+            continue
+        pairs.add((min(a, b), max(a, b)))
+    if not pairs:
+        return 0
+    result = await conn.execute(
+        insert(system_links)
+        .values([{"system_a_id": a, "system_b_id": b} for a, b in sorted(pairs)])
+        .on_conflict_do_nothing()
+        .returning(system_links.c.system_a_id)
     )
     return len(result.all())
 
@@ -121,6 +170,7 @@ async def load_all(conn: AsyncConnection, seed_dir: Path | None = None) -> dict[
     seed_dir = seed_dir or config.seed_dir()
     return {
         "systems": await load_systems(conn, seed_dir),
+        "system_links": await load_system_links(conn, seed_dir),
         "stations": await load_stations(conn, seed_dir),
         "commodities": await load_commodities(conn, seed_dir),
     }

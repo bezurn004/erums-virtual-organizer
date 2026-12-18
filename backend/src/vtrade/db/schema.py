@@ -55,6 +55,20 @@ systems = Table(
     Column("name", Text, nullable=False, unique=True),
     Column("space", Text),  # Itani, UIT, Serco, Grayspace
     Column("confirmed_at", DateTime(timezone=True)),  # set when the game's list agrees
+    # Place on a rough universe map (migration 0004): 0-78 across, 0-47 down,
+    # origin top left. From the seed list; for drawing a map, not distances.
+    Column("map_x", Integer),
+    Column("map_y", Integer),
+)
+
+# Which systems border each other (migration 0004), from the seed list.
+# Stored once per pair with system_a_id < system_b_id; a jump goes both ways.
+system_links = Table(
+    "system_links",
+    metadata,
+    Column("system_a_id", Integer, nullable=False),
+    Column("system_b_id", Integer, nullable=False),
+    PrimaryKeyConstraint("system_a_id", "system_b_id"),
 )
 
 sectors = Table(

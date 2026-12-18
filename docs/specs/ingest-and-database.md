@@ -42,7 +42,7 @@ Phase 1 tables (migration `0001`):
 |---|---|---|
 | `raw_events` | `msg_id` (unique), `type`, `char`, `protocol_v`, `plugin_version`, `ts`, `received_at`, `message` (JSONB) | The whole message as validated. Append-only: a trigger refuses `UPDATE` and `DELETE`. Everything can be rebuilt from this. |
 | `characters` | `char`, `first_seen`, `last_seen` | |
-| `systems` | `system_id`, `name`, `space` (Itani / UIT / Serco / Grayspace), `confirmed_at` | Seeded; checked against the game's list on `hello` |
+| `systems` | `system_id`, `name`, `space` (Itani / UIT / Serco / Grayspace), `confirmed_at`, `map_x`, `map_y` | Seeded; checked against the game's list on `hello`. `map_x`/`map_y` (migration `0004`) are a rough place on the universe map |
 | `sectors` | `sector_id`, `system_id`, `grid`, `monitored_status`, `first_seen`, `last_seen` | Filled in as they are seen |
 | `sector_links` | `from_sector_id`, `to_sector_id`, `first_seen`, `last_seen`, `times_seen` | Built from `sector_changed`; the jump graph |
 | `stations` | `station_id`, `name`, `sector_id`, `system_id`, `station_type`, `faction`, `faction_id`, `from_seed`, `seed_name`, `confirmed_at`, `last_docked_at` | Seeded, then confirmed by `docked`. `station_type` and `faction` are the seed list's words; `faction_id` is the game's number. |
@@ -61,6 +61,12 @@ Phase 2 tables (migrations `0002` and `0003`):
 
 When a Phase 2 message has an item name but no item type, ingest looks the name up in `commodities`.
 
+Universe map (migration `0004`):
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `system_links` | `system_a_id`, `system_b_id` (key, `a < b`) | Which systems border each other, seeded from `system_links.csv`. Route system counts use these as well as `sector_links` |
+
 **Views:**
 
 - `latest_prices` (migration `0002`): newest buy and newest sell price per station and item, each with its time; sell prices include `best_price` observations. See [api-and-analysis.md](api-and-analysis.md#latest-prices).
@@ -69,15 +75,16 @@ When a Phase 2 message has an item name but no item type, ingest looks the name 
 
 ## Reference data
 
-Seed `systems`, `stations` and `commodities` from the CSVs in `db-batch/seed/` ([decision 0005](../decisions/0005-seed-folder.md)). They came from the vo-wiki (Station Locations; Trade Goods by Class of Goods) through the spreadsheet prototype: 30 systems, 111 stations and 170 commodities with volume, mass and trade XP. Plugin data then confirms or corrects them, and in-game values win.
+Seed `systems`, `system_links`, `stations` and `commodities` from the CSVs in `db-batch/seed/` ([decision 0005](../decisions/0005-seed-folder.md)). They came from the vo-wiki (Station Locations; Trade Goods by Class of Goods) through the spreadsheet prototype: 30 systems, 111 stations and 170 commodities with volume, mass and trade XP. Plugin data then confirms or corrects them, and in-game values win.
 
 Grayspace systems: Bractus, Edras, Helios, Latos, Odia, Pelatus, Sedina, Ukari.
 
-The loader (`vtrade-seed`, run on every start) only adds rows that are missing; it never overwrites what the game has confirmed. `db-batch/add_ids.py` writes the ID columns into the CSVs.
+The loader (`vtrade-seed`, run on every start) only adds rows that are missing; it never overwrites what the game has confirmed. It also fills in a missing map position by system name, and after `hello` corrects a system ID, ingest refills map positions and rebuilds `system_links` from the CSVs. `db-batch/add_ids.py` writes the ID columns into the CSVs.
 
 | CSV | Columns | Notes |
 |---|---|---|
-| `systems.csv` | `system_id, name, space` | Deneb 4, Eo 5 and Verasi 15 were seen in game; the rest follow the game's system order and are checked by `hello` |
+| `systems.csv` | `system_id, name, space, map_x, map_y` | Deneb 4, Eo 5 and Verasi 15 were seen in game; the rest follow the game's system order and are checked by `hello`. `map_x` (0-78, left to right) and `map_y` (0-47, top to bottom) place each system on a rough universe map, read off the in-game map by eye: good for drawing a map, not for distances |
+| `system_links.csv` | `system_a, system_b` | The 34 system-to-system links on the in-game universe map, by name, one row per pair. Loaded into `system_links` |
 | `stations.csv` | `station_id, sector_id, name, system, sector, station_type, faction` | `sector_id` from the formula; `station_id = sector_id * 256 + 1`. The loader recomputes both from the database's system IDs, so a corrected system carries through. `space` was dropped: it comes from the system. |
 | `commodities.csv` | `item_name, item_type_id, class, volume_cu, mass_kg, trade_xp` | `item_type_id` is empty until the plugin reports it |
 

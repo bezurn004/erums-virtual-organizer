@@ -11,6 +11,7 @@ from conftest import REPO, SEED_DIR, needs_db
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from vtrade import seed
 from vtrade.db.schema import (
     commodities,
     desired_items,
@@ -18,6 +19,7 @@ from vtrade.db.schema import (
     raw_events,
     sector_links,
     stations,
+    system_links,
     systems,
 )
 from vtrade.ingest.server import IngestServer
@@ -208,7 +210,23 @@ async def test_hello_corrects_a_wrong_system_id(engine):
             await conn.execute(select(func.count()).where(systems.c.confirmed_at.is_not(None)))
         ).scalar()
         assert confirmed == 3
+        # Map positions and system links follow the corrected IDs.
+        itan = (await conn.execute(select(systems).where(systems.c.name == "Itan"))).one()
+        assert (itan.map_x, itan.map_y) == (48, 7)
+        links = set((await conn.execute(select(system_links))).all())
+        assert (8, 10) in links and (9, 10) in links and (9, 11) in links
+        assert (8, 9) not in links  # Setalli Shinas - Itan, now ID 10
     assert await count(engine, stations) == 111
+    assert await count(engine, system_links) == 34
+
+
+async def test_seed_loads_universe_map(engine):
+    async with engine.connect() as conn:
+        rows = (await conn.execute(select(systems.c.name, systems.c.map_x))).all()
+        assert all(x is not None for _, x in rows)
+        # Running the loader again adds nothing.
+        assert (await seed.load_all(conn, SEED_DIR))["system_links"] == 0
+    assert await count(engine, system_links) == 34
 
 
 async def test_restart_loses_nothing(engine):
