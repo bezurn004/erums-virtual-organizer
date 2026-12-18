@@ -8,6 +8,20 @@ While the version starts with `0.`, any minor version may change the protocol or
 
 ### Added
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
+- Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).
+
+## [0.5.0] - 2026-12-17
+
+Core Phase 3: web UI and in-game query commands ([#8](https://github.com/bezurn004/vendetta-trade-plugin/pull/8)).
+
+### Added
+- Web UI at `http://127.0.0.1:8000/`: live dock panel, route planner, market board, price history, producer map, stockpile and ledger, refreshed over `WS /live`.
+- `/state`, `/items` and `WS /live` in the API; `/routes` gains `max_systems` and `near_sector`.
+- In-game `/vtrade routes`, `here`, `best`, `stock`, `ledger` and `more`, answered by the back end over protocol v2.
+
+### Fixed
+- The dock panel and `/vtrade here` no longer list your ship and equipment as cargo (`/vtrade here -a` shows them) ([#10](https://github.com/bezurn004/vendetta-trade-plugin/issues/10)).
+- Docked in Grayspace or Serco space, the dock panel's best trades include that space ([#11](https://github.com/bezurn004/vendetta-trade-plugin/issues/11)).
 
 ## [0.4.1] - 2026-12-15
 
