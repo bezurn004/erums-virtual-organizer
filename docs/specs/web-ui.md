@@ -33,7 +33,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 2. **Route planner** (`#/routes`): filters for cargo size, credits, maximum jumps, maximum systems, price age, risky space and sort order; the result table links each route to its price history. Profit per hold is the second column, so it stays visible in a narrow window. Since Phase 4 the routes are grouped by item: one row per item shows its best route, and opens to the item's other routes ([shared-filters.md](shared-filters.md#part-2-tree-layout)).
 3. **Market board** (`#/market`): pick a system (default: the one you are docked in) to see the latest prices per station, shaded by age, as "charges you" and "pays you".
 4. **Price history** (`#/history`): a chart per item and station, buy (dashed) and sell (solid) prices as steps; best-price reports are separate triangles.
-5. **Producer map** (`#/producers`): a commodity × station grid using the API's classes (produces, sells, buys, pays a premium), filtered by item name and system.
+5. **Producer map** (`#/producers`): the API's classes (produces, sells, buys, pays a premium), filtered by item name and system. Since Phase 4 it is a tree: one row per item with the number of stations in each class, opening to the classes, and each class to its stations with their price ([shared-filters.md](shared-filters.md#part-2-tree-layout)). Before that it was a commodity × station grid, too wide for a window beside the game.
 6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value; trades and totals over the last day, 7 days, 30 days or everything.
 7. Later: a **universe map** with routes drawn on it.
 

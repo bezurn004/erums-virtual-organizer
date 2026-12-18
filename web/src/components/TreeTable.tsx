@@ -55,7 +55,8 @@ export function TreeTable<T>({
   getRowId: (row: T, index: number, parent?: Row<T>) => string;
   storageKey: string;
   label?: string;
-  countLabel?: (n: number) => string;
+  /** The note beside a closed group, from its number of child rows; null for none. */
+  countLabel?: ((n: number) => string) | null;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useStoredExpanded(storageKey);
@@ -76,7 +77,14 @@ export function TreeTable<T>({
     getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
   });
-  const groups = table.getCoreRowModel().rows.filter((r) => r.getCanExpand());
+  // Every row that can open, at any depth, for Expand all.
+  const groups: Row<T>[] = [];
+  const walk = (rows: Row<T>[]) =>
+    rows.forEach((r) => {
+      if (r.getCanExpand()) groups.push(r);
+      walk(r.subRows);
+    });
+  walk(table.getCoreRowModel().rows);
 
   const toggle = (row: Row<T>) => (e: MouseEvent | KeyboardEvent) => {
     // Links and buttons inside a row keep their own meaning.
@@ -139,21 +147,28 @@ export function TreeTable<T>({
               return (
                 <tr
                   key={row.id}
-                  className={row.depth > 0 ? "tree-child" : canExpand ? "tree-group" : undefined}
+                  className={
+                    [row.depth > 0 && "tree-child", canExpand && "tree-group"]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
                   aria-expanded={canExpand ? open : undefined}
                   tabIndex={canExpand ? 0 : undefined}
                   onClick={canExpand ? toggle(row) : undefined}
                   onKeyDown={canExpand ? toggle(row) : undefined}
                 >
                   {row.getVisibleCells().map((cell, i) => (
-                    <td key={cell.id}>
+                    <td
+                      key={cell.id}
+                      style={i === 0 && row.depth > 0 ? { paddingLeft: 8 + row.depth * 20 } : undefined}
+                    >
                       {i === 0 && (
                         <span className="tree-toggle" aria-hidden="true">
                           {canExpand ? (open ? "−" : "+") : ""}
                         </span>
                       )}
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      {i === 0 && canExpand && (
+                      {i === 0 && canExpand && countLabel && (
                         <span className="tree-count muted small">
                           {open ? `${more + 1} in all` : countLabel(more)}
                         </span>

@@ -68,7 +68,7 @@ A shared `TreeTable` component in `web/src/components/`: a table whose rows can 
 |---|---|---|---|
 | **Routes** | One row per item: its best route. | The item's other routes, best first. | [#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12) |
 | **Market** | One section per station: name, location, number of prices, age of the newest. | The station's price table, as today. | [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) |
-| **Producers** | One row per item, with the counts per class (`P 2 · $+ 1 · S 4 · B 9`). | Up to four class groups (produces, sells, pays a premium, buys); opening one lists its stations with their price: what the station charges, or what it pays when it does not make the item. | [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) |
+| **Producers** (built) | One row per item, with the counts per class (`P 2 · $+ 1 · S 4 · B 9`). | Up to four class groups (produces, sells, pays a premium, buys); opening one lists its stations with their price: what the station charges, or what it pays when it does not make the item. | [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) |
 | **Stock** | One row per type of goods (trade goods, ores, gear; drops after the probe), with totals. | The items, as today. A text box above it filters by part of a name, in any order of words (`ore prem` finds "Premium Ferric Ore"). | [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) |
 | **Dock panel** | Best trades from here: one row per item, as on Routes. Cargo stays flat (it is short). | | |
 

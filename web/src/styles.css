@@ -339,6 +339,6 @@ tr.tree-group:focus-visible {
 tr.tree-child td {
   font-size: 13px;
 }
-tr.tree-child td:first-child {
-  padding-left: 28px;
+.counts .cls {
+  margin-left: 4px;
 }
