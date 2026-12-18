@@ -3,7 +3,7 @@
 # Build context is the repository root (see docker-compose.yml).
 
 # Stage 1: build the web UI (web/), so no Node install is needed on the PC.
-FROM node:22-slim AS web
+FROM node:26-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
