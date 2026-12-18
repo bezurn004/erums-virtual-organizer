@@ -1,34 +1,39 @@
 # Dependabot opens pull requests when a dependency has a new version or a
 # security fix. Guide: docs/conventions.md#dependabot-and-codeql
+#
+# Every ecosystem below belongs to one multi-ecosystem group, so all version
+# updates (Python, npm, Docker and GitHub Actions; major, minor and patch)
+# arrive together as a single pull request each Monday.
+# Security fixes are the exception: Dependabot still opens those straight
+# away, one pull request each.
 version: 2
+
+multi-ecosystem-groups:
+  weekly-dependencies:
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencies]
+
 updates:
   - package-ecosystem: pip
     directory: /backend
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: "chore(deps)"
-    groups:
-      python-minor-and-patch:
-        update-types: [minor, patch]
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-dependencies
 
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: "ci(deps)"
+  - package-ecosystem: npm
+    directory: /web
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-dependencies
 
   - package-ecosystem: docker
     directory: /backend
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: "chore(deps)"
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-dependencies
 
-  # The web UI (web/) arrives with PR 8; add an npm entry once it is on main:
-  # - package-ecosystem: npm
-  #   directory: /web
-  #   schedule: { interval: weekly }
-  #   commit-message: { prefix: "chore(deps)" }
-  #   groups: { npm-minor-and-patch: { update-types: [minor, patch] } }
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: weekly-dependencies

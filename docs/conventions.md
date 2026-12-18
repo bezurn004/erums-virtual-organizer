@@ -127,7 +127,7 @@ The changelog already covers 0.1.0 to 0.4.1. Tagging those past versions is opti
 
 ## Dependabot and CodeQL
 
-**Dependabot** reads `.github/dependabot.yml` and opens PRs when a Python package, Docker base image or GitHub Action has a new version. Each PR runs CI, so if the checks pass you can usually merge it. It also raises **security alerts** for known vulnerabilities: turn these on under Settings, Code security, "Dependabot alerts" and "Dependabot security updates".
+**Dependabot** reads `.github/dependabot.yml` and checks the Python packages, npm packages (web UI), Docker base image and GitHub Actions for new versions. Once a week, on Monday, it gathers every update into **one** PR. That PR runs CI, so if the checks pass you can usually merge it. If a check fails, one update in the bundle is usually the cause (often a major version): fix it on the PR branch, or add an `ignore` entry for that package and let next week's PR try again. Security fixes do not wait for Monday: each gets its own PR straight away. It also raises **security alerts** for known vulnerabilities: turn these on under Settings, Code security, "Dependabot alerts" and "Dependabot security updates".
 
 **CodeQL** is GitHub's code scanner. It looks for security problems, such as SQL built from user input, in the Python code and the workflow files. Findings appear under the Security tab, Code scanning. Treat a finding like a bug: fix it, or dismiss it with a reason.
 

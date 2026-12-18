@@ -6,6 +6,9 @@ While the version starts with `0.`, any minor version may change the protocol or
 
 ## [Unreleased]
 
+### Changed
+- Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
+
 ### Added
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
 - Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).
