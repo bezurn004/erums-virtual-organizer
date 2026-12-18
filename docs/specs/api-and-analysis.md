@@ -29,7 +29,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=&group=` | Ranked trade routes (below); `group=item` groups them by item |
 | `GET /producer-map?item=&max_age_days=` | Station × commodity classification (below) |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
-| `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere |
+| `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere. Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |
 | `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known |
 | `GET /state?char=` | Where you are (docked at a station, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
 | `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |

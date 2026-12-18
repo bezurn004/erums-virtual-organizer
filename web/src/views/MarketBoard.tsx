@@ -4,6 +4,7 @@ import { useApi, type S } from "../api/client";
 import { Age, Price } from "../components/Age";
 import { DataTable } from "../components/DataTable";
 import { Empty, ErrorBox, Loading } from "../components/Status";
+import { useStoredExpanded } from "../components/TreeTable";
 import { buildHash, useHash } from "../lib/router";
 
 const col = createColumnHelper<S["PriceRow"]>();
@@ -45,6 +46,8 @@ export function MarketBoard() {
   const stations = useApi<S["StationSummary"][]>("/stations");
   const state = useApi<S["StateResponse"]>("/state");
   const prices = useApi<S["PriceRow"][]>("/prices/latest", { max_age_days: maxAge });
+  // Stations start collapsed; what is open is remembered (shared-filters.md, part 2).
+  const [open, setOpen] = useStoredExpanded("market");
 
   const systems = useMemo(() => {
     const m = new Map<number, { name: string; priced: number }>();
@@ -101,27 +104,86 @@ export function MarketBoard() {
       </form>
       <ErrorBox error={stations.error ?? prices.error} />
       {(stations.isLoading || prices.isLoading) && <Loading />}
+      {inSystem.length > 0 && (
+        <p className="tree-tools small">
+          <button
+            type="button"
+            className="link"
+            onClick={() =>
+              setOpen({ ...open, ...Object.fromEntries(inSystem.map((s) => [s.station_id, true])) })
+            }
+          >
+            Expand all
+          </button>{" "}
+          ·{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              const next = { ...open };
+              for (const s of inSystem) delete next[s.station_id];
+              setOpen(next);
+            }}
+          >
+            Collapse all
+          </button>
+        </p>
+      )}
       {inSystem.map((s) => {
         const rows = byStation.get(s.station_id) ?? [];
+        const isOpen = !!open[s.station_id];
+        const newest = rows
+          .flatMap((r) => [r.buy_observed_at, r.sell_observed_at])
+          .filter((t): t is string => !!t)
+          .sort()
+          .at(-1);
         return (
           <article key={s.station_id} className="card">
             <h2 title={`station ${s.station_id}`}>
-              {s.name} <span className="loc">{s.location}</span>
+              <button
+                type="button"
+                className="section-toggle"
+                aria-expanded={isOpen}
+                onClick={() => {
+                  const next = { ...open };
+                  if (isOpen) delete next[s.station_id];
+                  else next[s.station_id] = true;
+                  setOpen(next);
+                }}
+              >
+                <span className="tree-toggle" aria-hidden="true">
+                  {isOpen ? "−" : "+"}
+                </span>
+                {s.name} <span className="loc">{s.location}</span>
+              </button>{" "}
+              <span className="muted small">
+                {rows.length} price{rows.length === 1 ? "" : "s"}
+                {newest && (
+                  <>
+                    {" · newest "}
+                    <Age at={newest} />
+                  </>
+                )}
+              </span>
             </h2>
-            <p className="muted small">
-              {s.last_docked_at ? (
-                <>
-                  Last docked <Age at={s.last_docked_at} /> ago
-                </>
-              ) : (
-                "Never docked here"
-              )}
-              {s.station_type ? ` · ${s.station_type}` : ""}
-            </p>
-            {rows.length > 0 ? (
-              <DataTable data={rows} columns={columns} label={`prices at ${s.name}`} />
-            ) : (
-              <Empty>No recent prices. Dock here to record what it sells and pays.</Empty>
+            {isOpen && (
+              <>
+                <p className="muted small">
+                  {s.last_docked_at ? (
+                    <>
+                      Last docked <Age at={s.last_docked_at} /> ago
+                    </>
+                  ) : (
+                    "Never docked here"
+                  )}
+                  {s.station_type ? ` · ${s.station_type}` : ""}
+                </p>
+                {rows.length > 0 ? (
+                  <DataTable data={rows} columns={columns} label={`prices at ${s.name}`} />
+                ) : (
+                  <Empty>No recent prices. Dock here to record what it sells and pays.</Empty>
+                )}
+              </>
             )}
           </article>
         );

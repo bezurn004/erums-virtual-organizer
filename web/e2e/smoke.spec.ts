@@ -21,6 +21,7 @@ test("every page loads", async ({ page }) => {
   await page.goto("/#/routes?max_age_days=100000");
   await expect(page.getByRole("table", { name: "routes" })).toContainText("Consumer Electronics");
   await page.goto("/#/market?max_age_days=100000");
+  await page.getByRole("button", { name: /Deneb Meditation/ }).click();
   await expect(page.getByRole("table", { name: "prices at Deneb Meditation" })).toContainText(
     "Optics",
   );
@@ -29,6 +30,8 @@ test("every page loads", async ({ page }) => {
   await page.goto("/#/producers?max_age_days=100000");
   await expect(page.getByRole("table", { name: "producer map" })).toContainText("Carbonic Ore");
   await page.goto("/#/stock");
+  await expect(page.getByRole("table", { name: "stockpile" })).toContainText("Trade goods");
+  await page.getByRole("searchbox").fill("opt");
   await expect(page.getByRole("table", { name: "stockpile" })).toContainText("Optics");
   await page.goto("/#/ledger?days=all");
   await expect(page.getByRole("table", { name: "transactions" })).toContainText("NanoFeed");

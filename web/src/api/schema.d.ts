@@ -631,6 +631,12 @@ export interface components {
             item_name: string | null;
             /** Kind */
             kind: string | null;
+            /**
+             * Type
+             * @description trade_goods, ores or gear (ships, weapons, equipment)
+             * @enum {string}
+             */
+            type: "trade_goods" | "ores" | "gear";
             /** Quantity */
             quantity: number | null;
             location: components["schemas"]["StationRef"];
