@@ -63,10 +63,10 @@ Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window bes
 | --- | --- |
 | Dock | Where you are, your credits and cargo, what this station pays for your cargo and the best price elsewhere, and the best trades from here |
 | Routes | The best trades for your hold, with filters for cargo space, credits, jumps, systems, price age, risky space and sort order |
-| Market | The latest prices at every station in a system |
+| Market | The latest prices at every station in a system, one collapsible section per station |
 | History | A chart of one item's prices over time |
 | Producers | Which stations sell an item cheaply, and which pay a premium: one row per item, opening to the stations |
-| Stock | What you own and where, and what it is worth |
+| Stock | What you own and where, and what it is worth, by type (trade goods, ores, gear), with a name search |
 | Ledger | Your trades, credits spent and earned, and profit, over a day, a week, a month or everything |
 
 Every price shows its age (green is under an hour, red is days old). `≈` with a dashed border marks a best-price report: a price the game showed you for another station, not one seen while docked there. Filters are kept in the address, so a page can be bookmarked.

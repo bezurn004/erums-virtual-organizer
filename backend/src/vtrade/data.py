@@ -74,6 +74,17 @@ class Names:
     def is_trade_good(self, item_type_id: int | None) -> bool:
         return item_type_id in self.trade_goods
 
+    def goods_type(self, item_type_id: int | None) -> str:
+        """trade_goods, ores or gear (docs/specs/shared-filters.md, item_types).
+
+        Ores: the seed class Ores. Trade goods: any other seed item or station
+        merch. Gear: everything else (ships, weapons, equipment). The Phase 4
+        item-class probe will replace this with the game's own classes.
+        """
+        if self.item_class.get(item_type_id) == "Ores":
+            return "ores"
+        return "trade_goods" if self.is_trade_good(item_type_id) else "gear"
+
     def space(self, station_id: int | None) -> str | None:
         s = self.stations.get(station_id) if station_id is not None else None
         return s.space if s else None
@@ -241,6 +252,7 @@ async def stockpile_data(conn: AsyncConnection, char: str | None, max_age_days: 
                 "item_type_id": i.item_type_id,
                 "item_name": i.item_name or names.item_name(i.item_type_id),
                 "kind": i.item_kind,
+                "type": names.goods_type(i.item_type_id),
                 "quantity": i.quantity,
                 "location": (
                     names.station(i.location_station_id)

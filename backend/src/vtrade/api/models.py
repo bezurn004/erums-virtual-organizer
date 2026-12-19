@@ -8,6 +8,8 @@ charges you, sell_price is what it pays you.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -150,6 +152,9 @@ class StockItem(BaseModel):
     item_type_id: int | None
     item_name: str | None
     kind: str | None
+    type: Literal["trade_goods", "ores", "gear"] = Field(
+        description="trade_goods, ores or gear (ships, weapons, equipment)"
+    )
     quantity: int | None
     location: StationRef
     unit_cost: int | None

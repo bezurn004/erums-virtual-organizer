@@ -14,7 +14,7 @@ import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react"
 const STORE = "vtrade.tree.";
 
 /** What is open in a tree, by row id, kept in local storage per page. */
-function useStoredExpanded(storageKey: string) {
+export function useStoredExpanded(storageKey: string) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE + storageKey) ?? "{}");
@@ -47,6 +47,8 @@ export function TreeTable<T>({
   storageKey,
   label,
   countLabel = (n) => `+ ${n} more`,
+  initialSort = [],
+  expandAll = false,
 }: {
   data: T[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,14 +59,18 @@ export function TreeTable<T>({
   label?: string;
   /** The note beside a closed group, from its number of child rows; null for none. */
   countLabel?: ((n: number) => string) | null;
+  initialSort?: SortingState;
+  /** Show every group open (for example while a search is typed), without
+   * changing what is remembered. */
+  expandAll?: boolean;
 }) {
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>(initialSort);
   const [expanded, setExpanded] = useStoredExpanded(storageKey);
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,
-    state: { sorting, expanded },
+    state: { sorting, expanded: expandAll ? true : expanded },
     onSortingChange: setSorting,
     onExpandedChange: (u) =>
       setExpanded((old) => {
@@ -87,6 +93,7 @@ export function TreeTable<T>({
   walk(table.getCoreRowModel().rows);
 
   const toggle = (row: Row<T>) => (e: MouseEvent | KeyboardEvent) => {
+    if (expandAll) return;
     // Links and buttons inside a row keep their own meaning.
     if ((e.target as HTMLElement).closest("a, button, input, select")) return;
     if ("key" in e) {
@@ -98,7 +105,7 @@ export function TreeTable<T>({
 
   return (
     <>
-      {groups.length > 0 && (
+      {groups.length > 0 && !expandAll && (
         <p className="tree-tools small">
           <button
             type="button"
@@ -153,7 +160,7 @@ export function TreeTable<T>({
                       .join(" ") || undefined
                   }
                   aria-expanded={canExpand ? open : undefined}
-                  tabIndex={canExpand ? 0 : undefined}
+                  tabIndex={canExpand && !expandAll ? 0 : undefined}
                   onClick={canExpand ? toggle(row) : undefined}
                   onKeyDown={canExpand ? toggle(row) : undefined}
                 >

@@ -7,9 +7,11 @@ While the version starts with `0.`, any minor version may change the protocol or
 ## [0.5.1]
 
 ### Changed
+- Dependabot no longer proposes major versions of TypeScript or TanStack Table, which the web UI cannot take yet.
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 
 ### Added
+- Market page: each station is a collapsible section showing its number of prices and the age of the newest, with Expand all / Collapse all ([#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13)). Stock page: grouped by trade goods, ores and gear with totals, and a name search where words match in any order (`ore prem` finds "Premium Ferric Ore"); `/stockpile` items gain `type` ([#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15)).
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
 - Universe map seed data: `db-batch/seed/system_links.csv` (the 34 system-to-system links) and rough map positions (`map_x`, `map_y`) in `systems.csv`, loaded by `vtrade-seed` (migration `0004`). Route system counts and the in-game `-j` range now work in systems you have not flown to yet.
 - Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).

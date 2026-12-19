@@ -1,42 +1,126 @@
 import { createColumnHelper } from "@tanstack/react-table";
+import { useMemo } from "react";
 import { useApi, type S } from "../api/client";
 import { Age } from "../components/Age";
-import { DataTable } from "../components/DataTable";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
+import { TreeTable } from "../components/TreeTable";
 import { credits } from "../lib/format";
+import { useHash } from "../lib/router";
 
-const col = createColumnHelper<S["StockItem"]>();
+type Item = S["StockItem"];
+type GoodsType = Item["type"];
+
+export const TYPE_LABEL: Record<GoodsType, string> = {
+  trade_goods: "Trade goods",
+  ores: "Ores",
+  gear: "Gear (ships, weapons, equipment)",
+};
+
+/** A row of the stock tree: a type of goods with totals, or one item. */
+type Node = {
+  id: string;
+  type: GoodsType;
+  item?: Item;
+  name: string;
+  quantity: number | null;
+  cost: number | null;
+  worth: number | null;
+  children?: Node[];
+};
+
+/** Every word typed appears somewhere in the name, in any order:
+ * "ore prem" finds "Premium Ferric Ore". */
+export function nameMatches(name: string | null | undefined, search: string): boolean {
+  const n = (name ?? "").toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w) => n.includes(w));
+}
+
+const worth = (i: Item) => (i.best_sell_price ?? 0) * (i.quantity ?? 0) || null;
+const sum = (xs: (number | null)[]) =>
+  xs.some((x) => x != null) ? xs.reduce<number>((a, x) => a + (x ?? 0), 0) : null;
+
+/** Items grouped by type (trade goods, ores, gear), each group with totals. */
+export function stockTree(items: Item[]): Node[] {
+  return (Object.keys(TYPE_LABEL) as GoodsType[]).flatMap((type) => {
+    // Largest quantities first within a group; the groups keep this order.
+    const mine = items
+      .filter((i) => i.type === type)
+      .sort((a, b) => (b.quantity ?? 0) - (a.quantity ?? 0));
+    if (mine.length === 0) return [];
+    const children = mine.map(
+      (i): Node => ({
+        id: `${type}:${i.inventory_id}`,
+        type,
+        item: i,
+        name: i.item_name ?? "?",
+        quantity: i.quantity,
+        cost: i.unit_cost != null ? i.unit_cost * (i.quantity ?? 0) : null,
+        worth: worth(i),
+      }),
+    );
+    return [
+      {
+        id: type,
+        type,
+        name: TYPE_LABEL[type],
+        quantity: sum(children.map((c) => c.quantity)),
+        cost: sum(children.map((c) => c.cost)),
+        worth: sum(children.map((c) => c.worth)),
+        children,
+      },
+    ];
+  });
+}
+
+const col = createColumnHelper<Node>();
 const columns = [
-  col.accessor("item_name", { header: "Item", cell: (c) => c.getValue() ?? "?" }),
-  col.accessor("quantity", { header: "Qty" }),
-  col.accessor((r) => r.location.name, {
+  col.accessor("name", {
+    header: "Item",
+    cell: (c) =>
+      c.row.original.item ? (
+        c.getValue()
+      ) : (
+        <strong>
+          {c.getValue()}{" "}
+          <span className="muted small">({c.row.original.children?.length})</span>
+        </strong>
+      ),
+  }),
+  col.accessor("quantity", { header: "Qty", sortUndefined: "last" }),
+  col.accessor((n) => n.item?.location.name, {
     id: "where",
     header: "Where",
-    cell: (c) => <Station s={c.row.original.location} />,
+    cell: (c) => (c.row.original.item ? <Station s={c.row.original.item.location} /> : null),
   }),
-  col.accessor("unit_cost", {
+  col.accessor((n) => n.item?.unit_cost, {
+    id: "paid",
     header: "Paid",
-    cell: (c) => credits(c.getValue()),
+    cell: (c) => (c.row.original.item ? credits(c.getValue()) : null),
     sortUndefined: "last",
   }),
-  col.accessor("sell_price_here", {
+  col.accessor((n) => n.item?.sell_price_here, {
+    id: "here",
     header: "Pays there",
-    cell: (c) => credits(c.getValue()),
+    cell: (c) => (c.row.original.item ? credits(c.getValue()) : null),
     sortUndefined: "last",
   }),
-  col.accessor("best_sell_price", {
+  col.accessor((n) => n.item?.best_sell_price, {
+    id: "best",
     header: "Best price",
-    cell: (c) => credits(c.getValue()),
+    cell: (c) => (c.row.original.item ? credits(c.getValue()) : null),
     sortUndefined: "last",
   }),
-  col.accessor((r) => r.best_sell_at?.name, {
+  col.accessor((n) => n.item?.best_sell_at?.name, {
     id: "best_at",
     header: "Best at",
-    cell: (c) => <Station s={c.row.original.best_sell_at} />,
+    cell: (c) => (c.row.original.item ? <Station s={c.row.original.item.best_sell_at} /> : null),
   }),
-  col.accessor((r) => (r.best_sell_price ?? 0) * (r.quantity ?? 0) || null, {
-    id: "value",
+  col.accessor("worth", {
     header: "Worth",
     cell: (c) => credits(c.getValue()),
     sortUndefined: "last",
@@ -44,8 +128,14 @@ const columns = [
 ];
 
 export function Stockpile() {
+  const { query, set } = useHash();
+  const search = query.get("q") ?? "";
   const res = useApi<S["StockpileResponse"]>("/stockpile");
   const d = res.data;
+  const tree = useMemo(
+    () => stockTree((d?.items ?? []).filter((i) => nameMatches(i.item_name, search))),
+    [d?.items, search],
+  );
   return (
     <section>
       <h1>Stockpile</h1>
@@ -78,12 +168,33 @@ export function Stockpile() {
           {d.items.length === 0 ? (
             <Empty>Nothing owned, as of the last inventory.</Empty>
           ) : (
-            <DataTable
-              data={d.items}
-              columns={columns}
-              label="stockpile"
-              initialSort={[{ id: "quantity", desc: true }]}
-            />
+            <>
+              <form className="filters" onSubmit={(e) => e.preventDefault()}>
+                <label>
+                  Search by name
+                  <input
+                    type="search"
+                    value={search}
+                    placeholder="for example: ore prem"
+                    onChange={(e) => set({ q: e.target.value || undefined })}
+                  />
+                </label>
+              </form>
+              {tree.length === 0 ? (
+                <Empty>Nothing you own matches "{search}".</Empty>
+              ) : (
+                <TreeTable
+                  data={tree}
+                  columns={columns}
+                  getSubRows={(n) => n.children}
+                  getRowId={(n) => n.id}
+                  storageKey="stock"
+                  label="stockpile"
+                  countLabel={null}
+                  expandAll={search.trim() !== ""}
+                />
+              )}
+            </>
           )}
           <p className="muted small">
             Character {d.char}. "Paid" is what you paid per unit, when the game reports it.

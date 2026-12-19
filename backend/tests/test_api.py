@@ -232,6 +232,13 @@ async def test_stockpile(api):
     assert items["NanoFeed"]["best_sell_price"] == 131
     assert items["NanoFeed"]["best_sell_at"]["name"] == "Ellias Stand"
     assert items["Precious Metals"]["best_sell_price"] == 340
+    # Precious Metals is in the seed class Ores; the ship is gear.
+    assert {n: i["type"] for n, i in items.items()} == {
+        "Centaur": "gear",
+        "NanoFeed": "trade_goods",
+        "Optics": "trade_goods",
+        "Precious Metals": "ores",
+    }
     # Cost: 10 x 110 + 2 x 63 + 5 x 700 = 4,726. Value: 10 x 131 + 2 x 340 = 1,990
     # (no station is known to buy Optics).
     assert body["totals"] == {"cost": 4726, "value_at_best_price": 1990}

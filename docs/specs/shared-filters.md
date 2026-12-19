@@ -55,7 +55,7 @@ Plugin 0.5.x keeps sending `max_price_age_days`, `allow_grayspace` and `allow_se
 
 ### One component
 
-A shared `TreeTable` component in `web/src/components/`: a table whose rows can hold child rows, built on TanStack Table's row expanding. It is used by every page below, so they look and behave alike.
+A shared `TreeTable` component in `web/src/components/`: a table whose rows can hold child rows, built on TanStack Table's row expanding. It is used by every page below, so they look and behave alike. The Market page's children are whole price tables, so it uses the same toggle, Expand/Collapse all and remembered open state (`useStoredExpanded`) on collapsible station sections instead of table rows.
 
 - A group row shows a [+] or [−], its summary columns, and a count (`+ 6 more routes`). Clicking the row or pressing Enter or Space toggles it. It carries `aria-expanded`, so screen readers and the tests can find it.
 - Groups start collapsed. "Expand all" and "Collapse all" sit above each tree.
@@ -67,9 +67,9 @@ A shared `TreeTable` component in `web/src/components/`: a table whose rows can 
 | Page | Group row | Children | Issue |
 |---|---|---|---|
 | **Routes** | One row per item: its best route. | The item's other routes, best first. | [#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12) |
-| **Market** | One section per station: name, location, number of prices, age of the newest. | The station's price table, as today. | [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) |
+| **Market** (built) | One section per station: name, location, number of prices, age of the newest. | The station's price table, as today. | [#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13) |
 | **Producers** (built) | One row per item, with the counts per class (`P 2 · $+ 1 · S 4 · B 9`). | Up to four class groups (produces, sells, pays a premium, buys); opening one lists its stations with their price: what the station charges, or what it pays when it does not make the item. | [#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14) |
-| **Stock** | One row per type of goods (trade goods, ores, gear; drops after the probe), with totals. | The items, as today. A text box above it filters by part of a name, in any order of words (`ore prem` finds "Premium Ferric Ore"). | [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) |
+| **Stock** (built; in-game `stock -t` waits for the probe) | One row per type of goods (trade goods, ores, gear; drops after the probe), with totals. | The items, as today. A text box above it filters by part of a name, in any order of words (`ore prem` finds "Premium Ferric Ore"). | [#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15) |
 | **Dock panel** | Best trades from here: one row per item, as on Routes. Cargo stays flat (it is short). | | |
 
 **Route order ([#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12), built).** Items are ranked by the profit of their best route (per hold, or the page's sort). Within an item, routes are ordered by profit, then by how close the buy station is to you (systems, then jumps), then by how close the sell station is to the buy station. The API returns this order (`group=item` on `/routes` returns `items: [{item, best, routes: [...]}]`), so the page and `/vtrade routes` agree. Built: `routes` in each group includes the best route first; "close to you" uses `near_sector`, or else where you were last seen; `limit` counts items. `/vtrade routes` still lists single routes; grouping its answer comes with the in-game filter work.

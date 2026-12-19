@@ -342,3 +342,15 @@ tr.tree-child td {
 .counts .cls {
   margin-left: 4px;
 }
+/* Market page: a station heading that opens and closes its price table. */
+button.section-toggle {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+.card h2 .small {
+  font-weight: 400;
+}

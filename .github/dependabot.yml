@@ -27,6 +27,15 @@ updates:
     directory: /web
     patterns: ["*"]
     multi-ecosystem-group: weekly-dependencies
+    # Held back on purpose (see the web UI notes in docs/specs/web-ui.md):
+    # TypeScript 6+ breaks openapi-typescript and typescript-eslint, which
+    # need TypeScript 5; TanStack Table 9 has a new API the tables are not
+    # written for. Move these by hand, in their own pull request.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tanstack/react-table"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /backend
