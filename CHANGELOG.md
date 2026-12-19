@@ -7,6 +7,7 @@ While the version starts with `0.`, any minor version may change the protocol or
 ## [0.5.1]
 
 ### Changed
+- Roadmap: Phase 4 and Phase A1 gain items from a comparison with other community plugins ([#39](https://github.com/bezurn004/vendetta-trade-plugin/issues/39) to [#44](https://github.com/bezurn004/vendetta-trade-plugin/issues/44)), and decision 0017 (proposed) plans the rebrand to Erum's Virtual Organizer (EVO) ([#46](https://github.com/bezurn004/vendetta-trade-plugin/issues/46)). Comparison in `docs/community-plugins.md`.
 - Dependabot no longer proposes major versions of TypeScript or TanStack Table, which the web UI cannot take yet.
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 

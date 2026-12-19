@@ -19,6 +19,7 @@ Start here. This page gives the goals, the architecture and the list of epics. D
 | [`docs/background.md`](background.md) | What the spreadsheet prototype taught about VO prices |
 | [`docs/conventions.md`](conventions.md) | How work is tracked and merged: issues, labels, Conventional Commits, changelog, CI |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
+| [`docs/community-plugins.md`](community-plugins.md) | How this project compares with other Vendetta Online trade and mining plugins, and ideas taken from them |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the checkbox in the phase document when an item is finished.
 
