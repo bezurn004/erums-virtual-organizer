@@ -115,9 +115,17 @@ class RouteParamsOut(BaseModel):
     sort: str
 
 
+class RouteGroup(BaseModel):
+    item_type_id: int
+    item_name: str
+    best: Route
+    routes: list[Route] = Field(description="All of this item's routes, best first (best included)")
+
+
 class RoutesResponse(BaseModel):
     params: RouteParamsOut
-    routes: list[Route]
+    routes: list[Route] = Field(description="Best first. With group=item: each item's best route")
+    items: list[RouteGroup] | None = Field(None, description="Only with group=item")
     skipped: dict[str, int]
 
 

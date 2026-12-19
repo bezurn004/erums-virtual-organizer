@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import { ApiError, useApi, type S } from "../api/client";
 import { Age, Price } from "../components/Age";
-import { DataTable } from "../components/DataTable";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, signed } from "../lib/format";
 import { buildHash } from "../lib/router";
-import { routeColumns } from "./RoutePlanner";
+import { RouteTree } from "./RoutePlanner";
 
 /** Spaces the route planner leaves out unless asked (decision 0011's
  * allow_grayspace / allow_serco). */
@@ -34,6 +33,7 @@ export function DockPanel() {
   const routes = useApi<S["RoutesResponse"]>("/routes", {
     from_station: stationId,
     limit: 5,
+    group: "item",
     ...(risky && !skipRisky ? { [risky]: true } : {}),
   });
 
@@ -220,11 +220,7 @@ export function DockPanel() {
               : "No profitable routes recorded yet. Dock at more stations to record their prices."}
           </Empty>
         ) : (
-          <DataTable
-            data={routes.data.routes}
-            columns={routeColumns}
-            label="next stops"
-          />
+          <RouteTree data={routes.data} storageKey="dock" label="next stops" />
         ))}
       <p className="small">
         <a

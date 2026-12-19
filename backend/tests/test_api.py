@@ -182,6 +182,21 @@ async def test_routes_from_captured_data(api):
     assert (await api.get("/routes", params={"sort": "bogus"})).status_code == 422
 
 
+async def test_routes_grouped_by_item(api):
+    body = await get(api, "/routes", group="item", **OLD)
+    items = body["items"]
+    assert [(g["item_name"], len(g["routes"])) for g in items] == [
+        ("Consumer Electronics", 1),
+        ("NanoFeed", 1),
+    ]
+    assert items[0]["best"] == items[0]["routes"][0] == body["routes"][0]
+    # limit counts items when grouping.
+    one = await get(api, "/routes", group="item", limit=1, **OLD)
+    assert [g["item_name"] for g in one["items"]] == ["Consumer Electronics"]
+    assert (await get(api, "/routes", **OLD))["items"] is None
+    assert (await api.get("/routes", params={"group": "station"})).status_code == 422
+
+
 async def test_routes_need_cargo_size_without_docking(engine):
     app = create_app(engine)
     transport = httpx.ASGITransport(app=app)

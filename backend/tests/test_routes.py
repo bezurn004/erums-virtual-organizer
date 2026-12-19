@@ -14,6 +14,7 @@ from vtrade.analysis.routes import (
     Reach,
     RouteParams,
     Station,
+    group_by_item,
     jump_graph,
     jumps_from,
     rank_routes,
@@ -263,3 +264,44 @@ def test_reach_uses_system_links():
     reach = Reach(LINKS, params, [(4, 5), (5, 6)])
     assert reach.system_hops(843, 1290) == 2
     assert reach.in_range(FAR_STATIONS[5]) and not reach.in_range(FAR_STATIONS[6])
+
+
+# Routes grouped by item (issue #12) ---------------------------------------------
+
+
+def test_group_by_item_ranks_items_by_best_route():
+    routes, _ = rank()
+    groups = group_by_item(routes, LINKS)
+    assert [(g.item.name, len(g.routes)) for g in groups] == [
+        ("Synthetic Gems", 2),
+        ("Robot Parts", 1),
+        ("Ferric Ore", 1),
+    ]
+    gems = groups[0]
+    assert gems.best.profit_per_hold == 18000
+    assert [r.profit_per_hold for r in gems.routes] == [18000, 12000]
+    # Grouping by profit per unit changes nothing here, but the key is checked.
+    assert group_by_item(routes, LINKS, "unit")[0].item.name == "Synthetic Gems"
+    with pytest.raises(ValueError):
+        group_by_item(routes, LINKS, "bogus")
+
+
+def test_group_ties_go_to_nearest_buy_then_nearest_sell():
+    # Same profit everywhere: gems bought at 1000 at K-5 (station 1) or M-3
+    # (station 3), sold for 1300 at O-3 (station 2) or M-3 (station 3).
+    buys = [q(1, GEMS, 1000), q(3, GEMS, 1000)]
+    sells = [q(2, GEMS, 1300), q(3, GEMS, 1300)]
+    params = RouteParams(cargo_cu=60, limit=100)
+    routes, _ = rank_routes(buys, sells, ITEMS, STATIONS, LINKS, params, NOW)
+
+    def pairs(here):
+        (g,) = group_by_item(routes, LINKS, here_sector=here)
+        return [(r.buy_station.station_id, r.sell_station.station_id) for r in g.routes]
+
+    # At K-5: buy at K-5 first (0 jumps), then M-3 (1 jump). From K-5 the
+    # M-3 seller (1 jump) beats O-3 (2 jumps).
+    assert pairs(843) == [(1, 3), (1, 2), (3, 2)]
+    # At O-3: M-3 (1 jump) is the nearer place to buy than K-5 (2 jumps).
+    assert pairs(815) == [(3, 2), (1, 3), (1, 2)]
+    # Nowhere known: only the distance between the two stations counts.
+    assert pairs(None) == [(1, 3), (3, 2), (1, 2)]

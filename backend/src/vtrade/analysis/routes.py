@@ -410,3 +410,68 @@ def rank_owned(
             out.append(route)
     out.sort(key=lambda r: -r.profit)
     return out, skipped
+
+
+# Phase 4: routes grouped by item (docs/specs/shared-filters.md, issue #12) -----
+
+
+@dataclass
+class RouteGroup:
+    """One item's routes, best first. routes[0] is the group's best route."""
+
+    item: Item
+    routes: list[Route]
+
+    @property
+    def best(self) -> Route:
+        return self.routes[0]
+
+
+def group_by_item(
+    ranked: Iterable[Route],
+    links: Iterable[tuple[int, int]],
+    sort: str = "hold",
+    here_sector: int | None = None,
+    system_links: Iterable[tuple[int, int]] = (),
+) -> list[RouteGroup]:
+    """Group routes by item, items ranked by their best route.
+
+    Within an item, routes go by profit (the sort key), then by how close
+    the buy station is to you (systems, then jumps from here_sector), then
+    by how close the sell station is to the buy station (systems, then
+    jumps). An unknown distance counts as farthest. System hops use the
+    universe map's system_links too, as in rank_routes.
+    """
+    if sort not in _SORT_KEYS:
+        raise ValueError(f"unknown sort: {sort!r}")
+    links = list(links)
+    sys_from_here: dict[int, int] = {}
+    jumps_from_here: dict[int, int] = {}
+    if here_sector is not None:
+        here_system = ids.split_sector_id(here_sector)[0]
+        sys_from_here = jumps_from(system_graph(links, system_links), here_system)
+        jumps_from_here = jumps_from(jump_graph(links), here_sector)
+
+    far = math.inf
+
+    def distance(n: int | None) -> float:
+        return far if n is None else n
+
+    def key(r: Route) -> tuple:
+        profit = tuple(-float(v) for v in _SORT_KEYS[sort](r))
+        if here_sector is None:
+            to_buy: tuple[float, float] = (0, 0)
+        else:
+            buy_system = ids.split_sector_id(r.buy_station.sector_id)[0]
+            to_buy = (
+                distance(sys_from_here.get(buy_system)),
+                distance(jumps_from_here.get(r.buy_station.sector_id)),
+            )
+        return (*profit, *to_buy, distance(r.systems), distance(r.jumps))
+
+    by_item: dict[int, list[Route]] = {}
+    for r in ranked:
+        by_item.setdefault(r.item.item_type_id, []).append(r)
+    groups = [RouteGroup(rs[0].item, sorted(rs, key=key)) for rs in by_item.values()]
+    groups.sort(key=lambda g: key(g.best))
+    return groups

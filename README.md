@@ -65,7 +65,7 @@ Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window bes
 | Routes | The best trades for your hold, with filters for cargo space, credits, jumps, systems, price age, risky space and sort order |
 | Market | The latest prices at every station in a system |
 | History | A chart of one item's prices over time |
-| Producers | Which stations sell an item cheaply, and which pay a premium |
+| Producers | Which stations sell an item cheaply, and which pay a premium: one row per item, opening to the stations |
 | Stock | What you own and where, and what it is worth |
 | Ledger | Your trades, credits spent and earned, and profit, over a day, a week, a month or everything |
 
