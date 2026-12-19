@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: User guide (running, troubleshooting, commands)
-    url: https://github.com/bezurn004/vendetta-trade-plugin/blob/main/docs/user-guide.md
+    url: https://github.com/bezurn004/erums-virtual-organizer/blob/main/docs/user-guide.md
     about: Check here first if the back end will not start or a command does not answer.

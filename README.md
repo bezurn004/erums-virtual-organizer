@@ -1,12 +1,12 @@
 # Erum's Virtual Organizer
 
-[![CI](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+[![CI](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
 **Status:** v0.5.1; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (deeper analysis) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
-> **Renaming in progress:** the project was called VendettaTrade. Until the rename ([#46](https://github.com/bezurn004/erums-vritual-organizer/issues/46)) is released, the plugin folder is still `plugins/VendettaTrade`, the commands are still `/vtrade ...` and the settings section is `[VendettaTrade]`. This README already describes the new names.
+> **Renaming in progress:** the project was called VendettaTrade. Until the rename ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46)) is released, the plugin folder is still `plugins/VendettaTrade`, the commands are still `/vtrade ...` and the settings section is `[VendettaTrade]`. This README already describes the new names.
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
@@ -168,7 +168,7 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 
 ## Contributing
 
-Bugs and ideas go in [GitHub Issues](https://github.com/bezurn004/erums-vritual-organizer/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made, [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/conventions.md](docs/conventions.md) for the project's working practices.
+Bugs and ideas go in [GitHub Issues](https://github.com/bezurn004/erums-virtual-organizer/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made, [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/conventions.md](docs/conventions.md) for the project's working practices.
 
 ## License
 

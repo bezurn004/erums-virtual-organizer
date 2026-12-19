@@ -2,7 +2,7 @@
 
 **Status:** v0.3 (December 2026): roadmap split into epics
 **Owner:** Blair (`bezurn004`)
-**Repo:** https://github.com/bezurn004/vendetta-trade-plugin
+**Repo:** https://github.com/bezurn004/erums-virtual-organizer
 
 Start here. This page gives the goals, the architecture and the list of epics. Details live in smaller documents, listed below, so each can change without touching the rest. It is meant for both humans and Claude Code sessions working in this repo.
 

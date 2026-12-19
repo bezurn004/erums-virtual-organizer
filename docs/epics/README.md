@@ -8,7 +8,7 @@ The project grows in **epics**: large areas of work with one purpose each. Every
 | [Assisted trading](assisted-trading/README.md) | Turn a chosen route into plotted navigation and player-confirmed buys and sells, from the game or the web UI. | A1 to A3 | Planned; [decision 0015](../decisions/0015-assisted-trading.md) accepted |
 | [Mining](mining/README.md) | Help find, mine and sell ore. | M1 onwards | Later |
 
-**Ideas for later epics** (no work planned): mission help (its commands would be `/evos`, [decision 0017](../decisions/0017-rebrand-to-evo.md)), faction standing tracking, capital ship building, and a fuller in-game trade assistant ([#45](https://github.com/bezurn004/vendetta-trade-plugin/issues/45); may fit the core epic).
+**Ideas for later epics** (no work planned): mission help (its commands would be `/evos`, [decision 0017](../decisions/0017-rebrand-to-evo.md)), faction standing tracking, capital ship building, and a fuller in-game trade assistant ([#45](https://github.com/bezurn004/erums-virtual-organizer/issues/45); may fit the core epic).
 
 ## Working rules
 

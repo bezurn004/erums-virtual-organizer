@@ -20,7 +20,7 @@ Rename the project to **Erum's Virtual Organizer**, short name **EVO**, and spli
 | `/evos` | Missions | none yet |
 | `/evod` | Debug: for testing and troubleshooting only | `dump`, `ping`, `events` |
 
-The rename is done in one pull request ([#46](https://github.com/bezurn004/vendetta-trade-plugin/issues/46)), as soon as possible, so that later work uses the new names:
+The rename is done in one pull request ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46)), as soon as possible, so that later work uses the new names:
 
 1. Everything is renamed, not only what players see: the plugin folder and Lua global become `EVO`; the Python package, console scripts and environment variables `vtrade` / `VTRADE_*` become `evo` / `EVO_*`; the database, its user and the Docker volume are renamed too, with a one-off step that copies the data from the old volume (only Blair's install exists, so moving the data now is cheap). The long name "Erum's Virtual Organizer" is used sparingly, mainly in titles.
 2. `/vtrade` stays for one release as an alias that runs the command and prints the new name.
@@ -35,7 +35,7 @@ The rename is done in one pull request ([#46](https://github.com/bezurn004/vende
 - Plugin folder and Lua global: `EVO`. The long name is a mouthful, so the acronym is used almost everywhere.
 - Back end: rename every `vtrade` to `evo` (package, environment variables, services), and split core commands (`/evo`) from trade commands (`/evot`).
 - Database and Docker volume: renamed as well. The sooner the migration is done, the less painful it is; the plugin is only installed on Blair's PC.
-- GitHub repository: renamed by Blair.
+- GitHub repository: renamed by Blair to `erums-virtual-organizer`.
 - `dump`, `events` and `ping`: moved to `/evod`, for testing and troubleshooting only.
 
 ## Alternatives considered
