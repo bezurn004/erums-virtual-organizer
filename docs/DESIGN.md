@@ -2,7 +2,7 @@
 
 **Status:** v0.3 (December 2026): roadmap split into epics
 **Owner:** Blair (`bezurn004`)
-**Repo:** https://github.com/bezurn004/vendetta-trade-plugin
+**Repo:** https://github.com/bezurn004/erums-virtual-organizer
 
 Start here. This page gives the goals, the architecture and the list of epics. Details live in smaller documents, listed below, so each can change without touching the rest. It is meant for both humans and Claude Code sessions working in this repo.
 
@@ -19,6 +19,7 @@ Start here. This page gives the goals, the architecture and the list of epics. D
 | [`docs/background.md`](background.md) | What the spreadsheet prototype taught about VO prices |
 | [`docs/conventions.md`](conventions.md) | How work is tracked and merged: issues, labels, Conventional Commits, changelog, CI |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
+| [`docs/community-plugins.md`](community-plugins.md) | How this project compares with other Vendetta Online trade and mining plugins, and ideas taken from them |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the checkbox in the phase document when an item is finished.
 

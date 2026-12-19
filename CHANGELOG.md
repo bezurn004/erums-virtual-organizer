@@ -7,21 +7,22 @@ While the version starts with `0.`, any minor version may change the protocol or
 ## [0.5.1]
 
 ### Changed
+- Roadmap: Phase 4 and Phase A1 gain items from a comparison with other community plugins ([#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39) to [#44](https://github.com/bezurn004/erums-virtual-organizer/issues/44)), and decision 0017 plans the rebrand to Erum's Virtual Organizer (EVO) ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46)). Comparison in `docs/community-plugins.md`. Decision 0017 accepted; the README describes the new name and commands ahead of the rename.
 - Dependabot no longer proposes major versions of TypeScript or TanStack Table, which the web UI cannot take yet.
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 
 ### Added
 - Route planner boxes that work like the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`) and item types (`-t`); `/routes` gains `this_system`, `buy_here` and `types`. A test checks that page and command list the same routes ([#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17)).
-- Market page: each station is a collapsible section showing its number of prices and the age of the newest, with Expand all / Collapse all ([#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13)). Stock page: grouped by trade goods, ores and gear with totals, and a name search where words match in any order (`ore prem` finds "Premium Ferric Ore"); `/stockpile` items gain `type` ([#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15)).
+- Market page: each station is a collapsible section showing its number of prices and the age of the newest, with Expand all / Collapse all ([#13](https://github.com/bezurn004/erums-virtual-organizer/issues/13)). Stock page: grouped by trade goods, ores and gear with totals, and a name search where words match in any order (`ore prem` finds "Premium Ferric Ore"); `/stockpile` items gain `type` ([#15](https://github.com/bezurn004/erums-virtual-organizer/issues/15)).
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
 - Universe map seed data: `db-batch/seed/system_links.csv` (the 34 system-to-system links) and rough map positions (`map_x`, `map_y`) in `systems.csv`, loaded by `vtrade-seed` (migration `0004`). Route system counts and the in-game `-j` range now work in systems you have not flown to yet.
-- Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/vendetta-trade-plugin/pull/26)).
-- Route planner and dock panel show one row per item (its best route), which opens to the item's other routes; groups start collapsed, with Expand all / Collapse all, and stay open after a reload. `/routes?group=item` returns the routes grouped and ordered by profit, then nearest buy station, then nearest sell station ([#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12)).
-- The Producers page is a tree instead of a wide grid: one row per item with how many stations produce, sell, pay a premium for or buy it; open the item, then a class, to see those stations, cheapest seller or best payer first ([#14](https://github.com/bezurn004/vendetta-trade-plugin/issues/14)).
+- Spec for shared filters (per character, used by every page and `/vtrade` command) and a tree layout for long lists: `docs/specs/shared-filters.md`, decision 0016 (proposed) ([#26](https://github.com/bezurn004/erums-virtual-organizer/pull/26)).
+- Route planner and dock panel show one row per item (its best route), which opens to the item's other routes; groups start collapsed, with Expand all / Collapse all, and stay open after a reload. `/routes?group=item` returns the routes grouped and ordered by profit, then nearest buy station, then nearest sell station ([#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12)).
+- The Producers page is a tree instead of a wide grid: one row per item with how many stations produce, sell, pay a premium for or buy it; open the item, then a class, to see those stations, cheapest seller or best payer first ([#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14)).
 
 ## [0.5.0] - 2026-12-17
 
-Core Phase 3: web UI and in-game query commands ([#8](https://github.com/bezurn004/vendetta-trade-plugin/pull/8)).
+Core Phase 3: web UI and in-game query commands ([#8](https://github.com/bezurn004/erums-virtual-organizer/pull/8)).
 
 ### Added
 - Web UI at `http://127.0.0.1:8000/`: live dock panel, route planner, market board, price history, producer map, stockpile and ledger, refreshed over `WS /live`.
@@ -29,12 +30,12 @@ Core Phase 3: web UI and in-game query commands ([#8](https://github.com/bezurn0
 - In-game `/vtrade routes`, `here`, `best`, `stock`, `ledger` and `more`, answered by the back end over protocol v2.
 
 ### Fixed
-- The dock panel and `/vtrade here` no longer list your ship and equipment as cargo (`/vtrade here -a` shows them) ([#10](https://github.com/bezurn004/vendetta-trade-plugin/issues/10)).
-- Docked in Grayspace or Serco space, the dock panel's best trades include that space ([#11](https://github.com/bezurn004/vendetta-trade-plugin/issues/11)).
+- The dock panel and `/vtrade here` no longer list your ship and equipment as cargo (`/vtrade here -a` shows them) ([#10](https://github.com/bezurn004/erums-virtual-organizer/issues/10)).
+- Docked in Grayspace or Serco space, the dock panel's best trades include that space ([#11](https://github.com/bezurn004/erums-virtual-organizer/issues/11)).
 
 ## [0.4.1] - 2026-12-15
 
-Core Phase 2: API and core analysis ([#6](https://github.com/bezurn004/vendetta-trade-plugin/pull/6)).
+Core Phase 2: API and core analysis ([#6](https://github.com/bezurn004/erums-virtual-organizer/pull/6)).
 
 ### Added
 - `api` container on `127.0.0.1:8000` with `/routes`, `/stockpile`, `/ledger`, `/prices/latest`, `/prices/history`, `/stations`, `/producer-map` and `/shortages`.
@@ -49,7 +50,7 @@ Core Phase 2: API and core analysis ([#6](https://github.com/bezurn004/vendetta-
 
 ## [0.3.0] - 2026-12-14
 
-Core Phase 1: ingest and database ([#5](https://github.com/bezurn004/vendetta-trade-plugin/pull/5)).
+Core Phase 1: ingest and database ([#5](https://github.com/bezurn004/erums-virtual-organizer/pull/5)).
 
 ### Added
 - Docker back end: PostgreSQL 16 and an asyncio `ingest` service on `127.0.0.1:47700`.
@@ -59,7 +60,7 @@ Core Phase 1: ingest and database ([#5](https://github.com/bezurn004/vendetta-tr
 
 ## [0.2.1] - 2026-12-14
 
-Core Phase 0: proving the risky assumptions ([#4](https://github.com/bezurn004/vendetta-trade-plugin/pull/4)).
+Core Phase 0: proving the risky assumptions ([#4](https://github.com/bezurn004/erums-virtual-organizer/pull/4)).
 
 ### Added
 - `/vtrade dump`, `ping`, `events` and `idscan` probes; results recorded in `docs/api-findings.md`.
@@ -67,10 +68,10 @@ Core Phase 0: proving the risky assumptions ([#4](https://github.com/bezurn004/v
 ## [0.1.0] - 2026-12-12
 
 ### Added
-- Plugin skeleton: `/vtrade` window and saved settings ([#1](https://github.com/bezurn004/vendetta-trade-plugin/pull/1)).
+- Plugin skeleton: `/vtrade` window and saved settings ([#1](https://github.com/bezurn004/erums-virtual-organizer/pull/1)).
 
-[Unreleased]: https://github.com/bezurn004/vendetta-trade-plugin/compare/v0.4.1...HEAD
-[0.4.1]: https://github.com/bezurn004/vendetta-trade-plugin/releases/tag/v0.4.1
-[0.3.0]: https://github.com/bezurn004/vendetta-trade-plugin/releases/tag/v0.3.0
-[0.2.1]: https://github.com/bezurn004/vendetta-trade-plugin/releases/tag/v0.2.1
-[0.1.0]: https://github.com/bezurn004/vendetta-trade-plugin/releases/tag/v0.1.0
+[Unreleased]: https://github.com/bezurn004/erums-virtual-organizer/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/bezurn004/erums-virtual-organizer/releases/tag/v0.4.1
+[0.3.0]: https://github.com/bezurn004/erums-virtual-organizer/releases/tag/v0.3.0
+[0.2.1]: https://github.com/bezurn004/erums-virtual-organizer/releases/tag/v0.2.1
+[0.1.0]: https://github.com/bezurn004/erums-virtual-organizer/releases/tag/v0.1.0
