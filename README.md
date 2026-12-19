@@ -81,6 +81,8 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 
 ### Debug commands (`/evod`)
 
+`/evod dump` and `/evod events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
+
 | Command | What it does |
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
@@ -97,6 +99,10 @@ These show the best stations and goods for your trade routes.
 | `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
 | `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
 
+The query commands (`/evot routes`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+
+If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
+
 ### Mining commands (`/evom`)
 
 None yet; they arrive with the [mining epic](docs/epics/mining/README.md).
@@ -104,12 +110,6 @@ None yet; they arrive with the [mining epic](docs/epics/mining/README.md).
 ### Mission commands (`/evos`)
 
 None yet; reserved for a future missions epic.
-
-The query commands (`/evot routes`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
-
-`/evod dump` and `/evod events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
-
-If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
 
 ### Settings
 
