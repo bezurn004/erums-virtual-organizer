@@ -7,6 +7,7 @@ While the version starts with `0.`, any minor version may change the protocol or
 ## [0.5.1]
 
 ### Changed
+- Dependabot no longer proposes major versions of TypeScript or TanStack Table, which the web UI cannot take yet.
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 
 ### Added
