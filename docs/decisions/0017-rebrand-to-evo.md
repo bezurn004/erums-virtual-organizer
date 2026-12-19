@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Proposed by:** Blair (name and commands); Claude wrote up the scope and open questions
+- **Decided by:** Blair (name, commands and the answers below); Claude wrote up the scope
 
 ## Context
 
@@ -12,33 +12,31 @@
 
 Rename the project to **Erum's Virtual Organizer**, short name **EVO**, and split the slash commands by domain:
 
-| Command | Domain | Examples (today's commands) |
+| Command | Domain | Commands |
 |---|---|---|
-| `/evo` | Core: status, settings, connection, filters | `status`, `dump`, `events`, `filters` |
-| `/evot` | Trade | `routes`, `here`, `best`, `stock`, `ledger`, `choose` |
+| `/evo` | Core: the window, status, settings, connection, and what you own | `help`, `status`, `stock`, `ledger`, `more`, `sync`, `connect`, `disconnect`, `settings`, `set` |
+| `/evot` | Trade | `routes`, `here`, `best`, later `choose` |
 | `/evom` | Mining | none yet |
 | `/evos` | Missions | none yet |
+| `/evod` | Debug: for testing and troubleshooting only | `dump`, `ping`, `events` |
 
 The rename is done in one pull request ([#46](https://github.com/bezurn004/vendetta-trade-plugin/issues/46)), as soon as possible, so that later work uses the new names:
 
-1. `/vtrade` stays for one release as an alias that runs the command and prints the new name.
-2. The plugin reads the old `[VendettaTrade]` settings once and copies them to the new section, so players keep their settings.
-3. The web UI copies `vtrade.*` browser storage to the new keys once.
-4. The `SaveSystemNotes` IDs (4770, 4771) and the outbox format do not change, so no unsent data is lost.
-5. The wire protocol does not change; the `hello` message's plugin name is informational only.
+1. Everything is renamed, not only what players see: the plugin folder and Lua global become `EVO`; the Python package, console scripts and environment variables `vtrade` / `VTRADE_*` become `evo` / `EVO_*`; the database, its user and the Docker volume are renamed too, with a one-off step that copies the data from the old volume (only Blair's install exists, so moving the data now is cheap). The long name "Erum's Virtual Organizer" is used sparingly, mainly in titles.
+2. `/vtrade` stays for one release as an alias that runs the command and prints the new name.
+3. The plugin reads the old `[VendettaTrade]` settings once and copies them to the new section, so players keep their settings.
+4. The web UI copies `vtrade.*` browser storage to the new keys once.
+5. The `SaveSystemNotes` IDs (4770, 4771) and the outbox format do not change, so no unsent data is lost.
+6. The wire protocol does not change; the `hello` message's plugin name is informational only.
+7. The GitHub repository is renamed (done by Blair, 2026-12-19); GitHub redirects the old address.
 
-## Open questions for Blair
+## Questions answered (Blair, 2026-12-19)
 
-- Plugin folder and Lua global: `EVO` (suggested) or `ErumsVirtualOrganizer`?
-    Let's go with `EVO` as the other is a mouthful. We'll use the long name sparingly and refer to it primarily in acronym
-- Python package and environment variables: rename to `evo` / `EVO_*` (suggested, clean for a portfolio), or keep `vtrade` inside the back end?
-    Migrate backend references from `*vtrade*` to `*eve*`. The * are wildcards. We will need to segregate core commands to use `evo` and trade commands to `evot`
-- Database name and Docker volume: keep (suggested; renaming a volume means moving data) or rename?
-    Rename the backend also. The sooner we complete the migration the less painful it becomes. Currently this plugin is only installed on my system, it has not been advertised.
-- GitHub repository name (Blair renames it in Settings; GitHub redirects old links), e.g. `evo-vendetta-online`.
-    [x] thie is done, repo is now `erums-vritual-organizer`
-- Where do today's `dump`, `events` and `ping` go: `/evo` (suggested) or a `/evo debug` group?
-    move them to `/evod`. These should only be used for testing or troubleshooting
+- Plugin folder and Lua global: `EVO`. The long name is a mouthful, so the acronym is used almost everywhere.
+- Back end: rename every `vtrade` to `evo` (package, environment variables, services), and split core commands (`/evo`) from trade commands (`/evot`).
+- Database and Docker volume: renamed as well. The sooner the migration is done, the less painful it is; the plugin is only installed on Blair's PC.
+- GitHub repository: renamed by Blair.
+- `dump`, `events` and `ping`: moved to `/evod`, for testing and troubleshooting only.
 
 ## Alternatives considered
 

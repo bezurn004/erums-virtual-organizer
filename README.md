@@ -1,10 +1,12 @@
 # Erum's Virtual Organizer
 
-[![CI](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+[![CI](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
-A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
+**EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game with `/evo` and their domain commands. See  routes`, `here`, `best`, `stock` and `ledger`. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
+**Status:** v0.5.1; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (deeper analysis) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+
+> **Renaming in progress:** the project was called VendettaTrade. Until the rename ([#46](https://github.com/bezurn004/erums-vritual-organizer/issues/46)) is released, the plugin folder is still `plugins/VendettaTrade`, the commands are still `/vtrade ...` and the settings section is `[VendettaTrade]`. This README already describes the new names.
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
@@ -55,15 +57,17 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
 3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it.
 4. Start the game, or type `/lua ReloadInterface()` if it is already running.
 
-## In game usage
-The lua scripts facilitate traffic both to and from the backend to enhance usability while playing Vendetta Online.
+## In-game usage
 
-### Core commands reference
-The core and debug commands below allow you to query the backend database to aid in use of the plugin and information gathered about your play session. There are lower level domain commands for ease of use in data input further below: `evot` for trading, `evom` for mining, and `evos` for missions. For debug the command is `evod`.
+The plugin sends what it records to the back end, and the commands below ask the back end questions and print the answers in chat.
+
+Commands are grouped by area: `/evo` for the plugin itself and what you own, `/evot` for trading, `/evom` for mining and `/evos` for missions. `/evod` holds debug commands for testing and troubleshooting. Any of them can be put on a key with the game's own `/bind` command.
+
+### Core commands (`/evo`)
 
 | Command | What it does |
 | --- | --- |
-| `/evo` | Open the VendettaTrade window |
+| `/evo` | Open the EVO window |
 | `/evo help` | Show the command list |
 | `/evo status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
 | `/evo status files` | List the plugin's Lua files and whether each loaded |
@@ -73,13 +77,19 @@ The core and debug commands below allow you to query the backend database to aid
 | `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
 | `/evo settings` | List the saved settings in chat |
-| `/evo set <key> <value>` | Change a setting | # This possibly could be deprecated, not sure if we can bind keys in game?
+| `/evo set <key> <value>` | Change a setting (see [Settings](#settings)) |
+
+### Debug commands (`/evod`)
+
+| Command | What it does |
+| --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 
-### Trade Commands
-To streamline trading these commands can show you the best stations and goods to use in trade routes.
+### Trade commands (`/evot`)
+
+These show the best stations and goods for your trade routes.
 
 | Command | What it does |
 | --- | --- |
@@ -87,16 +97,17 @@ To streamline trading these commands can show you the best stations and goods to
 | `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
 | `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
 
+### Mining commands (`/evom`)
 
-### Mining Commands
-[placeholder]
+None yet; they arrive with the [mining epic](docs/epics/mining/README.md).
 
-### Mission Commands
-[placeholder]
+### Mission commands (`/evos`)
 
-The query commands (`routes`, `here`, `best`, `stock`, `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+None yet; reserved for a future missions epic.
 
-`dump` and `events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
+The query commands (`/evot routes`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+
+`/evod dump` and `/evod events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
 
 If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
 
@@ -157,7 +168,7 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 
 ## Contributing
 
-Bugs and ideas go in [GitHub Issues](https://github.com/bezurn004/vendetta-trade-plugin/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made, [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/conventions.md](docs/conventions.md) for the project's working practices.
+Bugs and ideas go in [GitHub Issues](https://github.com/bezurn004/erums-vritual-organizer/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made, [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/conventions.md](docs/conventions.md) for the project's working practices.
 
 ## License
 
