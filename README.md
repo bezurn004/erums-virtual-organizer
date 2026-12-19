@@ -1,10 +1,10 @@
-# VendettaTrade
+# Erum's Virtual Organizer
 
-[![CI](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
+[![CI](https://github.com/bezurn004/erums-virtual-organizer/actions/workflows/ci.yml/badge.svg)](https://github.com/bezurn004/erums-vritual-organizer/actions/workflows/ci.yml) [![CodeQL](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml/badge.svg)](https://github.com/bezurn004/vendetta-trade-plugin/actions/workflows/codeql.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 A [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game with `/vtrade routes`, `here`, `best`, `stock` and `ledger`. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
+**Status:** v0.5.0; Phase 3 of the core epic (web UI) in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game with `/evo` and their domain commands. See  routes`, `here`, `best`, `stock` and `ledger`. Test steps: [docs/epics/core/phase-3-testing.md](docs/epics/core/phase-3-testing.md).
 
 Day-to-day running, checks and troubleshooting are in the [user guide](docs/user-guide.md).
 
@@ -18,7 +18,7 @@ flowchart LR
     ING --> DB[("PostgreSQL")]
     API["api<br/>FastAPI + React web UI"] --> DB
     BR["Browser"] --> API
-    VO -- "/vtrade queries" --> ING
+    VO -- "/evo queries" --> ING
 ```
 
 Everything runs on your own PC in Docker. More detail: [architecture](docs/DESIGN.md#2-architecture-overview) and the [decision records](docs/decisions/README.md) explaining each choice.
@@ -41,7 +41,7 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
 | --- | --- |
 | `docker compose logs ingest` | What the back end received, and any warnings about the station list |
 | `docker compose logs api` | Requests to the API, and any errors |
-| `docker compose exec db psql -U vtrade -d vtrade` | Open the database to run SQL queries |
+| `docker compose exec db psql -U evo -d evo` | Open the database to run SQL queries |
 | `docker compose exec ingest pytest` | Run the back-end tests (they use a separate test database) |
 | `docker compose down` | Stop the back end (data is kept) |
 
@@ -52,10 +52,70 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
    - **Windows:** `plugins` inside the game's install folder, usually `C:\Program Files\Vendetta Online\plugins`
    - **Linux:** `~/.vendetta/plugins`
    - **macOS:** right-click the Vendetta app, choose **Show Package Contents**, and create a `plugins` folder there.
-3. Copy the `plugins/VendettaTrade` folder from this repository into that plugins folder, so you end up with `.../plugins/VendettaTrade/main.lua` and the other `.lua` files beside it.
+3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it.
 4. Start the game, or type `/lua ReloadInterface()` if it is already running.
 
-## See your data
+## In game usage
+The lua scripts facilitate traffic both to and from the backend to enhance usability while playing Vendetta Online.
+
+### Core commands reference
+The core and debug commands below allow you to query the backend database to aid in use of the plugin and information gathered about your play session. There are lower level domain commands for ease of use in data input further below: `evot` for trading, `evom` for mining, and `evos` for missions. For debug the command is `evod`.
+
+| Command | What it does |
+| --- | --- |
+| `/evo` | Open the VendettaTrade window |
+| `/evo help` | Show the command list |
+| `/evo status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
+| `/evo status files` | List the plugin's Lua files and whether each loaded |
+| `/evo stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
+| `/evo ledger` | Credits in and out over the last day (`-d 7` for a week, `-t` the total only) |
+| `/evo more` | The rest of a long answer (answers show 10 lines at a time) |
+| `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
+| `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
+| `/evo settings` | List the saved settings in chat |
+| `/evo set <key> <value>` | Change a setting | # This possibly could be deprecated, not sure if we can bind keys in game?
+| `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
+| `/evod ping` | Send one test line to the back end and show the reply |
+| `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
+
+### Trade Commands
+To streamline trading these commands can show you the best stations and goods to use in trade routes.
+
+| Command | What it does |
+| --- | --- |
+| `/evot best <item>` | The cheapest sellers and best payers for one item (`/evot best silk`) |
+| `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
+| `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
+
+
+### Mining Commands
+[placeholder]
+
+### Mission Commands
+[placeholder]
+
+The query commands (`routes`, `here`, `best`, `stock`, `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+
+`dump` and `events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
+
+If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
+
+### Settings
+
+Settings are saved in the game's `config.ini` under the `[EVO]` section, so they stay between sessions and are shared by every character on that computer.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `open_on_login` | `NO` | `YES` opens the window when you enter the game |
+| `cargo_alert_pct` | `90` | Placeholder for a future "cargo nearly full" mining alert (1 to 100) |
+| `backend_host` | `127.0.0.1` | Where the back end runs. Keep it on your own PC. |
+| `backend_port` | `47700` | The back end's TCP port |
+| `capture_enabled` | `YES` | `NO` stops recording and disconnects from the back end |
+| `debug` | `NO` | `YES` prints a dump to chat every time you dock, and shows updates the back end refused |
+| `max_price_age_days` | `7` | The query commands ignore prices older than this |
+| `allow_grayspace` | `NO` | `YES` lets the query commands include Grayspace |
+
+## Web Interface
 
 Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window beside the game, and refreshes by itself when you dock or trade (the dot at the top right says `live`). Its pages:
 
@@ -83,58 +143,15 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 
 `buy_price` is what a station charges you; `sell_price` is what it pays you. Prices older than 7 days are left out unless you add `max_age_days`.
 
-## Use the plugin
-
-| Command | What it does |
-| --- | --- |
-| `/vtrade` | Open the VendettaTrade window |
-| `/vtrade status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
-| `/vtrade status files` | List the plugin's Lua files and whether each loaded |
-| `/vtrade routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
-| `/vtrade here` | Docked: what this station pays for your cargo, and where to sell each item instead |
-| `/vtrade best <item>` | The cheapest sellers and best payers for one item (`/vtrade best silk`) |
-| `/vtrade stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
-| `/vtrade ledger` | Credits in and out over the last day (`-d 7` for a week, `-t` the total only) |
-| `/vtrade more` | The rest of a long answer (answers show 10 lines at a time) |
-| `/vtrade sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
-| `/vtrade connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
-| `/vtrade settings` | List the saved settings in chat |
-| `/vtrade set <key> <value>` | Change a setting |
-| `/vtrade dump` | Print the station, its IDs, its market and your inventory to chat (`/vtrade dump all` for every item) |
-| `/vtrade ping` | Send one test line to the back end and show the reply |
-| `/vtrade events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
-| `/vtrade help` | Show the command list |
-
-The query commands (`routes`, `here`, `best`, `stock`, `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
-
-`dump` and `events save` also write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat.
-
-If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
-
-### Settings
-
-Settings are saved in the game's `config.ini` under the `[VendettaTrade]` section, so they stay between sessions and are shared by every character on that computer.
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `open_on_login` | `NO` | `YES` opens the window when you enter the game |
-| `cargo_alert_pct` | `90` | Placeholder for a future "cargo nearly full" mining alert (1 to 100) |
-| `backend_host` | `127.0.0.1` | Where the back end runs. Keep it on your own PC. |
-| `backend_port` | `47700` | The back end's TCP port |
-| `capture_enabled` | `YES` | `NO` stops recording and disconnects from the back end |
-| `debug` | `NO` | `YES` prints a dump to chat every time you dock, and shows updates the back end refused |
-| `max_price_age_days` | `7` | The query commands ignore prices older than this |
-| `allow_grayspace`, `allow_serco` | `NO` | `YES` lets the query commands include Grayspace or Serco stations |
-
 ## Development
 
-- The plugin's entry point is `plugins/VendettaTrade/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` with `dofile`.
+- The plugin's entry point is `plugins/EVO/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` with `dofile`.
 - After editing, reload it in game with `/lua ReloadInterface()`.
 - The web UI is React + TypeScript in `web/`, built with Vite. The Docker build compiles it and the `api` container serves it, so Node is only needed to work on it: `npm ci`, then `npm run dev` in `web/` (a dev server on http://127.0.0.1:5173 that sends API calls to port 8000). `npm run lint`, `npm run typecheck`, `npm test` (Vitest) and `npm run e2e` (Playwright, against a running API with the sample data). After changing the API, run `npm run gen:api` with the API running to update the TypeScript types; CI checks they match.
-- The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, Pydantic models of the [wire protocol](docs/protocol.md), and a read-only FastAPI service (`vtrade-api`) with the analysis in `vtrade/analysis/`. Install it locally with `pip install -e "backend[dev]"`.
-- Tests: `pytest plugins/tests -p no:asyncio` runs the plugin outside the game, in Lua 5.1 (lupa) with stand-ins for the game's API. `pytest` in `backend/` runs the back-end tests; the database tests need an empty PostgreSQL database named by `VTRADE_TEST_DATABASE_URL`, which they wipe. CI runs both, plus `ruff check .` and `ruff format --check .`, and the web UI's checks.
+- The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, Pydantic models of the [wire protocol](docs/protocol.md), and a read-only FastAPI service (`evo-api`) with the analysis in `evo/analysis/`. Install it locally with `pip install -e "backend[dev]"`.
+- Tests: `pytest plugins/tests -p no:asyncio` runs the plugin outside the game, in Lua 5.1 (lupa) with stand-ins for the game's API. `pytest` in `backend/` runs the back-end tests; the database tests need an empty PostgreSQL database named by `EVO_TEST_DATABASE_URL`, which they wipe. CI runs both, plus `ruff check .` and `ruff format --check .`, and the web UI's checks.
 - `python tools/fake_client.py samples/*.ndjson` replays recorded messages into ingest, for testing without the game. Use it against a test back end, not your real data.
-- `python tools/listen.py` starts a simple test listener on `127.0.0.1:47700` for `/vtrade ping`.
+- `python tools/listen.py` starts a simple test listener on `127.0.0.1:47700` for `/evod ping`.
 - API reference: the [Vendetta Lua wiki](https://www.vo-wiki.com/racecar2/index.php/API_Index) and its [plug-in tutorial](https://www.vo-wiki.com/racecar2/index.php/Plug-in_scripting_tutorial).
 - Lines marked `GUESS` in the code use behaviour that the official docs do not confirm. Check them in game.
 

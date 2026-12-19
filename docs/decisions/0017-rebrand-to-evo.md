@@ -1,6 +1,6 @@
 # 0017. Rebrand to Erum's Virtual Organizer (EVO) with commands split by domain
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Proposed by:** Blair (name and commands); Claude wrote up the scope and open questions
 
@@ -30,10 +30,15 @@ The rename is done in one pull request ([#46](https://github.com/bezurn004/vende
 ## Open questions for Blair
 
 - Plugin folder and Lua global: `EVO` (suggested) or `ErumsVirtualOrganizer`?
+    Let's go with `EVO` as the other is a mouthful. We'll use the long name sparingly and refer to it primarily in acronym
 - Python package and environment variables: rename to `evo` / `EVO_*` (suggested, clean for a portfolio), or keep `vtrade` inside the back end?
+    Migrate backend references from `*vtrade*` to `*eve*`. The * are wildcards. We will need to segregate core commands to use `evo` and trade commands to `evot`
 - Database name and Docker volume: keep (suggested; renaming a volume means moving data) or rename?
+    Rename the backend also. The sooner we complete the migration the less painful it becomes. Currently this plugin is only installed on my system, it has not been advertised.
 - GitHub repository name (Blair renames it in Settings; GitHub redirects old links), e.g. `evo-vendetta-online`.
+    [x] thie is done, repo is now `erums-vritual-organizer`
 - Where do today's `dump`, `events` and `ping` go: `/evo` (suggested) or a `/evo debug` group?
+    move them to `/evod`. These should only be used for testing or troubleshooting
 
 ## Alternatives considered
 
