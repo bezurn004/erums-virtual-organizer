@@ -115,6 +115,8 @@ class RouteParamsOut(BaseModel):
     allow_grayspace: bool
     allow_serco: bool
     sort: str
+    from_station: int | None = Field(None, description="Set by from_station or buy_here")
+    types: str | None = None
 
 
 class RouteGroup(BaseModel):

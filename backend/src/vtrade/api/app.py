@@ -446,6 +446,22 @@ def _add_routes(app: FastAPI) -> None:
         limit: Annotated[
             int, Query(ge=1, le=500, description="Routes to return; with group=item, items")
         ] = 20,
+        this_system: Annotated[
+            bool,
+            Query(description="Only stations in the system you are in (the in-game -l flag)"),
+        ] = False,
+        buy_here: Annotated[
+            bool,
+            Query(description="Only goods bought at the station you are docked at (-bl)"),
+        ] = False,
+        types: Annotated[
+            str | None,
+            Query(
+                pattern="^(tg|or|sc)(,(tg|or|sc))*$",
+                description="Item types, as the in-game -t flag: tg (trade goods), or (ores), "
+                "sc (ship components). Default: every type",
+            ),
+        ] = None,
         group: Annotated[
             Literal["item"] | None,
             Query(
@@ -466,6 +482,22 @@ def _add_routes(app: FastAPI) -> None:
         now = _now()
         since = now - timedelta(days=max_age_days)
         buys, sells = await load_quotes(conn, since)
+        if types:
+            kinds = set(types.split(","))
+            buys = [q for q in buys if names.command_type(q.item_type_id) in kinds]
+            sells = [q for q in sells if names.command_type(q.item_type_id) in kinds]
+        if this_system or buy_here:
+            docked, _, is_docked, here_sector, _ = await _whereabouts(
+                conn, await default_char(conn, char)
+            )
+            if this_system:
+                if here_sector is None:
+                    raise HTTPException(422, "this_system needs your position: dock or jump once")
+                near_sector, max_systems = here_sector, 0
+            if buy_here:
+                if not is_docked:
+                    raise HTTPException(422, "buy_here needs you docked at a station")
+                from_station = docked.message["payload"].get("station_id")
         links = await load_links(conn)
         sys_links = await load_system_links(conn)
         params = routes.RouteParams(
@@ -501,6 +533,8 @@ def _add_routes(app: FastAPI) -> None:
                 "allow_grayspace": allow_grayspace,
                 "allow_serco": allow_serco,
                 "sort": sort,
+                "from_station": from_station,
+                "types": types,
             },
             "routes": [r.as_dict() for r in ranked],
             "items": None

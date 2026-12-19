@@ -197,6 +197,17 @@ async def test_routes_grouped_by_item(api):
     assert (await api.get("/routes", params={"group": "station"})).status_code == 422
 
 
+async def test_routes_command_filters(api):
+    # Docked at Ellias Stand (Deneb O-3) in the samples.
+    here = await get(api, "/routes", buy_here="true", **OLD)
+    assert here["params"]["from_station"] == 208641
+    assert {r["buy_at"]["name"] for r in here["routes"]} == {"Ellias Stand"}
+    local = await get(api, "/routes", this_system="true", **OLD)
+    assert local["params"]["max_systems"] == 0 and local["routes"]
+    assert (await get(api, "/routes", types="or", **OLD))["routes"] == []
+    assert (await api.get("/routes", params={"types": "xx"})).status_code == 422
+
+
 async def test_routes_need_cargo_size_without_docking(engine):
     app = create_app(engine)
     transport = httpx.ASGITransport(app=app)

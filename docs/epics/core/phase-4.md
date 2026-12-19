@@ -13,7 +13,7 @@ First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filte
   - [x] `TreeTable` component, and Routes and the dock panel's best trades grouped by item (`/routes?group=item`, [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12)).
   - [x] Producers as a tree ([#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14)).
   - [x] Market stations collapsible ([#13](https://github.com/bezurn004/erums-virtual-organizer/issues/13)), Stock grouped by type with a name search ([#15](https://github.com/bezurn004/erums-virtual-organizer/issues/15); in-game `stock -t` waits for the item-class probe).
-- [ ] Routes page boxes for "this system only", "buy here" and item types, matching `-l`, `-bl` and `-t`.
+- [x] Routes page boxes for "this system only", "buy here" and item types, matching `-l`, `-bl` and `-t`.
 
 From the community plugin comparison ([community-plugins.md](../../community-plugins.md), 2026-12-18):
 

@@ -74,6 +74,16 @@ class Names:
     def is_trade_good(self, item_type_id: int | None) -> bool:
         return item_type_id in self.trade_goods
 
+    def command_type(self, item_type_id: int | None) -> str:
+        """The in-game -t code: or (seed class Ores), sc (Ship and Station
+        Components) or tg (everything else)."""
+        cls = self.item_class.get(item_type_id)
+        if cls == "Ores":
+            return "or"
+        if cls == "Ship and Station Components":
+            return "sc"
+        return "tg"
+
     def goods_type(self, item_type_id: int | None) -> str:
         """trade_goods, ores or gear (docs/specs/shared-filters.md, item_types).
 

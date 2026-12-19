@@ -104,3 +104,28 @@ test("empty result says how to get data", async () => {
   renderWithClient(<RoutePlanner />);
   expect(await screen.findByText(/Dock at more stations/)).toBeInTheDocument();
 });
+
+test("boxes like the command flags -l, -bl and -t go into the request", async () => {
+  const calls = mockApi({ "/routes": ROUTES });
+  renderWithClient(<RoutePlanner />);
+  await screen.findByText("Consumer Electronics");
+  fireEvent.click(screen.getByLabelText("This system only"));
+  fireEvent.click(screen.getByLabelText("Buy at the station I'm docked at"));
+  fireEvent.click(screen.getByLabelText("Ores"));
+  fireEvent.click(screen.getByLabelText("Trade goods"));
+  await screen.findByText("Consumer Electronics");
+  // Types keep the command's order (tg before or), whatever order they were ticked in.
+  expect(calls.at(-1)).toBe(
+    "/routes?sort=hold&group=item&this_system=true&buy_here=true&types=tg%2Cor",
+  );
+  fireEvent.click(screen.getByLabelText("Ores"));
+  await screen.findByText("Consumer Electronics");
+  expect(calls.at(-1)).toMatch(/&types=tg$/);
+});
+
+test("buy here while in space explains itself", async () => {
+  mockApi({ "/routes": { status: 422, detail: "buy_here needs you docked at a station" } });
+  window.location.hash = "#/routes?buy_here=true";
+  renderWithClient(<RoutePlanner />);
+  expect(await screen.findByText(/buy_here needs you docked/)).toBeInTheDocument();
+});

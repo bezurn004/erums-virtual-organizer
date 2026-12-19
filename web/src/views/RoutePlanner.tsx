@@ -110,6 +110,12 @@ export function RouteTree({
   );
 }
 
+/** The in-game -t codes the page offers (sc, ship components, comes with the Phase 4 probe). */
+const TYPES = [
+  ["tg", "Trade goods"],
+  ["or", "Ores"],
+] as const;
+
 const FIELDS = [
   ["cargo_cu", "Cargo (cu)", "your ship"],
   ["credits", "Credits", "no limit"],
@@ -124,20 +130,34 @@ export function RoutePlanner() {
   const q = (k: string) => query.get(k) ?? undefined;
   // TanStack Query compares these by value, so a new object each render is fine.
   const params = {
-      cargo_cu: q("cargo_cu"),
-      credits: q("credits"),
-      max_jumps: q("max_jumps"),
-      max_systems: q("max_systems"),
-      max_age_days: q("max_age_days"),
-      limit: q("limit"),
-      sort: q("sort") ?? "hold",
-      group: "item",
-      allow_grayspace: q("allow_grayspace"),
-      allow_serco: q("allow_serco"),
+    cargo_cu: q("cargo_cu"),
+    credits: q("credits"),
+    max_jumps: q("max_jumps"),
+    max_systems: q("max_systems"),
+    max_age_days: q("max_age_days"),
+    limit: q("limit"),
+    sort: q("sort") ?? "hold",
+    group: "item",
+    allow_grayspace: q("allow_grayspace"),
+    allow_serco: q("allow_serco"),
     from_station: q("from_station"),
+    this_system: q("this_system"),
+    buy_here: q("buy_here"),
+    types: q("types"),
+  };
+  // Item types as the in-game -t flag; none ticked means every type.
+  const types = new Set((q("types") ?? "").split(",").filter(Boolean));
+  const toggleType = (code: string, on: boolean) => {
+    const next = new Set(types);
+    if (on) next.add(code);
+    else next.delete(code);
+    set({ types: [...TYPES.map(([c]) => c)].filter((c) => next.has(c)).join(",") || undefined });
   };
   const res = useApi<S["RoutesResponse"]>("/routes", params);
-  const needsCargo = res.error instanceof ApiError && res.error.status === 422;
+  const needsCargo =
+    res.error instanceof ApiError &&
+    res.error.status === 422 &&
+    res.error.detail.includes("cargo_cu");
   const skipped = res.data
     ? Object.entries(res.data.skipped).filter(([, n]) => n > 0)
     : [];
@@ -184,6 +204,38 @@ export function RoutePlanner() {
           />
           Serco space
         </label>
+      </form>
+      <form className="filters" onSubmit={(e) => e.preventDefault()} aria-label="like the command">
+        <label className="check" title="Like /vtrade routes -l">
+          <input
+            type="checkbox"
+            checked={q("this_system") === "true"}
+            onChange={(e) => set({ this_system: e.target.checked ? "true" : undefined })}
+          />
+          This system only
+        </label>
+        <label className="check" title="Like /vtrade routes -bl">
+          <input
+            type="checkbox"
+            checked={q("buy_here") === "true"}
+            onChange={(e) => set({ buy_here: e.target.checked ? "true" : undefined })}
+          />
+          Buy at the station I'm docked at
+        </label>
+        {TYPES.map(([code, label]) => (
+          <label key={code} className="check" title={`Like /vtrade routes -t ${code}`}>
+            <input
+              type="checkbox"
+              checked={types.has(code)}
+              onChange={(e) => toggleType(code, e.target.checked)}
+            />
+            {label}
+          </label>
+        ))}
+        <span className="muted small">
+          {types.size === 0 ? "all item types" : ""} (as <code>-l</code>, <code>-bl</code>,{" "}
+          <code>-t</code>)
+        </span>
       </form>
 
       {params.from_station && (

@@ -465,6 +465,13 @@ export interface components {
             allow_serco: boolean;
             /** Sort */
             sort: string;
+            /**
+             * From Station
+             * @description Set by from_station or buy_here
+             */
+            from_station?: number | null;
+            /** Types */
+            types?: string | null;
         };
         /** RouteStation */
         RouteStation: {
@@ -923,6 +930,12 @@ export interface operations {
                 sort?: string;
                 /** @description Routes to return; with group=item, items */
                 limit?: number;
+                /** @description Only stations in the system you are in (the in-game -l flag) */
+                this_system?: boolean;
+                /** @description Only goods bought at the station you are docked at (-bl) */
+                buy_here?: boolean;
+                /** @description Item types, as the in-game -t flag: tg (trade goods), or (ores), sc (ship components). Default: every type */
+                types?: string | null;
                 /** @description item: one group per item, items ranked by their best route; within an item, by profit, then nearest buy station, then nearest sell station */
                 group?: "item" | null;
                 char?: string | null;
