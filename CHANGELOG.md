@@ -11,6 +11,7 @@ While the version starts with `0.`, any minor version may change the protocol or
 - Dependabot now raises one pull request a week covering Python, npm, Docker and GitHub Actions updates, instead of one per package.
 
 ### Added
+- Route planner boxes that work like the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`) and item types (`-t`); `/routes` gains `this_system`, `buy_here` and `types`. A test checks that page and command list the same routes ([#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17)).
 - Market page: each station is a collapsible section showing its number of prices and the age of the newest, with Expand all / Collapse all ([#13](https://github.com/bezurn004/vendetta-trade-plugin/issues/13)). Stock page: grouped by trade goods, ores and gear with totals, and a name search where words match in any order (`ore prem` finds "Premium Ferric Ore"); `/stockpile` items gain `type` ([#15](https://github.com/bezurn004/vendetta-trade-plugin/issues/15)).
 - Project conventions for contributors: issue and pull request templates, labels and milestones, Conventional Commits check on PR titles, Dependabot, CodeQL, CONTRIBUTING, SECURITY and this changelog. Guide in `docs/conventions.md`.
 - Universe map seed data: `db-batch/seed/system_links.csv` (the 34 system-to-system links) and rough map positions (`map_x`, `map_y`) in `systems.csv`, loaded by `vtrade-seed` (migration `0004`). Route system counts and the in-game `-j` range now work in systems you have not flown to yet.

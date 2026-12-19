@@ -30,8 +30,6 @@ MAX_LINES = 60  # the plugin shows 10 at a time
 DEFAULT_MAX_AGE_DAYS = 7.0
 LIST_LIMIT = 30
 
-ORES = "Ores"
-SHIP_COMPONENTS = "Ship and Station Components"
 TYPE_NAMES = {"tg": "trade goods", "or": "ores", "sc": "ship components"}
 
 USAGE = {
@@ -215,12 +213,7 @@ class Ctx:
         return f"{st.name} ({st.label})" if with_location else st.name
 
     def type_of(self, item_type_id: int) -> str:
-        cls = self.names.item_class.get(item_type_id)
-        if cls == ORES:
-            return "or"
-        if cls == SHIP_COMPONENTS:
-            return "sc"
-        return "tg"
+        return self.names.command_type(item_type_id)
 
 
 def range_params(ctx: Ctx, args: Args, **extra) -> tuple[routes.RouteParams, str]:

@@ -26,7 +26,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /prices/latest?station=&item=&max_age_days=` | Latest buy and sell price per station and item. `item` is an item type ID or a commodity name |
 | `GET /prices/history?item=&station=&max_age_days=` | Every price seen for an item, oldest first (default 90 days) |
 | `GET /items?priced=&max_age_days=` | Commodities with a known item type, and at how many stations each has a fresh price. `priced=true`: only those with one |
-| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&sort=&limit=&group=` | Ranked trade routes (below); `group=item` groups them by item |
+| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&this_system=&buy_here=&types=&sort=&limit=&group=` | Ranked trade routes (below); `group=item` groups them by item. `this_system`, `buy_here` and `types=tg,or,sc` work like the in-game `-l`, `-bl` and `-t` flags, using where the character was last seen |
 | `GET /producer-map?item=&max_age_days=` | Station × commodity classification (below) |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
 | `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere. Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |

@@ -7,6 +7,7 @@ later" so ages are predictable.
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -219,3 +220,61 @@ async def test_query_over_the_connection(loaded):  # noqa: F811
     assert reply == {"nack": "q-ledger", "error": "query needs protocol v2"}
     reply = await server.handle_line(json.dumps(query("fly")).encode())
     assert reply["lines"] == ["Unknown query: fly. Try /vtrade help."]
+
+
+# The Routes page with the same filters lists the same routes (issue #17) ---------
+
+
+async def page_routes(engine, **params):
+    import httpx
+
+    from vtrade.api.app import create_app
+
+    transport = httpx.ASGITransport(app=create_app(engine))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        r = await client.get("/routes", params={"max_age_days": 100000, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def station(text):
+    """'Aeron's Patience (Deneb I-12) 520 (2 h old)' -> "Aeron's Patience"."""
+    text = re.sub(r" [\d,]+( \(.*\))?$", "", text)
+    return re.sub(r" \([^)]*\)$", "", text)
+
+
+def command_routes(lines):
+    """(item, buy station, sell station, profit) of the buy-and-sell lines."""
+    out = []
+    for ln in lines[1:]:
+        if not ln.startswith("[") or ": buy " not in ln:
+            continue
+        item, rest = ln.split("] ", 1)[1].split(": buy ", 1)
+        buy, rest = rest.split(" -> ", 1)
+        sell = rest.split(", +", 1)[0]
+        profit = int(rest.split(", +", 1)[1].split(" ", 1)[0].replace(",", ""))
+        out.append((item, station(buy), station(sell), profit))
+    return out
+
+
+@pytest.mark.parametrize(
+    ("flags", "params"),
+    [
+        ((), {}),
+        (("-l",), {"this_system": True}),
+        (("-bl",), {"buy_here": True}),
+        (("-t", "tg,or"), {"types": "tg,or"}),
+        (("-l", "-bl", "-t", "or"), {"this_system": True, "buy_here": True, "types": "or"}),
+    ],
+)
+async def test_routes_page_matches_command(loaded, flags, params):  # noqa: F811
+    # The command uses the free hold and credits from the game; the page gets them
+    # as boxes. The command's default type is trade goods.
+    lines = await ask(loaded, "routes", *flags)
+    params = {"types": "tg", **params}
+    page = await page_routes(loaded, cargo_cu=48, credits=152252, limit=30, **params)
+    got = [
+        (r["item_name"], r["buy_at"]["name"], r["sell_at"]["name"], r["profit_per_hold"])
+        for r in page["routes"]
+    ]
+    assert got == command_routes(lines)

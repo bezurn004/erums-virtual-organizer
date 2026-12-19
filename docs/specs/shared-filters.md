@@ -74,9 +74,9 @@ A shared `TreeTable` component in `web/src/components/`: a table whose rows can 
 
 **Route order ([#12](https://github.com/bezurn004/vendetta-trade-plugin/issues/12), built).** Items are ranked by the profit of their best route (per hold, or the page's sort). Within an item, routes are ordered by profit, then by how close the buy station is to you (systems, then jumps), then by how close the sell station is to the buy station. The API returns this order (`group=item` on `/routes` returns `items: [{item, best, routes: [...]}]`), so the page and `/vtrade routes` agree. Built: `routes` in each group includes the best route first; "close to you" uses `near_sector`, or else where you were last seen; `limit` counts items. `/vtrade routes` still lists single routes; grouping its answer comes with the in-game filter work.
 
-### Routes page filters to match the commands ([#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17))
+### Routes page filters to match the commands ([#17](https://github.com/bezurn004/vendetta-trade-plugin/issues/17), built)
 
-The Routes page gains three boxes, equal to the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`, uses `from_station`) and the item types (`-t`, from the shared filters). With the same values, page and command list the same routes in the same order.
+The Routes page gains three boxes, equal to the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`, uses `from_station`) and the item types (`-t`, from the shared filters). With the same values, page and command list the same routes in the same order. Built as `/routes` parameters `this_system`, `buy_here` (the station you are docked at, from your newest dock) and `types` (in-game codes `tg`, `or`, `sc`; the page offers `tg` and `or` until ship components arrive with the probe). The command fills cargo and credits from the game (free hold, credits on hand); on the page they are the Cargo and Credits boxes, so set those to compare. `tests/test_queries.py` checks that the two agree on the sample data. Until the shared filters exist, no type ticked on the page means every type, while the command defaults to trade goods.
 
 ## Acceptance checks
 
