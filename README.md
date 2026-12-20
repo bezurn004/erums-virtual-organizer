@@ -146,7 +146,7 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 
 | Address | What it shows |
 | --- | --- |
-| http://127.0.0.1:8000/routes | The best trades for your hold: buy here, sell there, profit per hold and per unit, and jumps. Add `?cargo_cu=60&credits=50000` to set your cargo space and budget; Grayspace and Serco are left out unless you add `allow_grayspace=true` or `allow_serco=true`. |
+| http://127.0.0.1:8000/routes | The best trades for your hold: buy here, sell there, profit per hold and per unit, and jumps. Add `?cargo_cu=60&credits=50000` to set your cargo space and budget. Your shared filters (set from the Filters line in the web UI) decide the spaces, range and goods; add `filters=none` to ignore them. |
 | http://127.0.0.1:8000/stockpile | What you own and where, with the best known price for it |
 | http://127.0.0.1:8000/ledger | Your trades, credits spent and earned, and profit |
 | http://127.0.0.1:8000/prices/latest?item=Optics | The latest prices for one item at every station |

@@ -43,6 +43,22 @@ test("the API's own pages still work beside the app", async ({ request }) => {
   expect((await request.get("/docs")).ok()).toBe(true);
 });
 
+test("saving a filter changes every page", async ({ page }) => {
+  await page.goto("/#/routes?max_age_days=100000");
+  const routes = page.getByRole("table", { name: "routes" });
+  await expect(routes).toContainText("Consumer Electronics");
+  await page.getByRole("button", { name: /Filters:/ }).click();
+  await page.getByLabel("Goods to leave out").fill("consumer electronics");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: /Filters:.*1 left out/ })).toBeVisible();
+  await expect(routes).not.toContainText("Consumer Electronics");
+  // Back to the defaults, for the other tests.
+  await page.getByRole("button", { name: /Filters:/ }).click();
+  await page.getByRole("button", { name: "Back to defaults" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(routes).toContainText("Consumer Electronics");
+});
+
 // Runs last: it adds a docking. Sends it to ingest the way the plugin does.
 test("the dock panel follows a new docking without a reload", async ({ page }) => {
   const net = await import("node:net");

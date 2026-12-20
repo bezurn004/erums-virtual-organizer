@@ -1,4 +1,5 @@
 import { useApi, type S } from "./api/client";
+import { FilterBar } from "./components/FilterBar";
 import { useLive, type LiveStatus } from "./lib/live";
 import { buildHash, useHash } from "./lib/router";
 import { DockPanel } from "./views/DockPanel";
@@ -56,6 +57,7 @@ export function App() {
           ● {LIVE_TEXT[live]}
         </span>
       </header>
+      <FilterBar />
       <main>
         <View />
       </main>

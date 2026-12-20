@@ -9,6 +9,8 @@ First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filte
 
 - [x] Shared filters: `preferences` table, `GET`/`PUT /preferences`, applied by every analysis endpoint and query answer ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16)).
 - [ ] Filter bar and panel in the web UI; `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
+  - [x] Filter bar and panel in the web UI.
+  - [ ] `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
 - [x] `TreeTable` component; Routes grouped by item (`/routes?group=item`), Market stations collapsible, Producers as a tree, Stock grouped by type with a name search.
   - [x] `TreeTable` component, and Routes and the dock panel's best trades grouped by item (`/routes?group=item`, [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12)).
   - [x] Producers as a tree ([#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14)).
