@@ -1,29 +1,33 @@
-"""The API service (Phase 2): read-only endpoints over the database.
+"""The API service: endpoints over the database.
 
 Run with `evo-api` (uvicorn on API_HOST:API_PORT, 0.0.0.0:8000 in the
 container, published as 127.0.0.1:8000). Interactive docs are at /docs.
-The ingest service owns the schema: it runs the migrations, and this
-service only reads.
+The ingest service owns the schema: it runs the migrations. This service
+reads game data and writes only the player's shared filters
+(PUT /preferences, decision 0016).
 """
 
 from __future__ import annotations
 
+import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
 from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
 from evo import __version__, config
+from evo import filters as flt
 from evo.analysis import markets, routes
 from evo.api import models
-from evo.api.live import LiveHub
+from evo.api.live import LiveHub, local_origin
 from evo.data import (
     Names,
     UnknownItem,
@@ -48,7 +52,6 @@ from evo.db.schema import (
     transactions,
 )
 
-DEFAULT_MAX_AGE_DAYS = 7.0
 # rank_routes limit when grouping: every route, so each item keeps all of its own.
 ALL_ROUTES = 100_000
 
@@ -132,7 +135,97 @@ async def _conn(request: Request) -> AsyncIterator[AsyncConnection]:
 
 
 Conn = Annotated[AsyncConnection, Depends(_conn)]
-MaxAge = Annotated[float, Query(gt=0, description="Ignore prices older than this many days")]
+MaxAge = Annotated[
+    float | None,
+    Query(gt=0, description="Ignore prices older than this many days. Default: your filters"),
+]
+MaxSystems = Annotated[
+    int | None,
+    Query(ge=0, description="Only stations within this many systems of you. Default: your filters"),
+]
+SpacesParam = Annotated[
+    str | None,
+    Query(
+        pattern="^[A-Za-z]+(,[A-Za-z]+)*$",
+        description="Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). "
+        "Default: your filters",
+    ),
+]
+FiltersOff = Annotated[
+    Literal["none"] | None,
+    Query(
+        alias="filters",
+        description="none: ignore your stored filters for this answer (every type and space, "
+        "no range)",
+    ),
+]
+Char = Annotated[
+    str | None, Query(description="Whose filters and position to use. Default: the last seen")
+]
+FILTERS_HEADER = "X-EVO-Filters"
+
+
+def _spaces(value: str | None) -> list[str] | None:
+    """A spaces parameter in the game's spelling; unknown names are left for
+    Filters to refuse."""
+    if value is None:
+        return None
+    known = {s.lower(): s for s in flt.SPACES}
+    return [known.get(v.strip().lower(), v.strip()) for v in value.split(",") if v.strip()]
+
+
+def _bad_filters(exc: ValidationError) -> HTTPException:
+    first = exc.errors()[0]
+    where = ".".join(str(p) for p in first["loc"])
+    return HTTPException(422, f"{where}: {first['msg']}")
+
+
+def _scope(stored, names, char, updated_at, off, **overrides) -> flt.Scope:
+    try:
+        return flt.make_scope(
+            stored, names, char=char, updated_at=updated_at, off=off == "none", **overrides
+        )
+    except ValidationError as exc:
+        raise _bad_filters(exc) from exc
+
+
+async def _resolve(conn, names, char, off, **overrides) -> flt.Scope:
+    stored, updated_at = await flt.load(conn, char)
+    return _scope(stored, names, char, updated_at, off, **overrides)
+
+
+async def _station_ok(
+    conn: AsyncConnection, names: Names, scope: flt.Scope
+) -> Callable[[int], bool]:
+    """Whether prices from a station count: its space, the exclusions, and
+    max_systems from where you are (when that is known)."""
+    reach = None
+    if scope.filters.max_systems is not None:
+        here = (await _whereabouts(conn, scope.char))[3]
+        if here is not None:
+            params = routes.RouteParams(
+                cargo_cu=1, max_systems=scope.filters.max_systems, near_sector=here
+            )
+            reach = routes.Reach(await load_links(conn), params, await load_system_links(conn))
+
+    def ok(station_id: int) -> bool:
+        st = names.stations.get(station_id)
+        if st is None:
+            return True
+        return scope.station_ok(st) and (reach is None or reach.in_range(st))
+
+    return ok
+
+
+def _local(request: Request) -> bool:
+    """Only pages served from this PC (or tools with no Origin) may write:
+    a web site open in the same browser must not change your filters."""
+    return local_origin(request.headers.get("origin"))
+
+
+def _tell(response: Response, scope: flt.Scope) -> None:
+    """List answers carry the applied filters in a header (the body is a list)."""
+    response.headers[FILTERS_HEADER] = json.dumps(scope.describe())
 
 
 def _now() -> datetime:
@@ -236,6 +329,52 @@ def _add_routes(app: FastAPI) -> None:
             "inventory_at": _iso(snap.taken_at) if snap else None,
         }
 
+    # Shared filters ------------------------------------------------------
+
+    @app.get("/preferences", tags=["you"])
+    async def get_preferences(conn: Conn, char: Char = None) -> models.Preferences:
+        """Your shared filters: the stored ones, or the defaults if none are saved."""
+        char = await default_char(conn, char)
+        stored, updated_at = await flt.load(conn, char)
+        return {
+            "char": char,
+            "filters": stored,
+            "stored": updated_at is not None,
+            "updated_at": _iso(updated_at),
+            "defaults": flt.DEFAULTS,
+        }
+
+    @app.put("/preferences", tags=["you"])
+    async def put_preferences(
+        request: Request,
+        new: Annotated[
+            flt.Filters, Body(description="Every filter; a missing one gets its default")
+        ],
+        char: Char = None,
+    ) -> models.Preferences:
+        """Replace your shared filters. Names of excluded systems, stations and
+        items are checked and stored as the game spells them. Open pages are
+        told on WS /live ({"type": "preferences"})."""
+        if not _local(request):
+            raise HTTPException(403, "filters can only be changed from this PC")
+        async with request.app.state.engine.begin() as conn:
+            char = await default_char(conn, char)
+            if char is None:
+                raise HTTPException(422, "char is needed: no character is recorded yet")
+            names = await Names(conn).load()
+            try:
+                new = flt.canonical(new, names)
+            except flt.UnknownNames as exc:
+                raise HTTPException(422, str(exc)) from exc
+            updated_at = await flt.save(conn, char, new)
+        return {
+            "char": char,
+            "filters": new,
+            "stored": True,
+            "updated_at": _iso(updated_at),
+            "defaults": flt.DEFAULTS,
+        }
+
     # Stations ------------------------------------------------------------
 
     @app.get("/stations", tags=["stations"])
@@ -314,45 +453,96 @@ def _add_routes(app: FastAPI) -> None:
     @app.get("/prices/latest", tags=["prices"])
     async def prices_latest(
         conn: Conn,
-        station: int | None = None,
-        item: Annotated[str | None, Query(description="Item type ID or name")] = None,
-        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
+        response: Response,
+        station: Annotated[
+            int | None, Query(description="One station; its prices skip the station filters")
+        ] = None,
+        item: Annotated[
+            str | None,
+            Query(description="Item type ID or name; a named item skips the item filters"),
+        ] = None,
+        max_age_days: MaxAge = None,
+        max_systems: MaxSystems = None,
+        spaces: SpacesParam = None,
+        filters: FiltersOff = None,
+        char: Char = None,
     ) -> list[models.PriceRow]:
-        """The newest buy and sell price per station and item."""
+        """The newest buy and sell price per station and item, within your filters.
+
+        The applied filters are in the X-EVO-Filters header."""
         names = await Names(conn).load()
-        since = _now() - timedelta(days=max_age_days)
+        char = await default_char(conn, char)
+        scope = await _resolve(
+            conn,
+            names,
+            char,
+            filters,
+            max_price_age_days=max_age_days,
+            max_systems=max_systems,
+            spaces=_spaces(spaces),
+        )
+        _tell(response, scope)
+        since = _now() - timedelta(days=scope.max_age_days)
         q = select(latest_prices).where(
             or_(latest_prices.c.buy_observed_at >= since, latest_prices.c.sell_observed_at >= since)
         )
+        station_ok = await _station_ok(conn, names, scope)
+        item_ok = scope.item_ok
         if station is not None:
             q = q.where(latest_prices.c.station_id == station)
+            station_ok = lambda _s: True  # noqa: E731 - you asked for this station
         if item is not None:
             q = q.where(latest_prices.c.item_type_id == names.item_id(item))
-        out = [_price_row(r, names, since) for r in (await conn.execute(q)).all()]
+            item_ok = lambda _i: True  # noqa: E731 - you asked for this item
+        out = [
+            _price_row(r, names, since)
+            for r in (await conn.execute(q)).all()
+            if station_ok(r.station_id) and item_ok(r.item_type_id)
+        ]
         out.sort(key=lambda m: (m["item_name"] or "", m["station"]["name"] or ""))
         return out
 
     @app.get("/items", tags=["prices"])
     async def list_items(
         conn: Conn,
-        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
+        response: Response,
+        max_age_days: MaxAge = None,
         priced: Annotated[
             bool, Query(description="Only items with a fresh price somewhere")
         ] = False,
+        max_systems: MaxSystems = None,
+        spaces: SpacesParam = None,
+        filters: FiltersOff = None,
+        char: Char = None,
     ) -> list[models.Item]:
-        """Commodities with a known item type, and how many stations have a price for each."""
+        """Commodities with a known item type, and how many stations have a price for each.
+
+        Items and stations outside your filters are not counted (X-EVO-Filters header)."""
         names = await Names(conn).load()
-        since = _now() - timedelta(days=max_age_days)
-        lp = latest_prices
-        counts = dict(
-            (
-                await conn.execute(
-                    select(lp.c.item_type_id, func.count())
-                    .where(or_(lp.c.buy_observed_at >= since, lp.c.sell_observed_at >= since))
-                    .group_by(lp.c.item_type_id)
-                )
-            ).all()
+        char = await default_char(conn, char)
+        scope = await _resolve(
+            conn,
+            names,
+            char,
+            filters,
+            max_price_age_days=max_age_days,
+            max_systems=max_systems,
+            spaces=_spaces(spaces),
         )
+        _tell(response, scope)
+        since = _now() - timedelta(days=scope.max_age_days)
+        station_ok = await _station_ok(conn, names, scope)
+        lp = latest_prices
+        counts: dict[int, int] = {}
+        for tid, sid in (
+            await conn.execute(
+                select(lp.c.item_type_id, lp.c.station_id).where(
+                    or_(lp.c.buy_observed_at >= since, lp.c.sell_observed_at >= since)
+                )
+            )
+        ).all():
+            if station_ok(sid):
+                counts[tid] = counts.get(tid, 0) + 1
         out = [
             {
                 "item_type_id": i.item_type_id,
@@ -361,7 +551,7 @@ def _add_routes(app: FastAPI) -> None:
                 "priced_at": counts.get(i.item_type_id, 0),
             }
             for i in names.items.values()
-            if not priced or counts.get(i.item_type_id)
+            if scope.item_ok(i.item_type_id) and (not priced or counts.get(i.item_type_id))
         ]
         out.sort(key=lambda r: r["item_name"].lower())
         return out
@@ -437,9 +627,15 @@ def _add_routes(app: FastAPI) -> None:
         near_sector: Annotated[
             int | None, Query(description="Where you are, for max_systems")
         ] = None,
-        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
-        allow_grayspace: bool = False,
-        allow_serco: bool = False,
+        max_age_days: MaxAge = None,
+        spaces: SpacesParam = None,
+        allow_grayspace: Annotated[
+            bool | None,
+            Query(description="Deprecated: true adds Grayspace to spaces, false drops it"),
+        ] = None,
+        allow_serco: Annotated[
+            bool | None, Query(description="Deprecated: true adds Serco to spaces, false drops it")
+        ] = None,
         from_station: int | None = None,
         to_station: int | None = None,
         sort: Annotated[str, Query(pattern="^(hold|unit|cu|jump)$")] = "hold",
@@ -459,7 +655,7 @@ def _add_routes(app: FastAPI) -> None:
             Query(
                 pattern="^(tg|or|sc)(,(tg|or|sc))*$",
                 description="Item types, as the in-game -t flag: tg (trade goods), or (ores), "
-                "sc (ship components). Default: every type",
+                "sc (ship components). Default: the item types in your filters",
             ),
         ] = None,
         group: Annotated[
@@ -469,27 +665,24 @@ def _add_routes(app: FastAPI) -> None:
                 "within an item, by profit, then nearest buy station, then nearest sell station"
             ),
         ] = None,
-        char: str | None = None,
+        filters: FiltersOff = None,
+        char: Char = None,
     ) -> models.RoutesResponse:
-        """Ranked trades: buy at one station, sell at another, best first."""
+        """Ranked trades: buy at one station, sell at another, best first.
+
+        Your stored filters apply; each parameter given overrides one of them
+        for this answer, and filters=none turns them all off."""
+        char = await default_char(conn, char)
         if cargo_cu is None:
-            cargo_cu = await last_cargo_max(conn, await default_char(conn, char))
+            cargo_cu = await last_cargo_max(conn, char)
             if not cargo_cu:
                 raise HTTPException(
                     422, "cargo_cu is needed: no docking with a known cargo size is recorded yet"
                 )
         names = await Names(conn).load()
         now = _now()
-        since = now - timedelta(days=max_age_days)
-        buys, sells = await load_quotes(conn, since)
-        if types:
-            kinds = set(types.split(","))
-            buys = [q for q in buys if names.command_type(q.item_type_id) in kinds]
-            sells = [q for q in sells if names.command_type(q.item_type_id) in kinds]
         if this_system or buy_here:
-            docked, _, is_docked, here_sector, _ = await _whereabouts(
-                conn, await default_char(conn, char)
-            )
+            docked, _, is_docked, here_sector, _ = await _whereabouts(conn, char)
             if this_system:
                 if here_sector is None:
                     raise HTTPException(422, "this_system needs your position: dock or jump once")
@@ -498,16 +691,48 @@ def _add_routes(app: FastAPI) -> None:
                 if not is_docked:
                     raise HTTPException(422, "buy_here needs you docked at a station")
                 from_station = docked.message["payload"].get("station_id")
-        links = await load_links(conn)
-        sys_links = await load_system_links(conn)
-        params = routes.RouteParams(
-            cargo_cu=cargo_cu,
-            credits=credits,
+        stored, updated_at = await flt.load(conn, char)
+        space_list = _spaces(spaces)
+        if allow_grayspace is not None or allow_serco is not None:
+            base = space_list or (flt.NO_FILTERS if filters == "none" else stored).spaces
+            space_list = flt.with_spaces(base, grayspace=allow_grayspace, serco=allow_serco)
+        scope = _scope(
+            stored,
+            names,
+            char,
+            updated_at,
+            filters,
             max_jumps=max_jumps,
             max_systems=max_systems,
+            max_price_age_days=max_age_days,
+            spaces=space_list,
+        )
+        if types:
+            scope.from_request = sorted({*scope.from_request, "item_types"})
+            kinds = set(types.split(","))
+
+            def keep(tid: int) -> bool:
+                return tid not in scope.excluded_items and names.command_type(tid) in kinds
+        else:
+            keep = scope.item_ok
+        buys, sells = await load_quotes(conn, now - timedelta(days=scope.max_age_days))
+        buys = [q for q in buys if keep(q.item_type_id)]
+        sells = [q for q in sells if keep(q.item_type_id)]
+        # A stored range counts from where you are; one given here keeps its
+        # old meaning (around near_sector, or else between the two stations).
+        max_systems = scope.filters.max_systems
+        if "max_systems" not in scope.from_request and max_systems is not None:
+            if near_sector is None:
+                near_sector = (await _whereabouts(conn, char))[3]
+            if near_sector is None:
+                max_systems = None  # where you are is not known yet
+        links = await load_links(conn)
+        sys_links = await load_system_links(conn)
+        params = scope.route_params(
+            cargo_cu=cargo_cu,
+            credits=credits,
+            max_systems=max_systems,
             near_sector=near_sector,
-            allow_grayspace=allow_grayspace,
-            allow_serco=allow_serco,
             from_station=from_station,
             to_station=to_station,
             sort=sort,
@@ -520,18 +745,19 @@ def _add_routes(app: FastAPI) -> None:
         if group == "item":
             here = near_sector
             if here is None:
-                here = (await _whereabouts(conn, await default_char(conn, char)))[3]
+                here = (await _whereabouts(conn, char))[3]
             groups = routes.group_by_item(ranked, links, sort, here, sys_links)[:limit]
             ranked = [g.best for g in groups]
         return {
             "params": {
                 "cargo_cu": cargo_cu,
                 "credits": credits,
-                "max_jumps": max_jumps,
+                "max_jumps": scope.filters.max_jumps,
                 "max_systems": max_systems,
-                "max_age_days": max_age_days,
-                "allow_grayspace": allow_grayspace,
-                "allow_serco": allow_serco,
+                "max_age_days": scope.max_age_days,
+                "spaces": scope.filters.spaces,
+                "allow_grayspace": "Grayspace" in scope.filters.spaces,
+                "allow_serco": "Serco" in scope.filters.spaces,
                 "sort": sort,
                 "from_station": from_station,
                 "types": types,
@@ -549,22 +775,49 @@ def _add_routes(app: FastAPI) -> None:
                 for g in groups
             ],
             "skipped": skipped,
+            "filters": scope.describe(),
         }
 
     @app.get("/producer-map", tags=["analysis"])
     async def producer_map(
         conn: Conn,
-        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
-        item: Annotated[str | None, Query(description="Item type ID or name")] = None,
+        response: Response,
+        max_age_days: MaxAge = None,
+        item: Annotated[
+            str | None,
+            Query(description="Item type ID or name; a named item skips the item filters"),
+        ] = None,
+        max_systems: MaxSystems = None,
+        spaces: SpacesParam = None,
+        filters: FiltersOff = None,
+        char: Char = None,
     ) -> list[models.ProducerRow]:
-        """Which stations make an item cheaply, and which pay well for it."""
+        """Which stations make an item cheaply, and which pay well for it.
+
+        Only stations and items within your filters (X-EVO-Filters header)."""
         names = await Names(conn).load()
-        since = _now() - timedelta(days=max_age_days)
+        char = await default_char(conn, char)
+        scope = await _resolve(
+            conn,
+            names,
+            char,
+            filters,
+            max_price_age_days=max_age_days,
+            max_systems=max_systems,
+            spaces=_spaces(spaces),
+        )
+        _tell(response, scope)
+        since = _now() - timedelta(days=scope.max_age_days)
+        station_ok = await _station_ok(conn, names, scope)
+        item_ok = scope.item_ok
         q = select(latest_prices)
         if item is not None:
             q = q.where(latest_prices.c.item_type_id == names.item_id(item))
+            item_ok = lambda _i: True  # noqa: E731 - you asked for this item
         rows = []
         for r in (await conn.execute(q)).all():
+            if not (station_ok(r.station_id) and item_ok(r.item_type_id)):
+                continue
             buy = r.buy_price if r.buy_observed_at and r.buy_observed_at >= since else None
             sell = r.sell_price if r.sell_observed_at and r.sell_observed_at >= since else None
             if buy or sell:
@@ -585,9 +838,12 @@ def _add_routes(app: FastAPI) -> None:
 
     @app.get("/shortages", tags=["analysis"])
     async def shortages(
-        conn: Conn, max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS
+        conn: Conn, max_age_days: MaxAge = None, char: Char = None
     ) -> list[models.ShortageList]:
         """The stations' "reserves running low" lists, newest first."""
+        if max_age_days is None:
+            stored, _ = await flt.load(conn, await default_char(conn, char))
+            max_age_days = stored.max_price_age_days
         since = _now() - timedelta(days=max_age_days)
         rows = (
             await conn.execute(
@@ -606,12 +862,31 @@ def _add_routes(app: FastAPI) -> None:
     @app.get("/stockpile", tags=["you"])
     async def stockpile(
         conn: Conn,
-        char: str | None = None,
-        max_age_days: MaxAge = DEFAULT_MAX_AGE_DAYS,
+        char: Char = None,
+        max_age_days: MaxAge = None,
+        max_systems: MaxSystems = None,
+        spaces: SpacesParam = None,
+        filters: FiltersOff = None,
     ) -> models.StockpileResponse:
-        """What you own and where, from the newest inventory snapshot, with its value."""
+        """What you own and where, from the newest inventory snapshot, with its value.
+
+        Everything you own is listed; the best sell price comes only from
+        stations within your filters."""
         char = await default_char(conn, char)
-        return await stockpile_data(conn, char, max_age_days)
+        names = await Names(conn).load()
+        scope = await _resolve(
+            conn,
+            names,
+            char,
+            filters,
+            max_price_age_days=max_age_days,
+            max_systems=max_systems,
+            spaces=_spaces(spaces),
+        )
+        data = await stockpile_data(
+            conn, char, scope.max_age_days, await _station_ok(conn, names, scope)
+        )
+        return {**data, "filters": scope.describe()}
 
     @app.get("/ledger", tags=["you"])
     async def ledger(

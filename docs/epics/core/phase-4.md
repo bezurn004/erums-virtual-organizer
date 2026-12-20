@@ -5,9 +5,9 @@
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
-First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filters.md), decision 0016, Proposed):
+First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filters.md), decision 0016):
 
-- [ ] Shared filters: `preferences` table, `GET`/`PUT /preferences`, applied by every analysis endpoint and query answer.
+- [x] Shared filters: `preferences` table, `GET`/`PUT /preferences`, applied by every analysis endpoint and query answer ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16)).
 - [ ] Filter bar and panel in the web UI; `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
 - [x] `TreeTable` component; Routes grouped by item (`/routes?group=item`), Market stations collapsible, Producers as a tree, Stock grouped by type with a name search.
   - [x] `TreeTable` component, and Routes and the dock panel's best trades grouped by item (`/routes?group=item`, [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12)).

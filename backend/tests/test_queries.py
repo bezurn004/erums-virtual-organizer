@@ -98,14 +98,18 @@ async def test_routes(loaded):  # noqa: F811
     lines = await ask(loaded, "routes")
     print("\n".join(lines))
     assert lines == [
-        "Routes in the whole known universe (trade goods), free 48 of 60 cu, 152,252 cr:",
+        # The default item_types filter: trade goods and ores.
+        "Routes in the whole known universe (trade goods, ores), free 48 of 60 cu, 152,252 cr:",
         # 48 x (520 - 466); Aeron's price is a best-price report.
         "[1] Consumer Electronics: buy Ellias Stand 466 (2 h old) -> Aeron's Patience 520"
         " (2 h old), +2,592 (48 cu, 0 sys)",
-        "[2] NanoFeed: buy Deneb Meditation 125 (2 h old) -> Ellias Stand 131 (2 h old),"
+        # Precious Metals is an ore: 2 x (340 - 63 paid).
+        "[2] Precious Metals: own 2 in your hold -> Deneb Meditation (Deneb K-5) 340"
+        " (2 h old), +554 (2 cu, 0 sys)",
+        "[3] NanoFeed: buy Deneb Meditation 125 (2 h old) -> Ellias Stand 131 (2 h old),"
         " +288 (48 cu, 0 sys)",
         # Owned: 10 x (118 - 110 paid); not sold here, where the goods are.
-        "[3] NanoFeed: own 10 in your hold -> Deneb Meditation (Deneb K-5) 118 (2 h old),"
+        "[4] NanoFeed: own 10 in your hold -> Deneb Meditation (Deneb K-5) 118 (2 h old),"
         " +80 (10 cu, 0 sys)",
     ]
     ores = await ask(loaded, "routes", "-t", "or")
@@ -116,15 +120,15 @@ async def test_routes(loaded):  # noqa: F811
     broke = {**DOCKED_ELLIAS, "credits": 0}
     lines = await ask(loaded, "routes", context=broke)
     assert lines[1] == "Not enough credits to buy; showing goods you own"
-    assert lines[2].startswith("[1] NanoFeed: own 10")
+    assert lines[2].startswith("[1] Precious Metals: own 2")
     full = {**DOCKED_ELLIAS, "cargo_used": 60, "held": []}
     assert await ask(loaded, "routes", context=full) == [
-        "No routes in the whole known universe (trade goods). Dock at more stations, or check -t."
+        "No routes in the whole known universe (trade goods, ores). Dock at more stations, or check -t."
     ]
     # -j counts systems from here; no jumps are recorded, so only Deneb is in range.
     lines = await ask(loaded, "routes", "-j", "2")
-    assert lines[0].startswith("Routes within 2 systems (trade goods)")
-    assert len(lines) == 4
+    assert lines[0].startswith("Routes within 2 systems (trade goods, ores)")
+    assert len(lines) == 5
 
 
 async def test_routes_buy_local_and_errors(loaded):  # noqa: F811

@@ -171,9 +171,11 @@ Saved in the game's `config.ini` under `[EVO]`, shared by every character on the
 | `debug` | `NO` | `YES` prints a dump on every dock and shows refused updates in chat |
 | `open_on_login` | `NO` | `YES` opens the window when you enter the game |
 | `cargo_alert_pct` | `90` | Placeholder for a future mining alert |
-| `max_price_age_days` | `7` | Query commands ignore prices older than this many days |
-| `allow_grayspace` | `NO` | `YES` lets query commands include Grayspace stations |
-| `allow_serco` | `NO` | `YES` lets query commands include Serco stations |
+| `max_price_age_days` | `7` | No longer used: the shared filters decide (see below) |
+| `allow_grayspace` | `NO` | No longer used: the shared filters decide (see below) |
+| `allow_serco` | `NO` | No longer used: the shared filters decide (see below) |
+
+**Shared filters.** How old a price may be, which spaces you trade in, which kinds of goods count, how far to look, and the systems, stations and goods to leave out are now kept by the back end, per character, and used by every query command and web page. By default every space (Itani, Serco, UIT and Grayspace) and the whole known universe count, with trade goods and ores, so **Serco and Grayspace stations now appear in routes**. Until the web UI's filter panel and the `/evo filters` command arrive, change them through the API: open http://127.0.0.1:8000/docs, find `PUT /preferences`, and send for example `{"spaces": ["Itani", "UIT"], "exclude_systems": ["Latos"]}`.
 
 Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 

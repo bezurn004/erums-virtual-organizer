@@ -231,7 +231,7 @@ A numbered list can be chosen from until the next query replaces it, or for `cho
 
 ## Settings
 
-Planned for Phase 4: range, item types, valid space and price age move to the back end as shared filters, set with `/evo set <filter>` or the settings window and shown with `/evo filters` ([shared-filters.md](shared-filters.md), decision 0016, Proposed). The table below is today's.
+Phase 4: range, item types, valid space and price age have moved to the back end as shared filters ([shared-filters.md](shared-filters.md), decision 0016), and the query answers use them; the plugin's `max_price_age_days`, `allow_grayspace` and `allow_serco` are still sent but ignored. Setting them with `/evo set <filter>` or the settings window, and `/evo filters`, come next. The table below is the plugin's own.
 
 All adjustable values sit in the plugin's settings panel (`/evo` opens it) and can also be set with `/evo set <name> <value>`. They are saved per character.
 

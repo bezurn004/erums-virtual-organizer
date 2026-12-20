@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** back end (database, API, query answers), web UI, plugin settings
 - **Roadmap:** Core Phase 4, first part (see [phase-4.md](../epics/core/phase-4.md))
-- **Status:** Proposed in [decision 0016](../decisions/0016-shared-filters-and-tree-layout.md); Blair answered the open questions 2026-12-17
+- **Status:** Accepted ([decision 0016](../decisions/0016-shared-filters-and-tree-layout.md)); Blair answered the open questions 2026-12-17. Tree layout built. Shared filters: back end built ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16), first of three pull requests); the web UI filter bar and the plugin commands follow.
 - **Issues:** [#9](https://github.com/bezurn004/erums-virtual-organizer/issues/9) (this spec), [#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16) (global filters), [#19](https://github.com/bezurn004/erums-virtual-organizer/issues/19) (tree layout), [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12) (routes grouped by item), [#13](https://github.com/bezurn004/erums-virtual-organizer/issues/13) (market stations collapse), [#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14) (producer tree), [#15](https://github.com/bezurn004/erums-virtual-organizer/issues/15) (stock filters), [#17](https://github.com/bezurn004/erums-virtual-organizer/issues/17) (web filters to match `-l`, `-bl`, `-t`)
 
 ## Goal
@@ -38,7 +38,8 @@ How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = a
 The back end keeps one set of filters per character in a new `preferences` table (Alembic migration): `char` (primary key), the filters as JSON, and `updated_at`. A character with no row uses the defaults above. The filters are a preference, not recorded game data, so this is the first table the API writes to (see the decision record).
 
 - **API:** `GET /preferences?char=` returns the filters (stored or default) and `updated_at`. `PUT /preferences?char=` replaces them, after checking each value. Changes are sent on `WS /live` as `{"type": "preferences"}`, so an open page refreshes.
-- **Every analysis endpoint** (`/routes`, `/prices/latest`, `/producer-map`, `/stockpile`, `/items`, `/stations/{id}`) applies the stored filters by default. A query parameter overrides one filter for that request (`max_systems=2`), and `filters=none` turns them all off. Each answer gains `filters`: what was applied, and which values came from the request.
+- **Every analysis endpoint** (`/routes`, `/prices/latest`, `/producer-map`, `/stockpile`, `/items`) applies the stored filters by default. A query parameter overrides one filter for that request (`max_systems=2`, `spaces=Itani,UIT`, `max_age_days=3`), and `filters=none` turns them all off. Each answer gains `filters`: what was applied, and which values came from the request. Answers that are a JSON list (`/prices/latest`, `/items`, `/producer-map`) carry it in the `X-EVO-Filters` header instead, so their shape does not change.
+- **As built (back end):** `PUT /preferences` takes the whole set (a missing filter gets its default), checks every value, and stores excluded names as the game spells them: systems by name, stations by name, location (`Latos M-7`) or ID, items by name or item type ID; an unknown name is refused. It refuses requests whose `Origin` is another web site. Naming a `station` or `item` in a request asks for it whatever the filters. `/stations/{id}` shows a station's whole market (the dock panel uses it) and is not filtered. On `/stockpile` everything you own is listed; the filters decide where the best sell price may come from. A stored `max_systems` counts from where you are, and waits until that is known.
 - **In game:** query answers use the stored filters; a command flag overrides one for that command (`-j 2`, `-t or`). The plugin stops keeping `max_price_age_days`, `allow_grayspace` and `allow_serco` itself.
 
 ### Changing them
@@ -81,7 +82,7 @@ The Routes page gains three boxes, equal to the in-game flags: "This system only
 ## Acceptance checks
 
 - Saving a filter in the web UI changes the next `/evot routes` answer, and `/evo set` changes an open page within a few seconds, without a reload.
-- A command flag or a page box overrides a stored filter only for that answer; `filters=none` and an empty `preferences` table give today's results.
+- A command flag or a page box overrides a stored filter only for that answer; `filters=none` gives every item type and space with no range, and an empty `preferences` table gives the defaults above.
 - An old plugin (0.5.0) still gets answers, using the stored filters.
 - With the default filters (all spaces, whole universe), Grayspace and Serco stations appear in routes; switching a space off removes its systems at any range.
 - Every tree opens and closes with mouse and keyboard, starts collapsed, and remembers what was open after a reload.

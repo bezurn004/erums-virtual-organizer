@@ -227,6 +227,16 @@ inventory_items = Table(
     Index("ix_inventory_items_snapshot", "snapshot_id"),
 )
 
+# The player's shared filters, one row per character (migration 0005,
+# docs/specs/shared-filters.md). Written by the API, not by ingest.
+preferences = Table(
+    "preferences",
+    metadata,
+    Column("char", Text, primary_key=True),
+    Column("filters", JSONB, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+
 # Views. Kept in their own MetaData so Alembic does not try to create them
 # as tables; migration 0002 creates them.
 views = MetaData()

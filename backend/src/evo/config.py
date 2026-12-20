@@ -24,6 +24,9 @@ def seed_dir() -> Path:
     return Path(os.environ.get("EVO_SEED_DIR", default))
 
 
+# PostgreSQL NOTIFY channel for WS /live (evo.api.live).
+LIVE_CHANNEL = "evo_live"
+
 INGEST_HOST = os.environ.get("INGEST_HOST", "0.0.0.0")
 INGEST_PORT = int(os.environ.get("INGEST_PORT", "47700"))
 

@@ -61,13 +61,18 @@ SELLS = [
 ]
 
 
+SAFE = frozenset({"Itani", "Serco", "UIT"})
+
+
 def rank(**kw):
+    """Ranked routes; Grayspace is left out unless spaces says otherwise."""
+    kw.setdefault("spaces", SAFE)
     params = RouteParams(cargo_cu=kw.pop("cargo_cu", 60), **kw)
     return rank_routes(BUYS, SELLS, ITEMS, STATIONS, LINKS, params, NOW)
 
 
 def test_routes_ranked_by_profit_per_hold():
-    routes, skipped = rank()
+    routes, skipped = rank(spaces=SAFE)
     got = [
         (r.item.name, r.buy_station.station_id, r.sell_station.station_id, r.profit_per_hold)
         for r in routes
@@ -83,7 +88,7 @@ def test_routes_ranked_by_profit_per_hold():
         ("Ferric Ore", 1, 3, 1800),
     ]
     # Grayspace ore (buy at 4) is left out; so is the item with no volume.
-    assert skipped["risky_space"] == 1
+    assert skipped["space_off"] == 1
     assert skipped["no_volume"] == 1
 
 
@@ -111,13 +116,21 @@ def test_credits_limit_units():
     assert skipped["unaffordable"] >= 3
 
 
-def test_grayspace_allowed():
-    routes, _ = rank(allow_grayspace=True)
+def test_every_space_allowed_by_default():
+    assert RouteParams(cargo_cu=1).spaces is None
+    routes, _ = rank(spaces=None)
     ore = [r for r in routes if r.item.name == "Ferric Ore"]
     # 60 x (80 - 10) = 4,200 beats buying ore at Deneb Meditation.
     assert ore[0].buy_station.station_id == 4 and ore[0].profit_per_hold == 4200
     # No recorded path from Pelatus: the jump count is unknown.
     assert ore[0].jumps is None
+
+
+def test_excluded_stations_are_left_out():
+    routes, skipped = rank(spaces=SAFE, exclude_stations=frozenset({2}))
+    assert all(2 not in (r.buy_station.station_id, r.sell_station.station_id) for r in routes)
+    assert skipped["excluded"] > 0
+    assert [r.item.name for r in routes] == ["Ferric Ore"]
 
 
 def test_max_jumps_and_sorting():

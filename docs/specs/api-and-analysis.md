@@ -23,18 +23,22 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /health` | Liveness, whether the database is reachable, schema revision, message count |
 | `GET /stations?confirmed=` | Station list with location label (`Deneb K-5`), system name, space, and how many items have prices. `confirmed=true`: only stations docked at |
 | `GET /stations/{id}` | One station with the latest price of every item seen there |
-| `GET /prices/latest?station=&item=&max_age_days=` | Latest buy and sell price per station and item. `item` is an item type ID or a commodity name |
+| `GET /preferences?char=` | Your shared filters ([shared-filters.md](shared-filters.md)): the stored ones, or the defaults when none are saved (`stored: false`) |
+| `PUT /preferences?char=` | Replace your shared filters (JSON body; a missing filter gets its default). Excluded names are checked and stored as the game spells them; an unknown name is refused (422). Only from this PC: a request whose `Origin` is another site is refused (403). Open pages are told on `WS /live` (`{"type": "preferences"}`) |
+| `GET /prices/latest?station=&item=&max_age_days=&max_systems=&spaces=&filters=` | Latest buy and sell price per station and item, within your filters. `item` is an item type ID or a commodity name |
 | `GET /prices/history?item=&station=&max_age_days=` | Every price seen for an item, oldest first (default 90 days) |
-| `GET /items?priced=&max_age_days=` | Commodities with a known item type, and at how many stations each has a fresh price. `priced=true`: only those with one |
-| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&allow_grayspace=&allow_serco=&from_station=&to_station=&this_system=&buy_here=&types=&sort=&limit=&group=` | Ranked trade routes (below); `group=item` groups them by item. `this_system`, `buy_here` and `types=tg,or,sc` work like the in-game `-l`, `-bl` and `-t` flags, using where the character was last seen |
-| `GET /producer-map?item=&max_age_days=` | Station × commodity classification (below) |
+| `GET /items?priced=&max_age_days=&max_systems=&spaces=&filters=` | Commodities with a known item type that pass your item filters, and at how many stations within your filters each has a fresh price. `priced=true`: only those with one |
+| `GET /routes?cargo_cu=&credits=&max_jumps=&max_systems=&near_sector=&max_age_days=&spaces=&from_station=&to_station=&this_system=&buy_here=&types=&sort=&limit=&group=&filters=` | Ranked trade routes (below); `group=item` groups them by item. `this_system`, `buy_here` and `types=tg,or,sc` work like the in-game `-l`, `-bl` and `-t` flags, using where the character was last seen |
+| `GET /producer-map?item=&max_age_days=&max_systems=&spaces=&filters=` | Station × commodity classification (below), within your filters |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
-| `GET /stockpile?char=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price anywhere. Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |
+| `GET /stockpile?char=&max_age_days=&max_systems=&spaces=&filters=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price at a station within your filters (everything you own is listed). Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |
 | `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known |
 | `GET /state?char=` | Where you are (docked at a station, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
 | `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |
 
 `char` defaults to the character seen most recently.
+
+**Shared filters** ([shared-filters.md](shared-filters.md), decision 0016). `/routes`, `/prices/latest`, `/items`, `/producer-map` and `/stockpile` apply the character's stored filters (or the defaults). A parameter given in the request (`max_age_days`, `max_systems`, `max_jumps`, `spaces`, and on `/routes` `types`) overrides that one filter for this answer; `filters=none` turns them all off (every item type and space, no range; prices older than 7 days, or `max_age_days`, are still left out). Object answers carry what was applied in `filters` (`applied`, `from_request`, `off`, `updated_at`); list answers carry the same JSON in the `X-EVO-Filters` header. Naming a `station` or an `item` asks for it whatever the filters. `/stations/{id}` shows a station's whole market and is not filtered. `/shortages` uses the stored price age.
 
 ## Latest prices
 
@@ -51,8 +55,9 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 - Jumps = fewest recorded jumps between the two sectors (breadth-first search over `sector_links`, both directions); 0 in the same sector; `null` when no recorded path joins them. `max_jumps` keeps only routes with a known path that short.
 - Systems = fewest system changes between the two stations, over the same recorded jumps (a jump between sectors of different systems joins the two systems); 0 in the same system. `max_systems` keeps routes whose stations are at most that many systems apart; with `near_sector` (where you are), both stations must instead be within that many systems of it, which is what the in-game `-j` flag means. The universe map's system links (`system_links`, seeded from `db-batch/seed/system_links.csv`) are added to the recorded jumps, so system counts are known even for space you have not flown. Stations in systems that neither reaches count as too far. Jumps (sector to sector) are still only the ones you have made, so the jump count grows as you fly.
 - Sort by profit per hold (`sort=hold`, default), per unit (`unit`), per cu (`cu`) or per jump (`jump`, with unknown jump counts last).
-- Grayspace and Serco stations are left out unless `allow_grayspace` or `allow_serco` is set.
-- The answer lists what was left out and why (`skipped`: no volume known, risky space, too far, unaffordable).
+- Stations in a space that is not in the `spaces` filter, and stations in `exclude_stations` or in a system in `exclude_systems`, are left out. Every space is on by default. The old `allow_grayspace` and `allow_serco` parameters still work for one release: `true` adds that space for the answer, `false` drops it.
+- A stored `max_systems` counts from where you are (`near_sector`, or else where you were last seen; not applied while that is unknown). A `max_systems` given in the request keeps the meaning above.
+- The answer lists what was left out and why (`skipped`: `no_volume`, `space_off`, `excluded`, `too_far`, `unaffordable`).
 
 **Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
