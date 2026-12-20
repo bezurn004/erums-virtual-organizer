@@ -123,8 +123,8 @@ Settings are saved in the game's `config.ini` under the `[EVO]` section, so they
 | `backend_port` | `47700` | The back end's TCP port |
 | `capture_enabled` | `YES` | `NO` stops recording and disconnects from the back end |
 | `debug` | `NO` | `YES` prints a dump to chat every time you dock, and shows updates the back end refused |
-| `max_price_age_days` | `7` | The query commands ignore prices older than this |
-| `allow_grayspace` | `NO` | `YES` lets the query commands include Grayspace |
+| `max_price_age_days` | `7` | No longer used: the back end's shared filters decide (see the [user guide](docs/user-guide.md)) |
+| `allow_grayspace` | `NO` | No longer used: the back end's shared filters decide |
 
 ## Web Interface
 

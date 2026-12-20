@@ -31,7 +31,7 @@ log = logging.getLogger("evo.ingest")
 MAX_LINE = 4 * 1024 * 1024  # a station snapshot is a few kB
 
 # PostgreSQL NOTIFY channel for the web UI's live updates (docs/specs/web-ui.md).
-LIVE_CHANNEL = "evo_live"
+LIVE_CHANNEL = config.LIVE_CHANNEL
 LIVE_TYPES = {
     "docked",
     "station_snapshot",

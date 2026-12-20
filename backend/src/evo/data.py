@@ -6,6 +6,7 @@ and the /evo commands give the same numbers (docs/specs/web-ui.md).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, desc, or_, select
@@ -215,8 +216,17 @@ def _iso(t: datetime | None) -> str | None:
     return t.isoformat() if t else None
 
 
-async def stockpile_data(conn: AsyncConnection, char: str | None, max_age_days: float) -> dict:
-    """What you own and where, from the newest inventory snapshot (the /stockpile JSON)."""
+async def stockpile_data(
+    conn: AsyncConnection,
+    char: str | None,
+    max_age_days: float,
+    station_ok: Callable[[int], bool] | None = None,
+) -> dict:
+    """What you own and where, from the newest inventory snapshot (the /stockpile JSON).
+
+    Everything you own is listed. station_ok (from the shared filters) limits
+    where the best sell price may come from.
+    """
     snap = (
         await conn.execute(
             select(inventory_snapshots)
@@ -244,6 +254,8 @@ async def stockpile_data(conn: AsyncConnection, char: str | None, max_age_days: 
     here = {(p.station_id, p.item_type_id): p.sell_price for p in prices}
     best: dict[int, tuple[int, int]] = {}
     for p in prices:
+        if station_ok is not None and not station_ok(p.station_id):
+            continue
         if p.sell_price and p.sell_price > best.get(p.item_type_id, (0, 0))[0]:
             best[p.item_type_id] = (p.sell_price, p.station_id)
 

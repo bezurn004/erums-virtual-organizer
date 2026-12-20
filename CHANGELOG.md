@@ -6,7 +6,11 @@ While the version starts with `0.`, any minor version may change the protocol or
 
 ## [Unreleased]
 
+### Added
+- **Shared filters, back end** ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16), [decision 0016](docs/decisions/0016-shared-filters-and-tree-layout.md)): one set of filters per character (range, jumps, price age, item types, spaces, and systems, stations and goods to leave out), stored in a new `preferences` table (migration `0005`) and read and changed with `GET`/`PUT /preferences`. `/routes`, `/prices/latest`, `/items`, `/producer-map`, `/stockpile` and the in-game query answers use them; a request parameter or command flag overrides one filter for one answer, and `filters=none` turns them off. Saving tells open pages on `WS /live`.
+
 ### Changed
+- **Serco and Grayspace stations now appear in routes by default**: the `spaces` filter allows all four spaces until you switch some off. Routes and the in-game commands count trade goods and ores by default (the `item_types` filter). The plugin's `max_price_age_days`, `allow_grayspace` and `allow_serco` settings are ignored; `/routes` keeps `allow_grayspace` and `allow_serco` for one release.
 - **Renamed to Erum's Virtual Organizer (EVO), version 0.6.0** ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46), [decision 0017](docs/decisions/0017-rebrand-to-evo.md)). Commands are split by domain: `/evo` (core: window, status, settings, connection, `stock`, `ledger`), `/evot` (trade: `routes`, `here`, `best`), `/evod` (debug: `dump`, `ping`, `events`), with `/evom` and `/evos` reserved for mining and missions. `/vtrade` still works for one release and names each command's new home. The plugin folder is `plugins/EVO`, the settings section `[EVO]` (old settings are copied once), the Python package `evo` with `evo-ingest`, `evo-seed` and `evo-api`, environment variables `EVO_*`, and the database, its user and the Docker volume are `evo`. The web UI copies its saved tree state to the new storage keys. Unsent updates and the wire protocol are unchanged. **Existing installs:** follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once to copy your data to the new volume.
 
 ## [0.5.1]

@@ -44,6 +44,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preferences
+         * @description Your shared filters: the stored ones, or the defaults if none are saved.
+         */
+        get: operations["get_preferences_preferences_get"];
+        /**
+         * Put Preferences
+         * @description Replace your shared filters. Names of excluded systems, stations and
+         *     items are checked and stored as the game spells them. Open pages are
+         *     told on WS /live ({"type": "preferences"}).
+         */
+        put: operations["put_preferences_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stations": {
         parameters: {
             query?: never;
@@ -93,7 +119,9 @@ export interface paths {
         };
         /**
          * Prices Latest
-         * @description The newest buy and sell price per station and item.
+         * @description The newest buy and sell price per station and item, within your filters.
+         *
+         *     The applied filters are in the X-EVO-Filters header.
          */
         get: operations["prices_latest_prices_latest_get"];
         put?: never;
@@ -114,6 +142,8 @@ export interface paths {
         /**
          * List Items
          * @description Commodities with a known item type, and how many stations have a price for each.
+         *
+         *     Items and stations outside your filters are not counted (X-EVO-Filters header).
          */
         get: operations["list_items_items_get"];
         put?: never;
@@ -154,6 +184,9 @@ export interface paths {
         /**
          * Get Routes
          * @description Ranked trades: buy at one station, sell at another, best first.
+         *
+         *     Your stored filters apply; each parameter given overrides one of them
+         *     for this answer, and filters=none turns them all off.
          */
         get: operations["get_routes_routes_get"];
         put?: never;
@@ -174,6 +207,8 @@ export interface paths {
         /**
          * Producer Map
          * @description Which stations make an item cheaply, and which pay well for it.
+         *
+         *     Only stations and items within your filters (X-EVO-Filters header).
          */
         get: operations["producer_map_producer_map_get"];
         put?: never;
@@ -214,6 +249,9 @@ export interface paths {
         /**
          * Stockpile
          * @description What you own and where, from the newest inventory snapshot, with its value.
+         *
+         *     Everything you own is listed; the best sell price comes only from
+         *     stations within your filters.
          */
         get: operations["stockpile_stockpile_get"];
         put?: never;
@@ -248,6 +286,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AppliedFilters
+         * @description The shared filters used for an answer (docs/specs/shared-filters.md).
+         */
+        AppliedFilters: {
+            /** Char */
+            char: string | null;
+            /**
+             * Off
+             * @description True when the request asked for filters=none
+             */
+            off: boolean;
+            applied: components["schemas"]["Filters"];
+            /**
+             * From Request
+             * @description Filters this request overrode
+             */
+            from_request: string[];
+            /**
+             * Updated At
+             * @description When the stored filters were saved; null: defaults
+             */
+            updated_at: string | null;
+        };
         /** CargoItem */
         CargoItem: {
             /** Item Type Id */
@@ -263,6 +325,44 @@ export interface components {
              * @description Goods traded as cargo; false for the ship, weapons and equipment
              */
             trade_good: boolean;
+        };
+        /**
+         * Filters
+         * @description The shared filters. Every field has a default, so {} is valid.
+         */
+        Filters: {
+            /**
+             * Max Systems
+             * @description Only stations within this many systems of you
+             */
+            max_systems?: number | null;
+            /**
+             * Max Jumps
+             * @description Only routes whose stations are at most this many jumps apart
+             */
+            max_jumps?: number | null;
+            /**
+             * Max Price Age Days
+             * @description Ignore prices older than this
+             * @default 7
+             */
+            max_price_age_days: number;
+            /**
+             * Item Types
+             * @description Kinds of goods that count: trade_goods, ores, gear
+             */
+            item_types?: ("trade_goods" | "ores" | "gear")[];
+            /**
+             * Spaces
+             * @description Spaces a station you trade at may be in
+             */
+            spaces?: ("Itani" | "Serco" | "UIT" | "Grayspace")[];
+            /** Exclude Systems */
+            exclude_systems?: string[];
+            /** Exclude Stations */
+            exclude_stations?: string[];
+            /** Exclude Items */
+            exclude_items?: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -362,6 +462,20 @@ export interface components {
             /** Sales With Unknown Cost */
             sales_with_unknown_cost: number;
         };
+        /** Preferences */
+        Preferences: {
+            /** Char */
+            char: string | null;
+            filters: components["schemas"]["Filters"];
+            /**
+             * Stored
+             * @description False: no filters saved yet, so the defaults apply
+             */
+            stored: boolean;
+            /** Updated At */
+            updated_at: string | null;
+            defaults: components["schemas"]["Filters"];
+        };
         /** PriceRow */
         PriceRow: {
             /** Item Type Id */
@@ -459,9 +573,20 @@ export interface components {
             max_systems?: number | null;
             /** Max Age Days */
             max_age_days: number;
-            /** Allow Grayspace */
+            /**
+             * Spaces
+             * @description Spaces a station may be in, after the filters
+             */
+            spaces: string[];
+            /**
+             * Allow Grayspace
+             * @description Deprecated: Grayspace is in spaces
+             */
             allow_grayspace: boolean;
-            /** Allow Serco */
+            /**
+             * Allow Serco
+             * @description Deprecated: Serco is in spaces
+             */
             allow_serco: boolean;
             /** Sort */
             sort: string;
@@ -505,6 +630,7 @@ export interface components {
             skipped: {
                 [key: string]: number;
             };
+            filters: components["schemas"]["AppliedFilters"];
         };
         /** ShortageList */
         ShortageList: {
@@ -669,6 +795,7 @@ export interface components {
             totals: {
                 [key: string]: number;
             };
+            filters?: components["schemas"]["AppliedFilters"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -730,6 +857,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_preferences_get: {
+        parameters: {
+            query?: {
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_preferences_preferences_put: {
+        parameters: {
+            query?: {
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Filters"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
                 };
             };
             /** @description Validation Error */
@@ -808,11 +1003,20 @@ export interface operations {
     prices_latest_prices_latest_get: {
         parameters: {
             query?: {
+                /** @description One station; its prices skip the station filters */
                 station?: number | null;
-                /** @description Item type ID or name */
+                /** @description Item type ID or name; a named item skips the item filters */
                 item?: string | null;
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
+                /** @description Only stations within this many systems of you. Default: your filters */
+                max_systems?: number | null;
+                /** @description Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). Default: your filters */
+                spaces?: string | null;
+                /** @description none: ignore your stored filters for this answer (every type and space, no range) */
+                filters?: "none" | null;
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
             };
             header?: never;
             path?: never;
@@ -843,10 +1047,18 @@ export interface operations {
     list_items_items_get: {
         parameters: {
             query?: {
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
                 /** @description Only items with a fresh price somewhere */
                 priced?: boolean;
+                /** @description Only stations within this many systems of you. Default: your filters */
+                max_systems?: number | null;
+                /** @description Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). Default: your filters */
+                spaces?: string | null;
+                /** @description none: ignore your stored filters for this answer (every type and space, no range) */
+                filters?: "none" | null;
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
             };
             header?: never;
             path?: never;
@@ -921,10 +1133,14 @@ export interface operations {
                 max_systems?: number | null;
                 /** @description Where you are, for max_systems */
                 near_sector?: number | null;
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
-                allow_grayspace?: boolean;
-                allow_serco?: boolean;
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
+                /** @description Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). Default: your filters */
+                spaces?: string | null;
+                /** @description Deprecated: true adds Grayspace to spaces, false drops it */
+                allow_grayspace?: boolean | null;
+                /** @description Deprecated: true adds Serco to spaces, false drops it */
+                allow_serco?: boolean | null;
                 from_station?: number | null;
                 to_station?: number | null;
                 sort?: string;
@@ -934,10 +1150,13 @@ export interface operations {
                 this_system?: boolean;
                 /** @description Only goods bought at the station you are docked at (-bl) */
                 buy_here?: boolean;
-                /** @description Item types, as the in-game -t flag: tg (trade goods), or (ores), sc (ship components). Default: every type */
+                /** @description Item types, as the in-game -t flag: tg (trade goods), or (ores), sc (ship components). Default: the item types in your filters */
                 types?: string | null;
                 /** @description item: one group per item, items ranked by their best route; within an item, by profit, then nearest buy station, then nearest sell station */
                 group?: "item" | null;
+                /** @description none: ignore your stored filters for this answer (every type and space, no range) */
+                filters?: "none" | null;
+                /** @description Whose filters and position to use. Default: the last seen */
                 char?: string | null;
             };
             header?: never;
@@ -969,10 +1188,18 @@ export interface operations {
     producer_map_producer_map_get: {
         parameters: {
             query?: {
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
-                /** @description Item type ID or name */
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
+                /** @description Item type ID or name; a named item skips the item filters */
                 item?: string | null;
+                /** @description Only stations within this many systems of you. Default: your filters */
+                max_systems?: number | null;
+                /** @description Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). Default: your filters */
+                spaces?: string | null;
+                /** @description none: ignore your stored filters for this answer (every type and space, no range) */
+                filters?: "none" | null;
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
             };
             header?: never;
             path?: never;
@@ -1003,8 +1230,10 @@ export interface operations {
     shortages_shortages_get: {
         parameters: {
             query?: {
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
+                /** @description Whose filters and position to use. Default: the last seen */
+                char?: string | null;
             };
             header?: never;
             path?: never;
@@ -1035,9 +1264,16 @@ export interface operations {
     stockpile_stockpile_get: {
         parameters: {
             query?: {
+                /** @description Whose filters and position to use. Default: the last seen */
                 char?: string | null;
-                /** @description Ignore prices older than this many days */
-                max_age_days?: number;
+                /** @description Ignore prices older than this many days. Default: your filters */
+                max_age_days?: number | null;
+                /** @description Only stations within this many systems of you. Default: your filters */
+                max_systems?: number | null;
+                /** @description Spaces a station may be in, comma-separated (Itani,Serco,UIT,Grayspace). Default: your filters */
+                spaces?: string | null;
+                /** @description none: ignore your stored filters for this answer (every type and space, no range) */
+                filters?: "none" | null;
             };
             header?: never;
             path?: never;

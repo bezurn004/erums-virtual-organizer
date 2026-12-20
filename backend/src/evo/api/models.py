@@ -12,6 +12,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from evo.filters import Filters
+
 
 class StationRef(BaseModel):
     station_id: int | None
@@ -112,8 +114,9 @@ class RouteParamsOut(BaseModel):
     max_jumps: int | None
     max_systems: int | None = None
     max_age_days: float
-    allow_grayspace: bool
-    allow_serco: bool
+    spaces: list[str] = Field(description="Spaces a station may be in, after the filters")
+    allow_grayspace: bool = Field(description="Deprecated: Grayspace is in spaces")
+    allow_serco: bool = Field(description="Deprecated: Serco is in spaces")
     sort: str
     from_station: int | None = Field(None, description="Set by from_station or buy_here")
     types: str | None = None
@@ -126,11 +129,30 @@ class RouteGroup(BaseModel):
     routes: list[Route] = Field(description="All of this item's routes, best first (best included)")
 
 
+class AppliedFilters(BaseModel):
+    """The shared filters used for an answer (docs/specs/shared-filters.md)."""
+
+    char: str | None
+    off: bool = Field(description="True when the request asked for filters=none")
+    applied: Filters
+    from_request: list[str] = Field(description="Filters this request overrode")
+    updated_at: str | None = Field(description="When the stored filters were saved; null: defaults")
+
+
+class Preferences(BaseModel):
+    char: str | None
+    filters: Filters
+    stored: bool = Field(description="False: no filters saved yet, so the defaults apply")
+    updated_at: str | None
+    defaults: Filters
+
+
 class RoutesResponse(BaseModel):
     params: RouteParamsOut
     routes: list[Route] = Field(description="Best first. With group=item: each item's best route")
     items: list[RouteGroup] | None = Field(None, description="Only with group=item")
     skipped: dict[str, int]
+    filters: AppliedFilters
 
 
 class ProducerRow(BaseModel):
@@ -171,6 +193,7 @@ class StockpileResponse(BaseModel):
     reason: str | None = None
     items: list[StockItem]
     totals: dict[str, int]
+    filters: AppliedFilters | None = None
 
 
 class LedgerTotals(BaseModel):

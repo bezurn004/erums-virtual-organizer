@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from evo import filters as flt
 from evo import ids
 from evo.analysis import routes
 from evo.data import (
@@ -27,10 +28,10 @@ from evo.data import (
 from evo.models.messages import HeldItem, Query, QueryContext
 
 MAX_LINES = 60  # the plugin shows 10 at a time
-DEFAULT_MAX_AGE_DAYS = 7.0
 LIST_LIMIT = 30
 
 TYPE_NAMES = {"tg": "trade goods", "or": "ores", "sc": "ship components"}
+GOODS_NAMES = {"trade_goods": "trade goods", "ores": "ores", "gear": "gear"}
 
 USAGE = {
     "routes": "Usage: /evot routes [-j N] [-l] [-bl] [-t tg,or]",
@@ -187,10 +188,16 @@ class Ctx:
     c: QueryContext
     names: Names
     now: datetime
+    # The character's shared filters. The plugin's own max_price_age_days,
+    # allow_grayspace and allow_serco (0.5 and 0.6 plugins) are ignored.
+    scope: flt.Scope = field(default_factory=lambda: flt.Scope(flt.DEFAULTS))
 
     @property
     def max_age_days(self) -> float:
-        return self.c.max_price_age_days or DEFAULT_MAX_AGE_DAYS
+        return self.scope.max_age_days
+
+    def station_ok(self, station_id: int) -> bool:
+        return self.scope.station_ok(self.names.stations.get(station_id))
 
     @property
     def since(self) -> datetime:
@@ -217,8 +224,13 @@ class Ctx:
 
 
 def range_params(ctx: Ctx, args: Args, **extra) -> tuple[routes.RouteParams, str]:
-    """RouteParams for -j / -l, and the words for the header ("within 3 systems")."""
+    """RouteParams for -j / -l (or the max_systems filter), and the words for
+    the header ("within 3 systems")."""
     jumps = args.flags.get("jumps")
+    stored_range = False
+    if jumps is None and not args.flags.get("local"):
+        jumps = ctx.scope.filters.max_systems
+        stored_range = jumps is not None
     if args.flags.get("local"):
         jumps = 0
         sector = ctx.here_sector
@@ -231,13 +243,13 @@ def range_params(ctx: Ctx, args: Args, **extra) -> tuple[routes.RouteParams, str
         if len(in_system) < 2:
             raise Refusal("-l needs at least two stations in this system; try -j 1")
     if jumps is not None and ctx.here_sector is None:
-        raise Refusal("Where you are is not known yet: dock or jump once, then try again.")
-    params = routes.RouteParams(
+        if not stored_range:
+            raise Refusal("Where you are is not known yet: dock or jump once, then try again.")
+        jumps = None  # the stored range waits until your position is known
+    params = ctx.scope.route_params(
         cargo_cu=extra.pop("cargo_cu", 1.0),
         max_systems=jumps,
         near_sector=ctx.here_sector if jumps is not None else None,
-        allow_grayspace=ctx.c.allow_grayspace,
-        allow_serco=ctx.c.allow_serco,
         **extra,
     )
     if jumps is None:
@@ -250,10 +262,15 @@ def range_params(ctx: Ctx, args: Args, **extra) -> tuple[routes.RouteParams, str
 
 
 def type_filter(ctx: Ctx, args: Args) -> tuple[Callable[[int], bool], str]:
-    kinds = args.flags.get("types") or ["tg"]
-    return (lambda item_type_id: ctx.type_of(item_type_id) in kinds), ", ".join(
-        TYPE_NAMES[k] for k in kinds
-    )
+    """Which goods count: -t if given, else the item_types filter. Excluded
+    items never count."""
+    kinds = args.flags.get("types")
+    excluded = ctx.scope.excluded_items
+    if kinds:
+        return (lambda tid: tid not in excluded and ctx.type_of(tid) in kinds), ", ".join(
+            TYPE_NAMES[k] for k in kinds
+        )
+    return ctx.scope.item_ok, ", ".join(GOODS_NAMES[t] for t in ctx.scope.filters.item_types)
 
 
 async def ship_cargo(ctx: Ctx) -> list[HeldItem]:
@@ -261,7 +278,7 @@ async def ship_cargo(ctx: Ctx) -> list[HeldItem]:
     held = [h for h in ctx.c.held if h.location in (0, None) and h.item_type_id]
     if held or ctx.c.held:
         return held
-    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days)
+    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok)
     return [
         HeldItem(
             item_type_id=i["item_type_id"],
@@ -556,7 +573,7 @@ async def q_stock(ctx: Ctx, args: Args) -> list[str]:
     limit = args.flags.get("limit")
     if limit == 0:
         raise Refusal(USAGE["stock"])
-    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days)
+    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok)
     if not data["taken_at"]:
         return ["No inventory recorded yet. /evo sync sends it."]
     items = data["items"]
@@ -652,7 +669,8 @@ async def answer(conn: AsyncConnection, msg: Query, now: datetime | None = None)
     try:
         args = parse_args(name, msg.payload.args)
         names = await Names(conn).load()
-        ctx = Ctx(conn, msg.char, msg.payload.context, names, now or datetime.now(UTC))
+        scope = await flt.resolve(conn, names, msg.char)
+        ctx = Ctx(conn, msg.char, msg.payload.context, names, now or datetime.now(UTC), scope)
         lines = await COMMANDS[name](ctx, args)
     except Refusal as r:
         lines = [str(r)]

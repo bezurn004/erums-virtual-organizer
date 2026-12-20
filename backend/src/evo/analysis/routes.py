@@ -22,7 +22,9 @@ from evo import ids
 # paired for each item. Keeps the work small however many stations exist.
 PAIRS_PER_ITEM = 5
 
-RISKY_SPACE = {"Grayspace": "allow_grayspace", "Serco": "allow_serco"}
+# The four spaces a station can be in (systems.space). The shared filters'
+# spaces list switches them on and off (docs/specs/shared-filters.md).
+SPACES = ("Itani", "Serco", "UIT", "Grayspace")
 
 
 @dataclass(frozen=True)
@@ -59,8 +61,10 @@ class RouteParams:
     # most this many systems from it; without: between the two stations.
     max_systems: int | None = None
     near_sector: int | None = None
-    allow_grayspace: bool = False
-    allow_serco: bool = False
+    # Spaces a station may be in; None: every space. A station with no known
+    # space is always allowed.
+    spaces: frozenset[str] | None = None
+    exclude_stations: frozenset[int] = frozenset()
     from_station: int | None = None
     to_station: int | None = None
     sort: str = "hold"  # hold | unit | cu | jump
@@ -167,9 +171,21 @@ def system_graph(
     return jump_graph(pairs + list(system_links))
 
 
+def _space_ok(station: Station, params: RouteParams) -> bool:
+    return params.spaces is None or station.space is None or station.space in params.spaces
+
+
+def _why_not(station: Station, params: RouteParams) -> str | None:
+    """Which skipped count a station falls under, or None if it may be used."""
+    if station.station_id in params.exclude_stations:
+        return "excluded"
+    if not _space_ok(station, params):
+        return "space_off"
+    return None
+
+
 def _allowed(station: Station, params: RouteParams) -> bool:
-    flag = RISKY_SPACE.get(station.space or "")
-    return flag is None or getattr(params, flag)
+    return _why_not(station, params) is None
 
 
 _SORT_KEYS = {
@@ -203,7 +219,7 @@ def rank_routes(
     """
     if params.sort not in _SORT_KEYS:
         raise ValueError(f"unknown sort: {params.sort!r}")
-    skipped = {"no_volume": 0, "risky_space": 0, "too_far": 0, "unaffordable": 0}
+    skipped = {"no_volume": 0, "space_off": 0, "excluded": 0, "too_far": 0, "unaffordable": 0}
 
     links = list(links)
     sys_graph = system_graph(links, system_links)
@@ -225,8 +241,9 @@ def rank_routes(
         st = stations.get(q.station_id)
         if st is None:
             return False
-        if not _allowed(st, params):
-            skipped["risky_space"] += 1
+        why = _why_not(st, params)
+        if why is not None:
+            skipped[why] += 1
             return False
         if not near_enough(st):
             skipped["too_far"] += 1
@@ -298,7 +315,7 @@ def rank_routes(
 
 class Reach:
     """Jumps and system hops over the recorded jumps, with the range rules
-    of RouteParams (risky space, max_systems from near_sector)."""
+    of RouteParams (spaces, excluded stations, max_systems from near_sector)."""
 
     def __init__(
         self,
@@ -319,6 +336,9 @@ class Reach:
 
     def allowed(self, st: Station) -> bool:
         return _allowed(st, self.params)
+
+    def why_not(self, st: Station) -> str | None:
+        return _why_not(st, self.params)
 
     def in_range(self, st: Station) -> bool:
         p = self.params
@@ -375,7 +395,7 @@ def rank_owned(
     not the station you are docked at). System hops are counted from where
     you are (here_sector) when known, else from where the goods are stored.
     """
-    skipped = {"risky_space": 0, "too_far": 0}
+    skipped = {"space_off": 0, "excluded": 0, "too_far": 0}
     sell_by_item: dict[int, list[Quote]] = {}
     for q in sells:
         sell_by_item.setdefault(q.item_type_id, []).append(q)
@@ -390,8 +410,9 @@ def rank_owned(
             st = stations.get(q.station_id)
             if st is None or q.station_id == where:
                 continue
-            if not reach.allowed(st):
-                skipped["risky_space"] += 1
+            why = reach.why_not(st)
+            if why is not None:
+                skipped[why] += 1
                 continue
             if not reach.in_range(st):
                 skipped["too_far"] += 1
