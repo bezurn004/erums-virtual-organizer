@@ -15,40 +15,57 @@ Write what you see under each test (tick the box, add notes or screenshots). Com
 4. Open http://127.0.0.1:8000/health. **Expect:** `"version": "0.7.0"`.
 5. Copy the whole `plugins/EVO` folder into the game's `plugins` folder again, then start the game or type `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.7.0` and says `connection: connected`.
 6. Note your current filters from the web UI's Filters line, so you can put them back at the end.
+   Price Age: 30
+   Goods that count: trade goods, ores
+   Spaces you trade in: Itani, UIT
 
 ## Test 1: list the filters
 
 1. Type `/evo filters`.
 2. **Expect:** `Filters for <your character> (saved)` (or `(the defaults)` if you never saved any), then one line per filter (`spaces = ...`, `max_systems = ...`, and so on) matching the web UI's Filters panel, and a last line saying how to change one.
 
-Results: [ ]
+Results: [x] - screenshot saved
 
 ## Test 2: change filters with /evo set
 
 1. Type `/evo set spaces safe`. **Expect:** `Saved: spaces = Itani, Serco, UIT.` and the full list.
 2. With the web UI open on any page, type `/evo set max_systems 3`. **Expect:** the Filters line in the browser changes to `Within 3 systems` within a few seconds, without a reload.
-3. Type `/evo set exclude_stations +"<a station you know>"` with a real station name (quotes are needed when the name has spaces). **Expect:** `Saved:` with the station in `exclude_stations`, and `/evot routes` no longer lists it.
-4. Type `/evo set exclude_stations -"<the same station>"`. **Expect:** it is gone from the list again.
+3. Type `/evo set exclude_stations +"Denia Watch"` with a real station name (quotes are needed when the name has spaces). **Expect:** `Saved:` with the station in `exclude_stations`, and `/evot routes` no longer lists it.
+4. Type `/evo set exclude_stations -"Denia Watch"`. **Expect:** it is gone from the list again.
 5. Type `/evo set max_systems lots`. **Expect:** `Not saved: max_systems takes a whole number, or any.` and nothing changes.
 6. Type `/evo set exclude_stations +Nowhere`. **Expect:** `Not saved:` naming the unknown station.
 7. Type `/evo set allow_serco yes`. **Expect:** a line saying it is now a shared filter, pointing to `/evo set spaces +Serco`.
 
-Results: [ ]
+Results: [x]
+   - 1: screenshot saved, web ui matches game settings
+   - 2: screenshot saved, web ui matches game settings
+   - 3: screenshot saved, web ui matches game settings
+   - 4: screenshot saved, web ui matches game settings
+   - 5: screenshot saved, error message thrown, no change to Web UI
+   - 6: screenshot saved, error message thrown, no change to Web UI
+   - 7: screenshot saved, info message thrown, verified unchecked Serco space did not change
 
 ## Test 3: the Filters section in the window
 
 1. Type `/evo` to open the window. **Expect:** below the old settings, a **Filters** heading with a box per filter, filled with the same values as `/evo filters`, and a line saying they are shared with the web UI. No filter lines are printed in chat.
-2. Change **Max systems away** to `any` and **Spaces** to `Itani, UIT`, then press **Save filters**. **Expect:** `Saved: spaces = Itani, UIT, max_systems = any.` in chat, and the web UI's Filters line follows.
+2. Change **Max systems away** to `any` and **Spaces** to `Itani, Serco`, then press **Save filters**. **Expect:** `Saved: spaces = Itani, Serco, max_systems = any.` in chat, and the web UI's Filters line follows.
 3. Press **Save filters** again without changing anything. **Expect:** `No filter changed.`
 4. Change a filter in the web UI's panel and save it there, then close and reopen the window with `/evo`. **Expect:** the boxes show the new value.
 5. Type `/evo disconnect`, close the window and open it again. **Expect:** the note says the back end is not connected and the boxes can't be changed. Type `/evo connect` afterwards.
 
 How the window looks (box widths, label widths, whether the read-only boxes look greyed out) is a guess until seen in game: a screenshot helps.
+   I would say that the filters on each line be left aligned, and the input boxes / controls are right aligned.
+   Is it possible in the LUA UI to use checkboxes for the space names? Instead of strings, which are prone to typos, use label and check boxes: `Itani [x] | Serco [ ] | UIT [ ] | Greyspace [ ]
 
-Results: [ ]
+Results: [x]
+- 1: screenshot saved, The Ui loads, however the label text appears squashed
+- 2: screenshot saved, Web UI reflects changes
+- 3: screenshot saved, expected results
+- 4: screenshot saved, in-game filter matches after web UI filters changed
+- 5: screenshot saved, results as expected
 
 ## Test 4: put your filters back
 
 Set your filters back to what you noted before the tests, from the game or the web UI.
 
-Results: [ ]
+Results: [x]
