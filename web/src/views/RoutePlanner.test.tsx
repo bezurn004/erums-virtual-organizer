@@ -80,7 +80,7 @@ test("shows ranked routes from the API, with names and price ages", async () => 
   expect(screen.getByText("3,240")).toBeInTheDocument();
   expect(screen.getByText("Ellias Stand")).toHaveAttribute("title", "station 208641");
   expect(screen.getByText("≈ 30 h")).toBeInTheDocument();
-  expect(screen.getByText(/left out: 2 risky space/)).toBeInTheDocument();
+  expect(screen.getByText(/left out: 2 in a space you switched off/)).toBeInTheDocument();
 });
 
 test("filters go into the address and the request", async () => {

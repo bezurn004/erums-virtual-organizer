@@ -3,8 +3,10 @@ import { useMemo } from "react";
 import { useApi, type S } from "../api/client";
 import { Age, Price } from "../components/Age";
 import { DataTable } from "../components/DataTable";
+import { ResetToMyFilters } from "../components/FilterBar";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { useStoredExpanded } from "../components/TreeTable";
+import { usePreferences } from "../lib/filters";
 import { buildHash, useHash } from "../lib/router";
 
 const col = createColumnHelper<S["PriceRow"]>();
@@ -43,6 +45,7 @@ const columns = [
 export function MarketBoard() {
   const { query, set } = useHash();
   const maxAge = query.get("max_age_days") ?? undefined;
+  const mine = usePreferences().data?.filters;
   const stations = useApi<S["StationSummary"][]>("/stations");
   const state = useApi<S["StateResponse"]>("/state");
   const prices = useApi<S["PriceRow"][]>("/prices/latest", { max_age_days: maxAge });
@@ -96,11 +99,12 @@ export function MarketBoard() {
           <input
             type="number"
             min={0}
-            placeholder="7"
+            placeholder={String(mine?.max_price_age_days ?? 7)}
             value={maxAge ?? ""}
             onChange={(e) => set({ max_age_days: e.target.value || undefined })}
           />
         </label>
+        <ResetToMyFilters query={query} set={set} keys={["max_age_days"]} />
       </form>
       <ErrorBox error={stations.error ?? prices.error} />
       {(stations.isLoading || prices.isLoading) && <Loading />}

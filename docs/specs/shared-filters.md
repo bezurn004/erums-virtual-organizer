@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** back end (database, API, query answers), web UI, plugin settings
 - **Roadmap:** Core Phase 4, first part (see [phase-4.md](../epics/core/phase-4.md))
-- **Status:** Accepted ([decision 0016](../decisions/0016-shared-filters-and-tree-layout.md)); Blair answered the open questions 2026-12-17. Tree layout built. Shared filters: back end built ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16), first of three pull requests); the web UI filter bar and the plugin commands follow.
+- **Status:** Accepted ([decision 0016](../decisions/0016-shared-filters-and-tree-layout.md)); Blair answered the open questions 2026-12-17. Tree layout built. Shared filters: back end and web UI filter bar built ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16), two of three pull requests); the plugin commands follow.
 - **Issues:** [#9](https://github.com/bezurn004/erums-virtual-organizer/issues/9) (this spec), [#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16) (global filters), [#19](https://github.com/bezurn004/erums-virtual-organizer/issues/19) (tree layout), [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12) (routes grouped by item), [#13](https://github.com/bezurn004/erums-virtual-organizer/issues/13) (market stations collapse), [#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14) (producer tree), [#15](https://github.com/bezurn004/erums-virtual-organizer/issues/15) (stock filters), [#17](https://github.com/bezurn004/erums-virtual-organizer/issues/17) (web filters to match `-l`, `-bl`, `-t`)
 
 ## Goal

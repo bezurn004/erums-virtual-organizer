@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { mockApi, renderWithClient, ROUTES, STATION } from "../test/util";
+import { mockApi, preferences, renderWithClient, ROUTES, STATION } from "../test/util";
 import { DockPanel } from "./DockPanel";
 
 const STATE = {
@@ -116,16 +116,29 @@ test("ship and equipment are hidden until asked for", async () => {
   expect(screen.getByText("Mineral Scanner")).toBeInTheDocument();
 });
 
-test("docked in grey space: routes include it, with a switch to leave it out", async () => {
+test("docked in a space your filters switch off: routes include it, with a switch to leave it out", async () => {
   const calls = mockApi({
     "/state": { ...STATE, station_space: "Grayspace" },
     "/stockpile": { items: [], totals: {} },
     "/routes": ROUTES,
+    "/preferences": preferences({ spaces: ["Itani", "UIT"] }),
   });
   renderWithClient(<DockPanel />);
   const box = await screen.findByLabelText(/Include Grayspace space/);
   expect(box).toBeChecked();
-  expect(calls.some((c) => c.includes("allow_grayspace=true"))).toBe(true);
+  expect(calls.some((c) => c.includes("spaces=Itani%2CUIT%2CGrayspace"))).toBe(true);
   fireEvent.click(box);
   expect(box).not.toBeChecked();
+});
+
+test("docked in a space your filters allow: no switch", async () => {
+  mockApi({
+    "/state": { ...STATE, station_space: "Grayspace" },
+    "/stockpile": { items: [], totals: {} },
+    "/routes": ROUTES,
+    "/preferences": preferences(),
+  });
+  renderWithClient(<DockPanel />);
+  expect(await screen.findByText("Consumer Electronics")).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Include Grayspace space/)).not.toBeInTheDocument();
 });

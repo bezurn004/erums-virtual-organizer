@@ -221,6 +221,7 @@ async def stockpile_data(
     char: str | None,
     max_age_days: float,
     station_ok: Callable[[int], bool] | None = None,
+    now: datetime | None = None,
 ) -> dict:
     """What you own and where, from the newest inventory snapshot (the /stockpile JSON).
 
@@ -238,7 +239,7 @@ async def stockpile_data(
     if snap is None:
         return {"char": char, "taken_at": None, "items": [], "totals": {}}
     names = await Names(conn).load()
-    since = _now() - timedelta(days=max_age_days)
+    since = (now or _now()) - timedelta(days=max_age_days)
     items = (
         await conn.execute(select(inventory_items).where(inventory_items.c.snapshot_id == snap.id))
     ).all()

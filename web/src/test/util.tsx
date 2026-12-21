@@ -60,10 +60,33 @@ export const ROUTES = {
     max_jumps: null,
     max_systems: null,
     max_age_days: 7,
-    allow_grayspace: false,
-    allow_serco: false,
+    spaces: ["Itani", "Serco", "UIT", "Grayspace"],
+    allow_grayspace: true,
+    allow_serco: true,
     sort: "hold",
   },
   routes: [ROUTE],
-  skipped: { no_volume: 0, risky_space: 2, too_far: 0, unaffordable: 0 },
+  skipped: { no_volume: 0, space_off: 2, excluded: 0, too_far: 0, unaffordable: 0 },
 };
+
+export const DEFAULT_FILTERS = {
+  max_systems: null,
+  max_jumps: null,
+  max_price_age_days: 7,
+  item_types: ["trade_goods", "ores"],
+  spaces: ["Itani", "Serco", "UIT", "Grayspace"],
+  exclude_systems: [],
+  exclude_stations: [],
+  exclude_items: [],
+};
+
+/** GET /preferences: the given filters on top of the defaults. */
+export function preferences(filters: Partial<typeof DEFAULT_FILTERS> = {}, stored = true) {
+  return {
+    char: "Sample",
+    filters: { ...DEFAULT_FILTERS, ...filters },
+    stored,
+    updated_at: stored ? "2026-12-20T12:00:00+00:00" : null,
+    defaults: DEFAULT_FILTERS,
+  };
+}

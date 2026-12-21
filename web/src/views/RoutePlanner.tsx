@@ -2,9 +2,11 @@ import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { ApiError, useApi, type S } from "../api/client";
 import { Price } from "../components/Age";
+import { ResetToMyFilters } from "../components/FilterBar";
 import { TreeTable } from "../components/TreeTable";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
+import { OVERRIDE_KEYS, usePreferences } from "../lib/filters";
 import { credits } from "../lib/format";
 import { buildHash, useHash } from "../lib/router";
 
@@ -116,18 +118,37 @@ const TYPES = [
   ["or", "Ores"],
 ] as const;
 
+/** The page's boxes. Max jumps, max systems and price age override your
+ * shared filters for this page; their placeholders show the filter's value. */
 const FIELDS = [
-  ["cargo_cu", "Cargo (cu)", "your ship"],
-  ["credits", "Credits", "no limit"],
-  ["max_jumps", "Max jumps", "any"],
-  ["max_systems", "Max systems", "any"],
-  ["max_age_days", "Price age (days)", "7"],
-  ["limit", "Items shown", "20"],
+  ["cargo_cu", "Cargo (cu)"],
+  ["credits", "Credits"],
+  ["max_jumps", "Max jumps"],
+  ["max_systems", "Max systems"],
+  ["max_age_days", "Price age (days)"],
+  ["limit", "Items shown"],
 ] as const;
+
+const LEFT_OUT: Record<string, string> = {
+  no_volume: "no volume known",
+  space_off: "in a space you switched off",
+  excluded: "left out by your filters",
+  too_far: "too far",
+  unaffordable: "unaffordable",
+};
 
 export function RoutePlanner() {
   const { query, set } = useHash();
   const q = (k: string) => query.get(k) ?? undefined;
+  const mine = usePreferences().data?.filters;
+  const placeholder: Record<(typeof FIELDS)[number][0], string> = {
+    cargo_cu: "your ship",
+    credits: "no limit",
+    max_jumps: mine?.max_jumps != null ? String(mine.max_jumps) : "any",
+    max_systems: mine?.max_systems != null ? String(mine.max_systems) : "any",
+    max_age_days: String(mine?.max_price_age_days ?? 7),
+    limit: "20",
+  };
   // TanStack Query compares these by value, so a new object each render is fine.
   const params = {
     cargo_cu: q("cargo_cu"),
@@ -138,14 +159,12 @@ export function RoutePlanner() {
     limit: q("limit"),
     sort: q("sort") ?? "hold",
     group: "item",
-    allow_grayspace: q("allow_grayspace"),
-    allow_serco: q("allow_serco"),
     from_station: q("from_station"),
     this_system: q("this_system"),
     buy_here: q("buy_here"),
     types: q("types"),
   };
-  // Item types as the in-game -t flag; none ticked means every type.
+  // Item types as the in-game -t flag; none ticked means your filters' item types.
   const types = new Set((q("types") ?? "").split(",").filter(Boolean));
   const toggleType = (code: string, on: boolean) => {
     const next = new Set(types);
@@ -166,7 +185,7 @@ export function RoutePlanner() {
     <section>
       <h1>Route planner</h1>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
-        {FIELDS.map(([key, label, placeholder]) => (
+        {FIELDS.map(([key, label]) => (
           <label key={key}>
             {label}
             <input
@@ -174,7 +193,7 @@ export function RoutePlanner() {
               min={0}
               name={key}
               value={q(key) ?? ""}
-              placeholder={placeholder}
+              placeholder={placeholder[key]}
               onChange={(e) => set({ [key]: e.target.value || undefined })}
             />
           </label>
@@ -188,22 +207,7 @@ export function RoutePlanner() {
             <option value="jump">profit per jump</option>
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={q("allow_grayspace") === "true"}
-            onChange={(e) => set({ allow_grayspace: e.target.checked ? "true" : undefined })}
-          />
-          Grayspace
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={q("allow_serco") === "true"}
-            onChange={(e) => set({ allow_serco: e.target.checked ? "true" : undefined })}
-          />
-          Serco space
-        </label>
+        <ResetToMyFilters query={query} set={set} keys={OVERRIDE_KEYS} />
       </form>
       <form className="filters" onSubmit={(e) => e.preventDefault()} aria-label="like the command">
         <label className="check" title="Like /evot routes -l">
@@ -233,7 +237,8 @@ export function RoutePlanner() {
           </label>
         ))}
         <span className="muted small">
-          {types.size === 0 ? "all item types" : ""} (as <code>-l</code>, <code>-bl</code>,{" "}
+          {types.size === 0 ? "item types from your filters" : ""} (as <code>-l</code>,{" "}
+          <code>-bl</code>,{" "}
           <code>-t</code>)
         </span>
       </form>
@@ -263,7 +268,9 @@ export function RoutePlanner() {
               ? `, ${credits(res.data.params.credits)} cr`
               : ", no credit limit"}
             {skipped.length > 0 &&
-              ` · left out: ${skipped.map(([k, n]) => `${n} ${k.replace("_", " ")}`).join(", ")}`}
+              ` · left out: ${skipped
+                .map(([k, n]) => `${n} ${LEFT_OUT[k] ?? k.replace("_", " ")}`)
+                .join(", ")}`}
           </p>
           {res.data.routes.length === 0 ? (
             <Empty>

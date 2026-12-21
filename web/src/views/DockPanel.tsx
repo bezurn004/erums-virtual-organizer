@@ -4,28 +4,26 @@ import { Age, Price } from "../components/Age";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, signed } from "../lib/format";
+import { usePreferences } from "../lib/filters";
 import { buildHash } from "../lib/router";
 import { RouteTree } from "./RoutePlanner";
-
-/** Spaces the route planner leaves out unless asked (decision 0011's
- * allow_grayspace / allow_serco). */
-const RISKY: Record<string, "allow_grayspace" | "allow_serco"> = {
-  Grayspace: "allow_grayspace",
-  Serco: "allow_serco",
-};
 
 /** Home page: where you are, what this station pays for your cargo, and
  * the best next stops. Refreshes by itself when you dock (WS /live). */
 export function DockPanel() {
   const [showGear, setShowGear] = useState(false);
-  // Docked in grey or Serco space: you are already there, so routes from
-  // here include that space unless you turn it off.
+  // Docked in a space your filters switch off: you are already there, so
+  // routes from here include that space unless you turn it off.
   const [skipRisky, setSkipRisky] = useState(false);
   const state = useApi<S["StateResponse"]>("/state");
+  const mine = usePreferences().data?.filters;
   const s = state.data;
   const stationId = s?.docked ? s.station?.station_id : undefined;
+  const space = s?.docked ? s.station_space : undefined;
   const risky =
-    s?.docked && s.station_space ? RISKY[s.station_space] : undefined;
+    space && mine && !(mine.spaces as string[]).includes(space)
+      ? space
+      : undefined;
   const market = useApi<S["StationDetail"]>(
     stationId ? `/stations/${stationId}` : null,
   );
@@ -34,7 +32,9 @@ export function DockPanel() {
     from_station: stationId,
     limit: 5,
     group: "item",
-    ...(risky && !skipRisky ? { [risky]: true } : {}),
+    ...(risky && mine && !skipRisky
+      ? { spaces: [...mine.spaces, risky].join(",") }
+      : {}),
   });
 
   const cargo = useMemo(() => {
