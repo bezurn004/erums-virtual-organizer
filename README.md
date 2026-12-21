@@ -87,6 +87,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | Command | What it does |
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
+| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 

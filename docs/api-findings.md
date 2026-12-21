@@ -76,6 +76,9 @@ These are the results that change the design. Details are in the tables below.
 | `GetInventoryItemLocation(itemid)` | 0 when in the ship; the station ID when stored | in game | Confirmed |
 | `GetNumStationDesiredItems()`, `GetStationDesiredItem(i)` | 10 items; names only, no item ID | in game | Confirmed. The same list at Itani and UIT stations (pattern 10). Match by name to the commodity list. |
 | `GetBestPriceInfoOfItem(itemid)` | `price, location` of the best place in this system to sell an item carried in the ship | in game | Confirmed. Returns `nil` for items stored at a station rather than carried, and for items no station buys. |
+| `GetBestPriceInfoOfItem(itemid)`, values 3 and 4 | the best `price, location` in the whole universe | plugin (Trade Assistant 2) | Not confirmed. The wiki lists two values, and our dump only printed two. `/evod probe best` counts them ([#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39)). |
+| Merch and sellable `price2` | price in crystals | in game (value); plugin (meaning, from Trade Assistant 2) | Seen on ships, weapons and batteries only (1 to 15). Every trade good and ore in the Phase 0 and Phase 2 dumps had 0, and so did every sellable item. `/evod probe crystals` checks more stations ([#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41)). |
+| Whether the player subscribes | | wiki: no such call listed | Unknown. `/evod probe account` looks for one among the game's global names. |
 | Merch item IDs vs inventory item IDs | different kinds of ID (pattern 4) | in game | Confirmed different; linked by sellable `itemtype` |
 
 ## Events

@@ -400,6 +400,94 @@ def test_events_trace_a_trade(game):
     assert any("SECTOR_CHANGED(815) = Deneb O-3" in line for line in all_chat(game))
 
 
+# /evod probe (#39, #41): goods in the ship, with a universe-wide best price.
+CHECK_STUBS = """
+function PlayerInventoryPairs() return pairs({ [501] = 1, [502] = 1 }) end
+function GetInventoryItemType(id) return ({ [501] = 9001, [502] = 9002 })[id] end
+function GetInventoryItemLocation(id) return ({ [501] = 0, [502] = 208641 })[id] end
+function GetStationSellableInventoryPriceByID(id, qty) return 30 * qty, 12 end
+function GetBestPriceInfoOfItem(id) return 210, 81501, 500, 108401 end
+"""
+
+
+def test_probe_best_prices_counts_every_value(game):
+    game.execute(CHECK_STUBS)
+    text = "\n".join(run(game, "probe", "best"))
+    assert '"Ferric Ore" type=9001 qty=5: 4 values: 210, 81501, 500, 108401' in text
+    assert "system: 42.0 each at Deneb O-3 station 1" in text
+    assert "universe: 100.0 each at Eo L-4 station 1" in text
+    assert "type=9002" not in text  # stored at a station, not carried
+    assert "Crystal" not in text and "Account" not in text
+    # Trailing nils count, so two values and "nothing found" look different.
+    game.execute("function GetBestPriceInfoOfItem() return 210, 81501, nil, nil end")
+    assert "4 values: 210, 81501, nil, nil" in "\n".join(run(game, "probe", "best"))
+    game.execute("function GetBestPriceInfoOfItem() return 210, 81501 end")
+    text = "\n".join(run(game, "probe", "best"))
+    assert "2 values: 210, 81501" in text and "universe:" not in text
+
+
+def test_probe_checks_a_reported_price_on_docking(game):
+    game.execute(CHECK_STUBS)
+    game.execute("docked = false")
+    assert "CHECK" not in "\n".join(run(game, "probe", "best"))
+    # Dock at the station the universe price named (Eo L-4 = 1084 * 256 + 1).
+    game.execute("docked = true; function GetCurrentStationID() return 277505 end")
+    text = "\n".join(run(game, "probe", "best"))
+    assert "best in universe at 100.0 each; this station pays 30.0 each now (DIFFERS)" in text
+    game.execute("function GetStationSellableInventoryPriceByID(id, qty) return 100 * qty end")
+    assert "(MATCHES)" in "\n".join(run(game, "probe", "best"))
+
+
+def test_probe_crystal_prices(game):
+    game.execute(
+        "for _, m in ipairs(merch) do m.price2 = 0 end; merch[2].price2 = 3;"
+        ' merch[3].type = "battery"; merch[3].price2 = 5; merch[3].iapRequiredToPurchase = true'
+    )
+    text = "\n".join(run(game, "probe", "crystals"))
+    assert "commodities: 1 of 11 cost crystals" in text
+    assert "battery: 1 of 1 cost crystals" in text
+    assert '"Item 2" (commodities): 20 cr, price2=3' in text
+    assert '"Item 3" (battery): 30 cr, price2=5 iapRequiredToPurchase=true' in text
+    assert "pay crystals for: 0 of 1" in text
+    game.execute("docked = false")
+    assert "not docked" in "\n".join(run(game, "probe", "crystals"))
+
+
+def test_probe_account_only_calls_readers_and_hides_names(game):
+    game.execute(
+        """
+        called = {}
+        function IsSubscriber() called.is = true return true end
+        function PurchasePremium() called.buy = true end
+        function GetAccountName() called.name = true return "secret" end
+        gAccountName = "secret"
+        Shop = { GetCrystals = function() return 12 end }
+        function GetEliteGuard() called.elite = true end
+        function GetMoney() return 12345, 7 end
+        """
+    )
+    text = "\n".join(run(game, "probe", "account"))
+    assert "IsSubscriber() -> 1 value: true" in text
+    assert "Shop.GetCrystals() -> 1 value: 12" in text
+    assert "PurchasePremium (function, not called)" in text
+    assert "GetMoney() returns 2 values" in text
+    assert "GetAccountName (function, value not shown)" in text
+    assert "secret" not in text and "Elite" not in text and "Tester" not in text
+    assert game.eval("called.is") and not game.eval("called.buy or called.name or called.elite")
+
+
+def test_probe_file_keeps_every_run(game):
+    run(game, "probe")
+    run(game, "probe", "crystals")
+    saved = game.eval("notes[4772]")
+    assert saved.count("=== EVO probe") == 2
+    assert "Usage: /evod probe" in "\n".join(run(game, "probe", "nonsense"))
+    # A game without these calls gives error lines, not a Lua error.
+    game.execute("PlayerInventoryPairs = nil; GetMoney = nil; GetNumStationMerch = nil")
+    text = "\n".join(run(game, "probe"))
+    assert "PlayerInventoryPairs(): ERROR" in text and "returns an error" in text
+
+
 def test_commands_split_by_domain(game):
     """Decision 0017: /evo core, /evot trade, /evod debug; mining and missions reserved."""
     registered = set(game.globals().commands.keys())
@@ -410,7 +498,12 @@ def test_commands_split_by_domain(game):
     trade = "\n".join(run(game, "help", command="evot"))
     assert "/evot routes" in trade and "/evot here" in trade and "/evot best" in trade
     debug = "\n".join(run(game, "help", command="evod"))
-    assert "/evod dump" in debug and "/evod ping" in debug and "/evod events" in debug
+    assert (
+        "/evod dump" in debug
+        and "/evod probe" in debug
+        and "/evod ping" in debug
+        and "/evod events" in debug
+    )
     for name in ("evom", "evos"):
         assert "none yet" in "\n".join(run(game, command=name))
 

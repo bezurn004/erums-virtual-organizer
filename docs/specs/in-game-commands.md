@@ -18,7 +18,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 | `/evot` | Trade | `routes`, `here`, `best`; later `choose`, `go`, `plan` |
 | `/evom` | Mining | none yet |
 | `/evos` | Missions | none yet |
-| `/evod` | Debug, for testing and troubleshooting | `dump`, `ping`, `events` |
+| `/evod` | Debug, for testing and troubleshooting | `dump`, `probe`, `ping`, `events` |
 
 `/<command> help` lists that command's words. A word typed under the wrong command is not run; the answer names the right one (`/evo routes` says `routes is under /evot: /evot routes`). The old `/vtrade` stays for one release (0.6.x): it runs the word and names its new command. The back end's usage and hint lines use the new names.
 

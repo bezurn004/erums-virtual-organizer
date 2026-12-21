@@ -7,6 +7,7 @@
     /evod dump              station, IDs, market, sellable and desired items
     /evod events on|off     print game events and their arguments to chat
     /evod events save       save the recent event log to a file
+    /evod probe             best prices, crystal prices, account (#39, #41)
 
   The Phase 0 cache file test and station ID scan were removed in 0.3.0:
   the cache file is now the outbox (outbox.lua), and the scan could not
@@ -368,6 +369,303 @@ function probe.Dump(all)
 	local saved, err = save_notes(text, probe.LOG_NOTES_ID)
 	if saved then
 		msg("A copy is saved in settings/<character>/system" .. probe.LOG_NOTES_ID .. "notes.txt")
+	else
+		msg("Could not save a copy: " .. tostring(err))
+	end
+end
+
+-- Phase 4 checks (#39, #41) ---------------------------------------------------
+
+--[[
+  /evod probe [best|crystals|account]: three questions the wiki does not
+  answer, asked of the game itself.
+
+    best      does GetBestPriceInfoOfItem return four values (best price and
+              place in this system, then in the whole universe), as Trade
+              Assistant 2 reads it? The wiki lists two.
+    crystals  which goods have a crystal price (price2)?
+    account   does the game tell plugins whether the player subscribes?
+
+  Every run is added to one file, so a whole trip can be copied at once.
+  It never writes the character or account name: the results go into a
+  public repository.
+]]
+probe.CHECK_NOTES_ID = 4772 -- settings/<character>/system4772notes.txt
+local CHECK_FILE_MAX = 200000 -- characters kept; the oldest go first
+
+-- Best prices seen by earlier runs, to compare on docking at that station:
+-- item type ID .. "@" .. location ID -> { total, qty, scope }.
+probe.reported = {}
+
+-- Calls f() in protected mode. Returns ok, a list of its results and how
+-- many there were: nils count, so "42, 81501, nil, nil" is 4 values.
+local function call_all(f)
+	local function pack(ok, ...)
+		return ok, { ... }, select("#", ...)
+	end
+	return pack(pcall(f))
+end
+
+local function show_all(values, n)
+	local parts = {}
+	for i = 1, n do parts[i] = show(values[i]) end
+	return n .. " value" .. (n == 1 and "" or "s") .. (n > 0 and (": " .. table.concat(parts, ", ")) or "")
+end
+
+local function per_unit(total, qty)
+	if type(qty) == "number" and qty > 0 then return total / qty end
+	return total
+end
+
+local function place(location)
+	local sector, n = probe.DecodeLocationID(location)
+	return probe.SectorName(sector) .. " station " .. n
+end
+
+-- The current station as a best-price location ID, or nil in space.
+local function docked_location()
+	local ok, station = try(function() return GetCurrentStationID() end)
+	if not ok or type(station) ~= "number" or station == 0 then return nil end
+	local sector, n = probe.DecodeStationID(station)
+	return sector * 100 + n
+end
+
+local function check_best(add)
+	add("--- Best prices: GetBestPriceInfoOfItem for goods in the ship ---")
+	local here = docked_location()
+	local carried = 0
+	local ok, err = try(function()
+		for id in PlayerInventoryPairs() do
+			local _, where = try(function() return GetInventoryItemLocation(id) end)
+			if where == 0 then
+				carried = carried + 1
+				local _, name = try(function() return GetInventoryItemName(id) end)
+				local _, item_type = try(function() return GetInventoryItemType(id) end)
+				local _, qty = try(function() return GetInventoryItemQuantity(id) end)
+				local got, values, n = call_all(function() return GetBestPriceInfoOfItem(id) end)
+				add("  " .. show(name) .. " type=" .. show(item_type) .. " qty=" .. show(qty) .. ": " ..
+					(got and show_all(values, n) or ("ERROR " .. tostring(values[1]))))
+
+				-- What this station pays for the same stack, and whether that
+				-- agrees with what an earlier run said about this station.
+				local pays
+				if here then
+					local p_ok, value = try(function() return GetStationSellableInventoryPriceByID(id, qty) end)
+					if p_ok and type(value) == "number" then pays = value end
+					local seen = probe.reported[tostring(item_type) .. "@" .. here]
+					if pays and seen then
+						local now_each, then_each = per_unit(pays, qty), per_unit(seen.total, seen.qty)
+						add(string.format("    CHECK: reported earlier as best in %s at %.1f each; this station pays %.1f each now (%s)",
+							seen.scope, then_each, now_each,
+							math.abs(now_each - then_each) < 1 and "MATCHES" or "DIFFERS"))
+					end
+				end
+				if pays then
+					add(string.format("    this station pays %s for the stack, %.1f each", show(pays), per_unit(pays, qty)))
+				end
+
+				-- GUESS (Trade Assistant 2): values 1-2 are this system's best,
+				-- 3-4 the universe's, both for the whole stack.
+				for i, scope in ipairs({ "system", "universe" }) do
+					local total, location = values[i * 2 - 1], values[i * 2]
+					if got and type(total) == "number" and type(location) == "number" then
+						add(string.format("    %s: %.1f each at %s", scope, per_unit(total, qty), place(location)))
+						probe.reported[tostring(item_type) .. "@" .. location] = { total = total, qty = qty, scope = scope }
+					end
+				end
+			end
+		end
+	end)
+	if not ok then
+		add("  PlayerInventoryPairs(): ERROR " .. err)
+	elseif carried == 0 then
+		add("  nothing in the ship; carry a few trade goods and run this again")
+	end
+end
+
+-- The iapRequired... fields that are set on an item, as one string.
+local function iap_fields(info)
+	local parts = {}
+	for k, v in pairs(info) do
+		if tostring(k):find("^iapRequired") and v and v ~= 0 then
+			parts[#parts + 1] = tostring(k) .. "=" .. show(v)
+		end
+	end
+	table.sort(parts)
+	return #parts > 0 and (" " .. table.concat(parts, " ")) or ""
+end
+
+local function check_crystals(add)
+	add("--- Crystal prices (price2) at this station ---")
+	if not docked_location() then
+		add("  not docked; run this at a station")
+		return
+	end
+	local ok, n = try(function() return GetNumStationMerch() end)
+	if not ok or type(n) ~= "number" then
+		add("  GetNumStationMerch(): " .. show(n))
+		return
+	end
+	local kinds, order, goods, examples = {}, {}, {}, {}
+	for i = 1, n do
+		local _, info = try(function() return GetStationMerchInfo(i) end)
+		if type(info) == "table" then
+			local kind = tostring(info.type)
+			if not kinds[kind] then
+				kinds[kind] = { items = 0, crystals = 0 }
+				order[#order + 1] = kind
+			end
+			kinds[kind].items = kinds[kind].items + 1
+			local crystals = info.price2
+			local line = "  " .. show(info.name) .. " (" .. kind .. "): " .. show(info.price) ..
+				" cr, price2=" .. show(crystals) .. iap_fields(info)
+			if type(crystals) == "number" and crystals ~= 0 then
+				kinds[kind].crystals = kinds[kind].crystals + 1
+				if kind == "commodities" then
+					goods[#goods + 1] = line
+				elseif #examples < 3 then
+					examples[#examples + 1] = line
+				end
+			elseif kind == "commodities" and iap_fields(info) ~= "" then
+				goods[#goods + 1] = line
+			end
+		end
+	end
+	table.sort(order)
+	for _, kind in ipairs(order) do
+		add("  " .. kind .. ": " .. kinds[kind].crystals .. " of " .. kinds[kind].items .. " cost crystals")
+	end
+	add("  trade goods that cost crystals or need a purchase: " .. (#goods == 0 and "none" or #goods))
+	for _, line in ipairs(goods) do add("  " .. line) end
+	add("  other examples: " .. (#examples == 0 and "none" or #examples))
+	for _, line in ipairs(examples) do add("  " .. line) end
+
+	local sellable, paid = 0, 0
+	local s_ok, s_err = try(function()
+		for _, info in StationSellableInventoryPairs() do
+			sellable = sellable + 1
+			if type(info) == "table" and type(info.price2) == "number" and info.price2 ~= 0 then
+				paid = paid + 1
+				add("  selling " .. show(info.name) .. " pays price2=" .. show(info.price2))
+			end
+		end
+	end)
+	add(s_ok and ("  your items the station would pay crystals for: " .. paid .. " of " .. sellable)
+		or ("  StationSellableInventoryPairs(): ERROR " .. s_err))
+end
+
+-- Words that may name a subscription or crystal function.
+local ACCOUNT_WORDS = {
+	"subscri", "premium", "trial", "crystal", "iap", "price2", "freetoplay", "f2p", "paid", "lite", "account",
+}
+-- Never call or show the value of anything with these in its name.
+local PRIVATE_WORDS = {
+	"account", "user", "login", "email", "mail", "password", "name", "token", "session", "receipt",
+}
+
+local function has_word(name, words)
+	name = name:lower():gsub("satellite", ""):gsub("elite", "")
+	for _, word in ipairs(words) do
+		if name:find(word, 1, true) then return true end
+	end
+	return false
+end
+
+-- Describes one global whose name matched. Only functions that read
+-- something by name (Is..., Has..., Get...) are called, without arguments;
+-- anything else, such as a purchase function, is listed and left alone.
+local function describe(path, name, value)
+	local kind = type(value)
+	if has_word(path, PRIVATE_WORDS) then
+		return path .. " (" .. kind .. ", value not shown)"
+	elseif kind == "function" then
+		local lower = name:lower()
+		if not (lower:find("^is") or lower:find("^has") or lower:find("^get")) then
+			return path .. " (function, not called)"
+		end
+		local ok, values, n = call_all(value)
+		return path .. "() -> " .. (ok and show_all(values, n) or ("ERROR " .. tostring(values[1])))
+	elseif kind == "number" or kind == "boolean" then
+		return path .. " = " .. tostring(value)
+	end
+	return path .. " (" .. kind .. ")"
+end
+
+local function check_account(add)
+	add("--- Account: names that may tell a subscriber from a free player ---")
+	-- The wiki says GetMoney() returns credits only; a second value could
+	-- be the crystals.
+	local ok, _, n = call_all(function() return GetMoney() end)
+	add("  GetMoney() returns " .. (ok and (n .. " value" .. (n == 1 and "" or "s")) or "an error"))
+	local found = {}
+	local g_ok, g_err = try(function()
+		for name, value in pairs(_G) do
+			if type(name) == "string" then
+				if has_word(name, ACCOUNT_WORDS) then
+					found[#found + 1] = { name, name, value }
+				end
+				-- One level into tables too, e.g. Something.IsPremium.
+				if type(value) == "table" and value ~= _G and value ~= EVO then
+					pcall(function()
+						for key, inner in pairs(value) do
+							if type(key) == "string" and has_word(key, ACCOUNT_WORDS) then
+								found[#found + 1] = { name .. "." .. key, key, inner }
+							end
+						end
+					end)
+				end
+			end
+		end
+	end)
+	if not g_ok then add("  reading the global names: ERROR " .. g_err) end
+	table.sort(found, function(a, b) return a[1] < b[1] end)
+	add("  names found: " .. #found)
+	-- Called after the search: a call could change the tables being read.
+	for i = 1, math.min(#found, 80) do
+		add("  " .. describe(found[i][1], found[i][2], found[i][3]))
+	end
+	if #found > 80 then add("  ... " .. (#found - 80) .. " more") end
+end
+
+probe.CHECKS = {
+	{ "best", check_best },
+	{ "crystals", check_crystals },
+	{ "account", check_account },
+}
+
+-- Runs one check, or all of them. Returns a list of lines.
+function probe.CollectChecks(only)
+	local out = {}
+	local function add(s) out[#out + 1] = s end
+	local ok, now = try(function() return os.time() end)
+	local s_ok, sector = try(function() return GetCurrentSectorid() end)
+	add("=== EVO probe, plugin " .. EVO.version .. ", time " .. (ok and tostring(now) or "?") .. ", " ..
+		(s_ok and probe.SectorName(sector) or "sector ?") .. (docked_location() and ", docked" or ", in space") .. " ===")
+	for _, check in ipairs(probe.CHECKS) do
+		if only == nil or only == check[1] then
+			local c_ok, err = pcall(check[2], add)
+			if not c_ok then add("  check stopped: " .. tostring(err)) end
+		end
+	end
+	return out
+end
+
+function probe.Check(only)
+	local known = only == nil
+	for _, check in ipairs(probe.CHECKS) do known = known or only == check[1] end
+	if not known then
+		msg("Usage: " .. EVO.Cmd("probe") .. " [best|crystals|account]")
+		return
+	end
+	local lines = probe.CollectChecks(only)
+	for _, line in ipairs(lines) do msg(line) end
+	local _, before = load_notes(probe.CHECK_NOTES_ID)
+	local text = (type(before) == "string" and before ~= "") and (before .. "\n") or ""
+	text = text .. table.concat(lines, "\n")
+	if #text > CHECK_FILE_MAX then text = text:sub(-CHECK_FILE_MAX) end
+	local saved, err = save_notes(text, probe.CHECK_NOTES_ID)
+	if saved then
+		msg("Added to settings/<character>/system" .. probe.CHECK_NOTES_ID .. "notes.txt")
 	else
 		msg("Could not save a copy: " .. tostring(err))
 	end

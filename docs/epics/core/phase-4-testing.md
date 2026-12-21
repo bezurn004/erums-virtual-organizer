@@ -117,3 +117,21 @@ Results: [x]
    5: works no issues
    6: Nothing is too hard. Perhaps in a future release we can make the thresholds adjustable and the color output for each type adjustable. For now this gives the numbers pop where as before they blended into the output
    - Follow-up: adjustable thresholds and colours filed as [#58](https://github.com/bezurn004/erums-virtual-organizer/issues/58) (backlog).
+
+## Probe: best prices and crystal prices (before building #39 and #41)
+
+[#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39) and [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) depend on three things only the game can answer: whether it gives a universe-wide best price, which goods cost crystals, and whether a plugin can tell a subscriber from a free player. The new `/evod probe` command asks all three. Nothing else has changed: the version is still 0.7.1 and the back end does not need a rebuild.
+
+Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua ReloadInterface()`. Don't reload again until step 4 is done: step 4 compares with prices the plugin remembers from step 2.
+
+1. Load the ship with at least three kinds of trade goods, two or more units of each. Goods your home system does not make are best.
+2. Undock and type `/evod probe`. **Expect:** for each item `2 values` or `4 values`. If it is 4, there is a `system:` line and a `universe:` line, each with a price per unit and a station.
+3. Fly to a different system and type `/evod probe best`. **Expect:** the `system:` lines change. If there are `universe:` lines, they should stay the same.
+4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
+5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. The line that matters is `trade goods that cost crystals or need a purchase`: so far no trade good has cost any.
+6. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it holds no character or account name.
+
+Results: [ ]
+   - Is this character's account subscribed (Premium or Lite) or free?
+   - Does the station's buy screen show a crystal price on anything? On what?
+   - Contents of `system4772notes.txt`:

@@ -124,6 +124,7 @@ A proper backup script is planned for Phase 5.
 | `/evo settings` | List the plugin's own saved settings |
 | `/evo set <key> <value>` | Change a setting (table below) or a filter, for example `/evo set spaces safe` |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat. `/evod dump all` prints every item |
+| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions, for development. Each run is added to `settings/<character>/system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
 | `/evod events save` | Save the last 1,000 events to a file |

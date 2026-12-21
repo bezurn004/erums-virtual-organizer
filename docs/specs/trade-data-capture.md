@@ -138,6 +138,7 @@ New commands (extending the existing `/evo`):
 | `/evo connect` / `disconnect` | Manual control (0.3.0). `disconnect` keeps capturing into the outbox. |
 | `/evo sync` | Send a full inventory snapshot now (0.4.0) |
 | `/evod dump [all]` | Phase 0 debug: print what would be captured at this station to chat (built in 0.2.0) |
+| `/evod probe [best\|crystals\|account]` | Phase 4: check universe-wide best prices, crystal prices and subscription calls ([#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39), [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41)) |
 | `/evod ping` | Phase 0: connect to the back end, send one `hello` line, show the reply (built in 0.2.0) |
 | `/evod events on\|all\|off\|save` | Phase 0: show game events and their arguments in chat (`all` includes `SYSTEM_BEST_PRICE`), or save the last 1,000 to a file (built in 0.2.0, extended in 0.2.1) |
 | `/vtrade idscan`, `/vtrade cachetest` | Phase 0 only; removed in 0.3.0, before the rename to EVO. The scan could not find real stations, and the cache file is now the outbox. |
