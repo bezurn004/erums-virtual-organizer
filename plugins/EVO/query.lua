@@ -1,7 +1,8 @@
 --[[
   EVO - in-game query commands (Phase 3, protocol v2).
 
-  /evot routes, here, best <item>, stock and ledger ask the back end over
+  /evot routes, here, best <item>, stock, ledger, /evo filters and
+  /evo set <filter> (0.7.0) ask the back end over
   the existing connection and print the chat lines it sends back
   (docs/specs/in-game-commands.md). The back end parses the flags and does
   the analysis, so the answers match the web UI. The plugin only sends the
@@ -61,17 +62,22 @@ local function finish()
 	query.pending = nil
 end
 
--- name: routes | here | best | stock | ledger; args: the words after it.
-function query.Ask(name, args)
+-- name: routes | here | best | stock | ledger | filters | set_filter;
+-- args: the words after it. opts (optional): quiet = true prints nothing
+-- (not even errors) and never replaces a query still waiting;
+-- on_lines = function(lines) also gets the answer.
+function query.Ask(name, args, opts)
+	opts = opts or {}
 	local client = EVO.net and EVO.net.client
 	if not (client and client.state == "connected") then
-		prefix("back end not connected; try /" .. EVO.command .. " connect")
+		if not opts.quiet then prefix("back end not connected; try /" .. EVO.command .. " connect") end
 		return false
 	end
 	if not (EVO.capture and EVO.capture.Envelope) then
-		prefix("capture.lua did not load, so queries are not available.")
+		if not opts.quiet then prefix("capture.lua did not load, so queries are not available.") end
 		return false
 	end
+	if opts.quiet and query.pending then return false end
 	finish()
 	local msg = EVO.capture.Envelope("query", {
 		name = name,
@@ -81,13 +87,15 @@ function query.Ask(name, args)
 	-- A query ID of its own, so a reply is never mistaken for an ack.
 	msg.id = "q-" .. msg.id
 	local line = EVO.json.encode(msg)
-	query.pending = { id = msg.id, name = name }
+	query.pending = { id = msg.id, name = name, quiet = opts.quiet, on_lines = opts.on_lines }
 	local timer = Timer()
 	query.pending.timer = timer
 	local id = msg.id
 	timer:SetTimeout(query.TIMEOUT_MS, function()
 		if query.pending and query.pending.id == id then
+			local quiet = query.pending.quiet
 			query.pending = nil
+			if quiet then return end
 			prefix("No answer from the back end within " .. (query.TIMEOUT_MS / 1000) ..
 				" s. Is it up to date? (docker compose up -d --build)")
 		end
@@ -103,11 +111,14 @@ function query.OnReply(line)
 	if not (query.pending and query.pending.id == data.reply) then
 		return -- an answer to an older query: a newer one replaced it
 	end
+	local asked = query.pending
 	finish()
 	local lines = {}
 	if type(data.lines) == "table" then
 		for _, l in ipairs(data.lines) do lines[#lines + 1] = tostring(l) end
 	end
+	if asked.on_lines then pcall(asked.on_lines, lines) end
+	if asked.quiet then return end
 	if #lines == 0 then lines = { "(no answer)" } end
 	show(lines)
 end
@@ -115,7 +126,9 @@ end
 -- A nack for a query: usually a back end older than this plugin (v1 only).
 function query.OnNack(id, err)
 	if not (query.pending and query.pending.id == id) then return end
+	local quiet = query.pending.quiet
 	finish()
+	if quiet then return end
 	prefix("The back end refused the query (" .. tostring(err) ..
 		"). Update it: docker compose up -d --build")
 end

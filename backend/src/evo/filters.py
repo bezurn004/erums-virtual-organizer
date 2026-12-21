@@ -300,3 +300,115 @@ def with_spaces(base: list[str], *, grayspace: bool | None, serco: bool | None) 
         elif on is False:
             out.discard(space)
     return _in_order(list(out), SPACES)
+
+
+# Changing one filter from a command (/evo set <filter> <value>) -------------------
+
+FILTER_NAMES = tuple(Filters.model_fields)
+_CLEAR = {"any", "none", "all", "off", "-", ""}
+_TYPE_WORDS = {
+    "tg": "trade_goods",
+    "trade_goods": "trade_goods",
+    "trade": "trade_goods",
+    "or": "ores",
+    "ore": "ores",
+    "ores": "ores",
+    "gear": "gear",
+}
+SAFE_SPACES = ["Itani", "Serco", "UIT"]
+
+
+class BadValue(ValueError):
+    """A value typed for a filter that cannot be used; the message says why."""
+
+
+def _strip_quotes(v: str) -> str:
+    v = v.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        v = v[1:-1].strip()
+    return v
+
+
+def _change_list(current: list[str], value: str, word=None) -> list[str]:
+    """+x adds, -x removes, none clears, anything else replaces (comma list).
+    word maps a typed word to the stored one, or raises BadValue."""
+    value = value.strip()
+    word = word or (lambda w: w)
+    if value.lower() in ("none", "clear"):
+        return []
+    if value[:1] in "+-" and len(value) > 1:
+        names = [word(_strip_quotes(v)) for v in value[1:].split(",") if v.strip()]
+        if value[0] == "+":
+            return current + [n for n in names if n.lower() not in {c.lower() for c in current}]
+        drop = {n.lower() for n in names}
+        return [c for c in current if c.lower() not in drop]
+    return [word(_strip_quotes(v)) for v in value.split(",") if v.strip()]
+
+
+def change(filters: Filters, key: str, value: str) -> Filters:
+    """The filters with one of them changed as typed after /evo set.
+
+    Numbers take "any" (or "none") to clear. Lists take a comma list to
+    replace, "+name" to add, "-name" to remove and "none" to clear; spaces
+    also take "all" and "safe" (every space but Grayspace). Raises BadValue.
+    Names are not checked here: canonical() does that.
+    """
+    key = key.strip().lower()
+    if key not in FILTER_NAMES:
+        raise BadValue(f"{key} is not a filter. Filters: {', '.join(FILTER_NAMES)}")
+    value = _strip_quotes(value)
+    data = filters.model_dump()
+    if key in ("max_systems", "max_jumps"):
+        if value.lower() in _CLEAR:
+            data[key] = None
+        elif value.isdigit():
+            data[key] = int(value)
+        else:
+            raise BadValue(f"{key} takes a whole number, or any")
+    elif key == "max_price_age_days":
+        try:
+            data[key] = float(value)
+        except ValueError:
+            raise BadValue(f"{key} takes a number of days, such as 7 or 0.5") from None
+    elif key == "spaces":
+        known = {s.lower(): s for s in SPACES}
+
+        def space(w: str) -> str:
+            if w.lower() not in known:
+                raise BadValue(f"no space called {w!r}; spaces: {', '.join(SPACES)}")
+            return known[w.lower()]
+
+        if value.lower() == "all":
+            data[key] = list(SPACES)
+        elif value.lower() == "safe":
+            data[key] = list(SAFE_SPACES)
+        else:
+            data[key] = _change_list(filters.spaces, value, space)
+    elif key == "item_types":
+
+        def kind(w: str) -> str:
+            if w.lower() not in _TYPE_WORDS:
+                raise BadValue(
+                    f"no item type called {w!r}; types: trade_goods (tg), ores (or), gear"
+                )
+            return _TYPE_WORDS[w.lower()]
+
+        data[key] = _change_list(filters.item_types, value, kind)
+    else:
+        data[key] = _change_list(getattr(filters, key), value)
+    try:
+        return Filters.model_validate(data)
+    except ValueError as exc:
+        first = exc.errors()[0] if hasattr(exc, "errors") else None
+        raise BadValue(f"{key}: {first['msg'] if first else exc}") from None
+
+
+def as_text(key: str, value: Any) -> str:
+    """One filter's value as the commands show it."""
+    if value is None:
+        return "any"
+    if isinstance(value, list):
+        return ", ".join(value) if value else "none"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)

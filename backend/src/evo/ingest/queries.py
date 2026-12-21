@@ -650,6 +650,62 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
     return out
 
 
+# /evo filters and /evo set <filter> <value> --------------------------------------
+
+
+def filter_lines(char: str, filters: flt.Filters, updated_at: datetime | None) -> list[str]:
+    """The filters as "key = value" lines; the plugin's settings window reads them."""
+    saved = "saved" if updated_at else "the defaults"
+    out = [f"Filters for {char} ({saved}), used by every page and command:"]
+    for key in flt.FILTER_NAMES:
+        out.append(f"{key} = {flt.as_text(key, getattr(filters, key))}")
+    out.append("Change one: /evo set <filter> <value> (or the Filters line in the web UI).")
+    return out
+
+
+async def q_filters(ctx: Ctx, words: list[str]) -> list[str]:
+    if words:
+        raise Refusal("Usage: /evo filters")
+    stored, updated_at = await flt.load(ctx.conn, ctx.char)
+    return filter_lines(ctx.char, stored, updated_at)
+
+
+SET_USAGE = (
+    "Usage: /evo set <filter> <value>, e.g. /evo set max_systems 3, /evo set spaces safe, "
+    '/evo set exclude_stations +"Latos M-7". Filters: ' + ", ".join(flt.FILTER_NAMES)
+)
+
+
+async def q_set_filter(ctx: Ctx, words: list[str]) -> list[str]:
+    """Change filters and save them. The words are a filter and its value
+    (from /evo set), or several filter=value words (from the settings window)."""
+    if not words:
+        raise Refusal(SET_USAGE)
+    if all("=" in w for w in words):
+        pairs = [tuple(w.split("=", 1)) for w in words]
+    else:
+        if len(words) < 2:
+            raise Refusal(SET_USAGE)
+        pairs = [(words[0], " ".join(words[1:]))]
+    stored, _ = await flt.load(ctx.conn, ctx.char)
+    new = stored
+    try:
+        for key, value in pairs:
+            new = flt.change(new, key, value)
+        new = flt.canonical(new, ctx.names)
+    except (flt.BadValue, flt.UnknownNames) as exc:
+        return [f"Not saved: {exc}."]
+    keys = [k.strip().lower() for k, _ in pairs]
+    updated_at = await flt.save(ctx.conn, ctx.char, new)
+    await ctx.conn.commit()
+    done = ", ".join(f"{k} = {flt.as_text(k, getattr(new, k))}" for k in dict.fromkeys(keys))
+    return [f"Saved: {done}.", *filter_lines(ctx.char, new, updated_at)[1:-1]]
+
+
+# The words after these are values, not flags: they skip parse_args.
+FILTER_COMMANDS = {"filters": q_filters, "set_filter": q_set_filter}
+
+
 # Entry point -------------------------------------------------------------------
 
 COMMANDS = {
@@ -664,14 +720,17 @@ COMMANDS = {
 async def answer(conn: AsyncConnection, msg: Query, now: datetime | None = None) -> list[str]:
     """Chat lines answering one query. Never raises for bad input."""
     name = msg.payload.name.lower()
-    if name not in COMMANDS:
+    if name not in COMMANDS and name not in FILTER_COMMANDS:
         return [f"Unknown query: {name}. Try /evo help."]
     try:
-        args = parse_args(name, msg.payload.args)
+        args = None if name in FILTER_COMMANDS else parse_args(name, msg.payload.args)
         names = await Names(conn).load()
         scope = await flt.resolve(conn, names, msg.char)
         ctx = Ctx(conn, msg.char, msg.payload.context, names, now or datetime.now(UTC), scope)
-        lines = await COMMANDS[name](ctx, args)
+        if args is None:
+            lines = await FILTER_COMMANDS[name](ctx, list(msg.payload.args))
+        else:
+            lines = await COMMANDS[name](ctx, args)
     except Refusal as r:
         lines = [str(r)]
     if len(lines) > MAX_LINES:

@@ -477,9 +477,8 @@ function capture.QueryContext()
 		cargo_max = get(GetActiveShipMaxCargo),
 		cargo_used = get(GetActiveShipCargoCount),
 		held = held,
-		max_price_age_days = tonumber(EVO.settings.max_price_age_days),
-		allow_grayspace = EVO.settings.allow_grayspace == "YES",
-		allow_serco = EVO.settings.allow_serco == "YES",
+		-- Price age and spaces come from the shared filters on the back end
+		-- since 0.7.0 (decision 0016), so they are no longer sent.
 	}
 end
 

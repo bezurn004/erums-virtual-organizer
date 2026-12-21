@@ -40,7 +40,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.6.0"
+EVO.version = "0.7.0"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -57,9 +57,14 @@ EVO.defaults = {
 	backend_port = "47700",     -- ingest service TCP port
 	capture_enabled = "YES",    -- record and send market data
 	debug = "NO",               -- YES prints a dump to chat on every dock
-	max_price_age_days = "7",   -- queries ignore prices older than this
-	allow_grayspace = "NO",     -- queries include Grayspace stations
-	allow_serco = "NO",         -- queries include Serco stations
+}
+
+-- Settings that became shared filters in 0.7.0 (decision 0016): the back
+-- end keeps them per character, for the web UI and the commands alike.
+-- max_price_age_days kept its name, so /evo set sends it to the back end.
+EVO.moved_settings = {
+	allow_grayspace = "/evo set spaces +Grayspace (or -Grayspace)",
+	allow_serco = "/evo set spaces +Serco (or -Serco)",
 }
 
 EVO.settings = {}
@@ -129,23 +134,16 @@ local validators = {
 		v = string.upper(tostring(v))
 		if v == "YES" or v == "NO" then return v end
 	end,
-	max_price_age_days = function(v)
-		local n = tonumber(v)
-		if n and n > 0 and n <= 3650 then return tostring(n) end
-	end,
-	allow_grayspace = function(v)
-		v = string.upper(tostring(v))
-		if v == "YES" or v == "NO" then return v end
-	end,
-	allow_serco = function(v)
-		v = string.upper(tostring(v))
-		if v == "YES" or v == "NO" then return v end
-	end,
 }
 
 -- Returns true when the setting was saved.
 function EVO.Set(key, value)
 	if EVO.defaults[key] == nil then
+		local moved = EVO.moved_settings[string.lower(tostring(key))]
+		if moved then
+			msg(key .. " is now a shared filter: " .. moved)
+			return false
+		end
 		msg("Unknown setting: " .. tostring(key))
 		return false
 	end
@@ -162,7 +160,138 @@ function EVO.Set(key, value)
 	return true
 end
 
+-- Shared filters --------------------------------------------------------------
+
+-- The back end keeps the filters per character (decision 0016) and every
+-- page and command uses them. The plugin keeps no copy of its own: it shows
+-- what the back end last sent and sends changes back as set_filter queries.
+EVO.filter_names = {
+	"spaces", "max_systems", "max_jumps", "max_price_age_days", "item_types",
+	"exclude_systems", "exclude_stations", "exclude_items",
+}
+EVO.filter_labels = {
+	spaces = "Spaces",
+	max_systems = "Max systems away",
+	max_jumps = "Max jumps away",
+	max_price_age_days = "Max price age (days)",
+	item_types = "Item types",
+	exclude_systems = "Skip systems",
+	exclude_stations = "Skip stations",
+	exclude_items = "Skip items",
+}
+EVO.is_filter = {}
+for _, key in ipairs(EVO.filter_names) do EVO.is_filter[key] = true end
+EVO.filters = {}       -- key -> value as text, from the last answer
+EVO.filter_fields = {} -- key -> the text box in the window
+
+-- Reads the "key = value" lines of a filters or set_filter answer.
+function EVO.ReadFilterLines(lines)
+	local found = false
+	for _, line in ipairs(lines or {}) do
+		local key, value = tostring(line):match("^([%w_]+) = (.*)$")
+		if key and EVO.is_filter[key] then
+			EVO.filters[key] = value
+			found = true
+		end
+	end
+	if found then EVO.ShowFilters() end
+	return found
+end
+
+local function backend_connected()
+	local client = EVO.net and EVO.net.client
+	return client ~= nil and client.state == "connected"
+end
+
+-- Puts the known filter values in the window, editable only while the
+-- back end is connected (nothing could be saved otherwise).
+function EVO.ShowFilters()
+	local live = backend_connected()
+	for key, field in pairs(EVO.filter_fields) do
+		field.value = EVO.filters[key] or ""
+		-- GUESS: readonly is the standard IUP text attribute; not confirmed in VO.
+		field.readonly = live and "NO" or "YES"
+	end
+	if EVO.filter_save_button then
+		-- GUESS: active is the standard IUP attribute; not confirmed in VO.
+		EVO.filter_save_button.active = live and "YES" or "NO"
+	end
+	if EVO.filter_note then
+		if not live then
+			EVO.filter_note.title = "Back end not connected: filters can't be shown or changed."
+		elseif next(EVO.filters) == nil then
+			EVO.filter_note.title = "Asking the back end for your filters..."
+		else
+			EVO.filter_note.title = "Shared with the web UI and /evot commands for this character."
+		end
+	end
+end
+
+-- Asks the back end for the filters without printing them.
+function EVO.RefreshFilters()
+	if EVO.query and backend_connected() then
+		EVO.query.Ask("filters", {}, { quiet = true, on_lines = EVO.ReadFilterLines })
+	end
+	EVO.ShowFilters()
+end
+
+-- Sends the filters changed in the window as filter=value words. Returns
+-- how many were sent.
+function EVO.SaveFilters()
+	if not backend_connected() then
+		msg("Back end not connected, so filters can't be saved. /" .. EVO.command .. " connect")
+		return 0
+	end
+	if not EVO.query then
+		msg("query.lua did not load, so filters can't be saved. See /" .. EVO.command .. " status")
+		return 0
+	end
+	local changed = {}
+	for _, key in ipairs(EVO.filter_names) do
+		local field = EVO.filter_fields[key]
+		if field then
+			local value = tostring(field.value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+			if value ~= (EVO.filters[key] or "") then
+				changed[#changed + 1] = key .. "=" .. value
+			end
+		end
+	end
+	if #changed == 0 then
+		msg("No filter changed.")
+		return 0
+	end
+	EVO.query.Ask("set_filter", changed, { on_lines = EVO.ReadFilterLines })
+	return #changed
+end
+
 -- Window --------------------------------------------------------------------
+
+local function filter_box()
+	local rows = {}
+	EVO.filter_fields = {}
+	for _, key in ipairs(EVO.filter_names) do
+		local field = iup.text { value = EVO.filters[key] or "", size = "200x" } -- GUESS: size
+		EVO.filter_fields[key] = field
+		rows[#rows + 1] = iup.hbox {
+			alignment = "ACENTER",
+			gap = 5,
+			iup.label { title = EVO.filter_labels[key], size = "90x" }, -- GUESS: size
+			field,
+		}
+	end
+	EVO.filter_note = iup.label { title = "", expand = "HORIZONTAL" }
+	EVO.filter_save_button = iup.stationbutton {
+		title = "Save filters",
+		action = function() EVO.SaveFilters() end,
+	}
+	rows[#rows + 1] = EVO.filter_note
+	rows[#rows + 1] = iup.label {
+		title = "Lists: comma list, +name adds, -name removes, none clears. Numbers: any clears.",
+	}
+	rows[#rows + 1] = iup.hbox { iup.fill {}, EVO.filter_save_button }
+	rows.gap = 4
+	return iup.vbox(rows)
+end
 
 function EVO.BuildDialog()
 	local login_toggle = iup.stationtoggle {
@@ -223,7 +352,10 @@ function EVO.BuildDialog()
 							cargo_text,
 							iup.label { title = "% full (not active yet)" },
 						},
-						iup.hbox { iup.fill {}, save_button, close_button, gap = 5 },
+						iup.hbox { iup.fill {}, save_button, gap = 5 },
+						iup.label { title = "Filters", font = Font.H4 },
+						filter_box(),
+						iup.hbox { iup.fill {}, close_button, gap = 5 },
 					},
 				},
 				iup.fill {},
@@ -239,6 +371,7 @@ function EVO.Open()
 	if not EVO.dialog then
 		EVO.dialog = EVO.BuildDialog()
 	end
+	pcall(EVO.RefreshFilters)
 	ShowDialog(EVO.dialog)
 end
 
@@ -274,6 +407,8 @@ local function need(module, file)
 	return false
 end
 
+local function need_query() return need("query", "query.lua") end
+
 -- Slash command -------------------------------------------------------------
 
 -- Each command word belongs to one slash command (decision 0017). The
@@ -287,8 +422,9 @@ EVO.commands = {
 		{ "more", "the rest of the last answer" },
 		{ "sync", "send your full inventory to the back end now" },
 		{ "connect | disconnect", "connect to the back end now, or stop" },
-		{ "settings", "list saved settings" },
-		{ "set <key> <value>", "change a setting" },
+		{ "filters", "your shared filters (the web UI uses them too)" },
+		{ "settings", "list this plugin's own settings" },
+		{ "set <key> <value>", "change a setting or a filter, e.g. set spaces safe" },
 		{ "help", "this help; /evot, /evom, /evos and /evod help list theirs" },
 	},
 	evot = {
@@ -471,13 +607,29 @@ function EVO.Run(args)
 		EVO.query.Ask(sub, rest)
 	elseif sub == "more" then
 		if need("query", "query.lua") then EVO.query.More() end
+	elseif sub == "filters" then
+		if not need_query() then return end
+		local rest = {}
+		for i = 2, #(args or {}) do rest[#rest + 1] = args[i] end
+		EVO.query.Ask("filters", rest, { on_lines = EVO.ReadFilterLines })
 	elseif sub == "settings" then
 		for _, key in ipairs(sorted_keys(EVO.defaults)) do
 			msg(key .. " = " .. tostring(EVO.settings[key]))
 		end
+		msg("Filters (spaces, range, price age, ...) are shared: " .. EVO.Cmd("filters"))
 	elseif sub == "set" then
 		if not (args[2] and args[3]) then
-			msg("Usage: /" .. EVO.command .. " set <key> <value>")
+			msg("Usage: /" .. EVO.command .. " set <key> <value>, for a setting (" ..
+				EVO.Cmd("settings") .. ") or a filter (" .. EVO.Cmd("filters") .. ")")
+			return
+		end
+		local key = string.lower(args[2])
+		if EVO.is_filter[key] then
+			-- The back end checks the value and saves it (decision 0016).
+			if not need_query() then return end
+			local rest = { key }
+			for i = 3, #args do rest[#rest + 1] = args[i] end
+			EVO.query.Ask("set_filter", rest, { on_lines = EVO.ReadFilterLines })
 			return
 		end
 		if EVO.Set(args[2], args[3]) then
