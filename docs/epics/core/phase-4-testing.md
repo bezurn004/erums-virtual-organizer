@@ -116,3 +116,4 @@ Results: [x]
    4: stock: works no issue, ledger: works no issue
    5: works no issues
    6: Nothing is too hard. Perhaps in a future release we can make the thresholds adjustable and the color output for each type adjustable. For now this gives the numbers pop where as before they blended into the output
+   - Follow-up: adjustable thresholds and colours filed as [#58](https://github.com/bezurn004/erums-virtual-organizer/issues/58) (backlog).

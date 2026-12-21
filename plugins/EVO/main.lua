@@ -75,7 +75,7 @@ EVO.settings = {}
 -- a code keeps that colour until the next one. Without a code, a line
 -- takes the colour of the chat line before it, which can be dark blue and
 -- hard to read, so every line starts in white. Neoloader and TargetTools
--- print the same codes. GUESS: confirmed by other plugins, not yet by us.
+-- print the same codes. Confirmed in game (0.7.1).
 EVO.WHITE = "\127FFFFFF"
 EVO.TAG = "\12733CCFF[EVO]" .. EVO.WHITE .. " " -- light blue tag
 
