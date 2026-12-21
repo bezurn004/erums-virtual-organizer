@@ -417,7 +417,7 @@ function capture.listener:OnEvent(event, a, b, c)
 		end
 	end)
 	if not ok and EVO.settings.debug == "YES" then
-		print("[EVO] capture error in " .. tostring(event) .. ": " .. tostring(err))
+		EVO.Msg("capture error in " .. tostring(event) .. ": " .. tostring(err))
 	end
 end
 

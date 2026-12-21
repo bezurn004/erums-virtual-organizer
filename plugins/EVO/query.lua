@@ -26,11 +26,11 @@ local query = {
 }
 
 local function say(text)
-	print(tostring(text))
+	EVO.Say(text)
 end
 
 local function prefix(text)
-	print("[EVO] " .. tostring(text))
+	EVO.Msg(text)
 end
 
 -- Prints up to one page of lines; keeps the rest for /evo more.

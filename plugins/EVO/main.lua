@@ -40,7 +40,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.7.0"
+EVO.version = "0.7.1"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -69,9 +69,34 @@ EVO.moved_settings = {
 
 EVO.settings = {}
 
-local function msg(text)
+-- Chat output (issue #40) ---------------------------------------------------
+
+-- VO colours chat text with \127 and six hex digits (RRGGBB); the text after
+-- a code keeps that colour until the next one. Without a code, a line
+-- takes the colour of the chat line before it, which can be dark blue and
+-- hard to read, so every line starts in white. Neoloader and TargetTools
+-- print the same codes. Confirmed in game (0.7.1).
+EVO.WHITE = "\127FFFFFF"
+EVO.TAG = "\12733CCFF[EVO]" .. EVO.WHITE .. " " -- light blue tag
+
+-- Removes colour codes, for reading lines the back end sent.
+function EVO.Plain(text)
+	return (tostring(text):gsub("\127%x%x%x%x%x%x", ""))
+end
+
+-- A line in white, printed as is otherwise (answers from the back end).
+function EVO.Say(text)
 	-- print() goes to the chat/console log in VO.
-	print("[EVO] " .. tostring(text))
+	print(EVO.WHITE .. tostring(text))
+end
+
+-- A line from the plugin itself, after the [EVO] tag.
+function EVO.Msg(text)
+	print(EVO.WHITE .. EVO.TAG .. tostring(text))
+end
+
+local function msg(text)
+	EVO.Msg(text)
 end
 
 -- Settings ------------------------------------------------------------------
@@ -222,7 +247,7 @@ end
 function EVO.ReadFilterLines(lines)
 	local found = false
 	for _, line in ipairs(lines or {}) do
-		local key, value = tostring(line):match("^([%w_]+) = (.*)$")
+		local key, value = EVO.Plain(line):match("^([%w_]+) = (.*)$")
 		if key and EVO.is_filter[key] then
 			EVO.filters[key] = value
 			found = true

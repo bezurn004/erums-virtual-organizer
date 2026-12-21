@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import select
 import socket
 import sys
@@ -247,8 +248,7 @@ def run(lua, *words, command=None):
     if command is None:
         command = (lua.globals().EVO.home[words[0]] if words else None) or "evo"
     lua.globals().commands[command](None, args)
-    chat = lua.globals().chat
-    return [chat[i] for i in range(before + 1, len(chat) + 1)]
+    return all_chat(lua)[before:]
 
 
 def run_lua(lua, code):
@@ -258,7 +258,15 @@ def run_lua(lua, code):
     return all_chat(lua)[before:]
 
 
+COLOUR = re.compile("\x7f[0-9A-Fa-f]{6}")
+
+
 def all_chat(lua):
+    """Every chat line, without colour codes (test_colours checks those)."""
+    return [COLOUR.sub("", line) for line in raw_chat(lua)]
+
+
+def raw_chat(lua):
     chat = lua.globals().chat
     return [chat[i] for i in range(1, len(chat) + 1)]
 
@@ -266,14 +274,14 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.7.0" in text
+    assert "EVO 0.7.1" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.7.0"
+    assert lines[0] == "EVO 0.7.1"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -418,7 +426,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.7.0"
+    assert lines[1] == "[EVO] EVO 0.7.1"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -623,7 +631,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.7.0"
+    assert hello["payload"]["plugin_version"] == "0.7.1"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1058,6 +1066,29 @@ def test_query_sends_context_and_prints_reply(live, ingest):
     assert sorted(h["location"] for h in ctx["held"]) == [0, 215809]
     # Not kept in the outbox, and the next outbox message still goes out.
     assert outbox_count(live) == 0
+
+
+def test_colours(live, ingest):
+    # Issue #40: every line starts in white, so it never takes the colour of
+    # the chat line before it; the [EVO] tag is light blue; the back end's
+    # colour codes are printed as they come.
+    white, tag = "\x7fFFFFFF", "\x7f33CCFF[EVO]\x7fFFFFFF "
+    before = len(raw_chat(live))
+    run(live, "status")
+    lines = raw_chat(live)[before:]
+    assert lines and all(line.startswith(white + tag) for line in lines)
+    coloured = "\x7f7FD4FF[1]\x7fFFFFFF \x7fFFE4A0Silksteel\x7fFFFFFF x2"
+    ingest.answers["here"] = ["Ellias Stand pays for your cargo (2 cu):", coloured]
+    before = len(raw_chat(live))
+    run(live, "here")
+    assert pump(live, lambda: "[1] Silksteel x2" in all_chat(live))
+    assert raw_chat(live)[before:] == [
+        white + "Ellias Stand pays for your cargo (2 cu):",
+        white + coloured,
+    ]
+    # The window still reads filter lines that carry colour codes.
+    assert live.eval("EVO.ReadFilterLines")(live.table("\x7fFFE4A0max_systems\x7fFFFFFF = 4"))
+    assert live.eval("EVO.filters.max_systems") == "4"
 
 
 def test_long_answers_are_paged(live, ingest):

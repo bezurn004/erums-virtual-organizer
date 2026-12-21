@@ -39,7 +39,7 @@ local warned_drop = false
 local loaded_for = nil
 
 local function say(text)
-	print("[EVO] " .. tostring(text))
+	EVO.Msg(text)
 end
 
 -- The message id is the first "id" key in the line. The encoder sorts keys,

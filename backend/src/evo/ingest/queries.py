@@ -25,6 +25,7 @@ from evo.data import (
     load_system_links,
     stockpile_data,
 )
+from evo.ingest.chat import choice, gain, item, price
 from evo.models.messages import HeldItem, Query, QueryContext
 
 MAX_LINES = 60  # the plugin shows 10 at a time
@@ -222,6 +223,14 @@ class Ctx:
     def type_of(self, item_type_id: int) -> str:
         return self.names.command_type(item_type_id)
 
+    def volume(self, item_type_id: int | None) -> float | None:
+        it = self.names.items.get(item_type_id) if item_type_id is not None else None
+        return it.volume_cu if it else None
+
+    def price(self, unit_price: float | None, item_type_id: int | None) -> str:
+        """A unit price, coloured by credits per cu (chat.PRICE_SCALE)."""
+        return price(num(unit_price), unit_price, self.volume(item_type_id))
+
 
 def range_params(ctx: Ctx, args: Args, **extra) -> tuple[routes.RouteParams, str]:
     """RouteParams for -j / -l (or the max_systems filter), and the words for
@@ -340,10 +349,14 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
             if r.systems != 0:  # another system (or unknown): say where
                 sell_station = ctx.station_name(r.sell_station.station_id, True)
             cu = r.units * (r.item.volume_cu or 0)
+            vol = r.item.volume_cu
             text = (
-                f"{r.item.name}: buy {r.buy_station.name} {num(r.buy.price)}"
-                f"{age(r.buy.observed_at, ctx.now)} -> {sell_station} {num(r.sell.price)}"
-                f"{age(r.sell.observed_at, ctx.now)}, {signed(r.profit_per_hold)}"
+                f"{item(r.item.name)}: buy {r.buy_station.name}"
+                f" {price(num(r.buy.price), r.buy.price, vol)}"
+                f"{age(r.buy.observed_at, ctx.now)} -> {sell_station}"
+                f" {price(num(r.sell.price), r.sell.price, vol)}"
+                f"{age(r.sell.observed_at, ctx.now)},"
+                f" {gain(signed(r.profit_per_hold), r.profit_per_hold)}"
                 f" ({num(cu)} cu, {sys_text(r.systems)})"
             )
             candidates.append((r.profit_per_hold, text))
@@ -373,9 +386,10 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
         for o in owned:
             where = "in your hold" if o.holding.station_id is None else "here"
             text = (
-                f"{o.item.name}: own {o.holding.quantity} {where} -> "
-                f"{ctx.station_name(o.sell_station.station_id, True)} {num(o.sell.price)}"
-                f"{age(o.sell.observed_at, ctx.now)}, {signed(o.profit)}"
+                f"{item(o.item.name)}: own {o.holding.quantity} {where} -> "
+                f"{ctx.station_name(o.sell_station.station_id, True)}"
+                f" {price(num(o.sell.price), o.sell.price, o.item.volume_cu)}"
+                f"{age(o.sell.observed_at, ctx.now)}, {gain(signed(o.profit), o.profit)}"
                 f" ({num(o.cu)} cu, {sys_text(o.systems)})"
             )
             candidates.append((o.profit, text))
@@ -399,7 +413,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
             f"No routes{from_here} {within} ({kinds}). Dock at more stations, or {hint}.",
         ]
     out = [f"Routes{from_here} {within} ({kinds}), {hold}{money}:", *lines]
-    out += [f"[{n}] {text}" for n, (_, text) in enumerate(candidates, start=1)]
+    out += [f"{choice(n)} {text}" for n, (_, text) in enumerate(candidates, start=1)]
     if line := skipped_line(skipped):
         out.append(line)
     return out
@@ -456,7 +470,7 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
                 best_q, best_st = q, st
                 break
         if here_q:
-            text = f"here {num(here_q.price)} = {num(here_q.price * qty)}"
+            text = f"here {ctx.price(here_q.price, h.item_type_id)} = {num(here_q.price * qty)}"
         else:
             text = "here: not bought"
         here_price = here_q.price if here_q else 0
@@ -464,17 +478,18 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
             hops = (
                 reach.system_hops(ctx.here_sector, best_st.sector_id) if ctx.here_sector else None
             )
-            gain = (best_q.price - here_price) * qty
+            more = (best_q.price - here_price) * qty
             old = age(best_q.observed_at, ctx.now).strip(" ()")
             text += (
-                f" | {ctx.station_name(best_st.station_id, True)} {num(best_q.price)}"
-                f" ({signed(gain)}, {sys_text(hops)}{', ' + old if old else ''})"
+                f" | {ctx.station_name(best_st.station_id, True)}"
+                f" {ctx.price(best_q.price, h.item_type_id)}"
+                f" ({gain(signed(more), more)}, {sys_text(hops)}{', ' + old if old else ''})"
             )
         elif here_q:
             text += " | best here"
         else:
             text += f" | no other buyer known in {scope}"
-        out.append(f"[{n}] {name} x{qty}: {text}")
+        out.append(f"{choice(n)} {item(name)} x{qty}: {text}")
     if gear:
         out.append(gear_line)
     return out
@@ -504,7 +519,9 @@ async def q_best(ctx: Ctx, args: Args) -> list[str]:
             " name is recorded."
         ]
     if len(matches) > 1:
-        shown = " ".join(f"[{n}] {name}" for n, (_, name) in enumerate(matches[:8], start=1))
+        shown = " ".join(
+            f"{choice(n)} {item(name)}" for n, (_, name) in enumerate(matches[:8], start=1)
+        )
         more = f" (+{len(matches) - 8} more)" if len(matches) > 8 else ""
         return [f"Did you mean: {shown}{more}? /evot best <full name>"]
     tid, name = matches[0]
@@ -524,12 +541,15 @@ async def q_best(ctx: Ctx, args: Args) -> list[str]:
     )
     within = "in " + scope if scope.startswith("th") else "within " + scope
     if not sellers and not payers:
-        return [f"No prices for {name} {within}."]
+        return [f"No prices for {item(name)} {within}."]
 
     def quote(n: int, q: routes.Quote) -> str:
-        return f"[{n}] {ctx.station_name(q.station_id)} {num(q.price)}{age(q.observed_at, ctx.now)}"
+        return (
+            f"{choice(n)} {ctx.station_name(q.station_id)} {ctx.price(q.price, tid)}"
+            f"{age(q.observed_at, ctx.now)}"
+        )
 
-    out = [f"{name}, {within}:"]
+    out = [f"{item(name)}, {within}:"]
     n = 0
     parts = []
     for q in sellers[:2]:
@@ -555,9 +575,9 @@ async def q_best(ctx: Ctx, args: Args) -> list[str]:
         )
         n += 1
         out.append(
-            f"Best trade: [{n}] buy {ctx.station_name(b.station_id)}, sell "
-            f"{ctx.station_name(s.station_id)}, {signed(s.price - b.price)} per unit"
-            f" ({sys_text(hops)})"
+            f"Best trade: {choice(n)} buy {ctx.station_name(b.station_id)}, sell "
+            f"{ctx.station_name(s.station_id)}, {gain(signed(s.price - b.price), s.price - b.price)}"
+            f" per unit ({sys_text(hops)})"
         )
     return out
 
@@ -604,8 +624,12 @@ async def q_stock(ctx: Ctx, args: Args) -> list[str]:
             else f"at {loc['name'] or 'Station ' + str(loc['station_id'])}"
             + (f" ({loc['location']})" if loc["location"] else "")
         )
-        worth = num(i["best_sell_price"] * (i["quantity"] or 0)) if i["best_sell_price"] else "?"
-        out.append(f"{i['item_name'] or '?'} x{i['quantity'] or 0} {where}, worth {worth}")
+        best = i["best_sell_price"]
+        worth = "?"
+        if best:
+            # The total, coloured by what the station pays per cu.
+            worth = price(num(best * (i["quantity"] or 0)), best, ctx.volume(i["item_type_id"]))
+        out.append(f"{item(i['item_name'] or '?')} x{i['quantity'] or 0} {where}, worth {worth}")
     return out
 
 
@@ -624,7 +648,7 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
     if not rows:
         return [f"Nothing recorded in the {period.lower()}."]
     t = data["totals"]
-    out = [f"{period}: {signed(t['net_credits'])} cr"]
+    out = [f"{period}: {gain(signed(t['net_credits']), t['net_credits'])} cr"]
     if args.flags.get("totals"):
         return out
     sales = [r for r in rows if r["kind"] == "sell"]
@@ -635,18 +659,22 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
             key = r["item_name"] or "?"
             by_item[key] = by_item.get(key, 0) + r["profit"]
     best = max(by_item.items(), key=lambda kv: kv[1], default=None)
-    best_text = f"; best {best[0]} {signed(best[1])}" if best and best[1] > 0 else ""
+    best_text = (
+        f"; best {item(best[0])} {gain(signed(best[1]), best[1])}" if best and best[1] > 0 else ""
+    )
     trade = t["earned_from_sales"] - t["spent_on_buys"]
     out.append(
-        f"Trade: {signed(trade)} ({plural(len(sales), 'sale')}, {plural(len(buys), 'buy')}"
+        f"Trade: {gain(signed(trade), trade)} ({plural(len(sales), 'sale')}, {plural(len(buys), 'buy')}"
         f"{best_text})"
     )
     if t["realized_profit"] or t["sales_with_unknown_cost"]:
         unknown = t["sales_with_unknown_cost"]
         note = f", {plural(unknown, 'sale')} with unknown cost left out" if unknown else ""
-        out.append(f"Profit on sales: {signed(t['realized_profit'])}{note}")
+        profit = t["realized_profit"]
+        out.append(f"Profit on sales: {gain(signed(profit), profit)}{note}")
     if t["other_credit_changes"]:
-        out.append(f"Other: {signed(t['other_credit_changes'])}")
+        other = t["other_credit_changes"]
+        out.append(f"Other: {gain(signed(other), other)}")
     return out
 
 

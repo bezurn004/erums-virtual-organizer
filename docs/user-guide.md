@@ -133,14 +133,14 @@ A proper backup script is planned for Phase 5.
 
 Commands are split by what they are for ([decision 0017](decisions/0017-rebrand-to-evo.md)): `/evo` for the window, status, settings, the connection and what you own; `/evot` for trading; `/evod` for testing and troubleshooting. A command typed under the wrong one says where it lives, for example `/evo routes` answers `routes is under /evot: /evot routes`.
 
-The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back end, so they need it connected; otherwise they say `back end not connected; try /evo connect` at once. Their answers match the web UI. Prices older than an hour show their age, as `(5 h old)`; "sys" counts systems between stations, using the jumps you have recorded (`? sys` when no recorded jumps join them). Flags can be written short or long (`-j 3` or `--jumps 3`), in any order. `-s` (safe routes), `-t sc`, stock `-t` and ledger `-f` need game data the plugin learns to read in Phase 4, and say so.
+The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back end, so they need it connected; otherwise they say `back end not connected; try /evo connect` at once. Their answers match the web UI. Prices older than an hour show their age, as `(5 h old)`; "sys" counts systems between stations, using the jumps you have recorded (`? sys` when no recorded jumps join them). Flags can be written short or long (`-j 3` or `--jumps 3`), in any order. Answers are white with colour highlights: item names in pale gold, profits green (red for a loss), and prices coloured by credits per cu, from red under 2,000 through orange, yellow and green to spring green from 7,500. `-s` (safe routes), `-t sc`, stock `-t` and ledger `-f` need game data the plugin learns to read in Phase 4, and say so.
 
 `dump` and `events save` write their text to `settings/<character>/system4771notes.txt` in the game folder, which is easier to copy than chat. Unsent updates are kept in `system4770notes.txt` in the same folder; don't edit it.
 
 ### Reading `/evo status`
 
 ```
-EVO 0.7.0
+EVO 0.7.1
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
