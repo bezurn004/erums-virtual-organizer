@@ -79,4 +79,8 @@ Changed after Test 3: the labels are wider so each fits on one line, labels sit 
 3. Untick every space and press **Save filters**. **Expect:** `Not saved:` (at least one space is needed) and nothing changes.
 4. `/evo disconnect`, reopen the window. **Expect:** the check boxes can't be changed (greyed out, if the game shows it). `/evo connect` afterwards, and put your filters back.
 
-Results: [ ]
+Results: [x]
+   - 1: screenshot saved, the labels are still spanning multiple lines for a number of them. There appears to be plenty of white space on my monitor for these to display. Further refinement needed
+   - 2: screenshot saved, web UI reflects change
+   - 3: screenshot saved, also tested unticking all item boxes, appropriate error message appears similar to no spaces checked.
+   - 4: no screenshot saved, the boxes are greyed out as expected. Reconnecting restores them
