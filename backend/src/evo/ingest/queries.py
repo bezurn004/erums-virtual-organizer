@@ -278,7 +278,7 @@ async def ship_cargo(ctx: Ctx) -> list[HeldItem]:
     held = [h for h in ctx.c.held if h.location in (0, None) and h.item_type_id]
     if held or ctx.c.held:
         return held
-    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok)
+    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok, now=ctx.now)
     return [
         HeldItem(
             item_type_id=i["item_type_id"],
@@ -573,7 +573,7 @@ async def q_stock(ctx: Ctx, args: Args) -> list[str]:
     limit = args.flags.get("limit")
     if limit == 0:
         raise Refusal(USAGE["stock"])
-    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok)
+    data = await stockpile_data(ctx.conn, ctx.char, ctx.max_age_days, ctx.station_ok, now=ctx.now)
     if not data["taken_at"]:
         return ["No inventory recorded yet. /evo sync sends it."]
     items = data["items"]
