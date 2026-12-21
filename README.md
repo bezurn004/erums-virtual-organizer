@@ -76,8 +76,9 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | `/evo more` | The rest of a long answer (answers show 10 lines at a time) |
 | `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
-| `/evo settings` | List the saved settings in chat |
-| `/evo set <key> <value>` | Change a setting (see [Settings](#settings)) |
+| `/evo filters` | Your shared filters: spaces, range, price age, item types and what to leave out (the web UI uses the same ones) |
+| `/evo settings` | List the plugin's own saved settings in chat |
+| `/evo set <key> <value>` | Change a setting (see [Settings](#settings)) or a filter, such as `/evo set spaces safe` or `/evo set max_systems 3` |
 
 ### Debug commands (`/evod`)
 
@@ -123,8 +124,8 @@ Settings are saved in the game's `config.ini` under the `[EVO]` section, so they
 | `backend_port` | `47700` | The back end's TCP port |
 | `capture_enabled` | `YES` | `NO` stops recording and disconnects from the back end |
 | `debug` | `NO` | `YES` prints a dump to chat every time you dock, and shows updates the back end refused |
-| `max_price_age_days` | `7` | No longer used: the back end's shared filters decide (see the [user guide](docs/user-guide.md)) |
-| `allow_grayspace` | `NO` | No longer used: the back end's shared filters decide |
+
+Filters (spaces, range, price age, item types, and systems, stations and goods to leave out) are kept by the back end for each character, so the web UI and the commands agree. Change them with `/evo set`, in the window's Filters section, or from the Filters line in the web UI ([user guide](docs/user-guide.md#shared-filters)).
 
 ## Web Interface
 

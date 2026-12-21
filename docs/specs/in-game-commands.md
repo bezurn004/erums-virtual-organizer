@@ -27,7 +27,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 - **Answers come from the back end.** The plugin sends the query over its connection (protocol v2) and prints the lines the back end sends back. If the back end is not connected, the command says `[EVO] back end not connected; try /evo connect` at once, and nothing else happens.
 - **Short answers.** At most 10 lines per answer. When there are more, the last line says `... 14 more: /evo more`. `/evo more` prints the next 10 lines of the last answer.
 - **Numbered results.** Lists that can be chosen from are numbered `[1]`, `[2]` and so on, and end with `Enter /evot choose <n> to accept`. The plugin keeps the last numbered list so `choose` can refer to it (see [How long a list stays choosable](#how-long-a-list-stays-choosable)).
-- **Prices show their age.** A price older than 1 hour shows its age, for example `(5 h old)`. Prices older than the `max_price_age_days` setting (7 by default) are not used (see [Settings](#settings)).
+- **Prices show their age.** A price older than 1 hour shows its age, for example `(5 h old)`. Prices older than the `max_price_age_days` filter (7 by default) are not used (see [Settings](#settings)).
 - **Flags.** Each flag has a short and a long form (`-j 3` or `--jumps 3`). Flags can come in any order. An unknown flag, or a missing or invalid value, prints the command's usage line and does nothing else.
 - **Not docked.** Commands that start "from here" use the station you are docked at, or, in space, the sector you are in. `here` needs you to be docked and says so if you are not.
 
@@ -168,7 +168,7 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
 - **Ship and equipment:** `here` lists trade goods only and ends with `Left out: 5 ship and equipment items (/evot here -a shows them).` An item counts as a trade good when it is in the seed list or a station sells it as merch; ships, weapons and equipment only ever appear in a station's sellable list. Added after the Phase 3 in-game tests.
 - **Long answers:** the back end sends up to 60 lines; the plugin shows 10 at a time.
-- **Settings:** `max_price_age_days`, `allow_grayspace` and `allow_serco` exist and are sent with each query. They are changed with `/evo set` for now; the settings window gets them with the assisted-trading settings. They are saved per PC (in `config.ini`), like the other settings, not per character yet.
+- **Settings:** in Phase 3, `max_price_age_days`, `allow_grayspace` and `allow_serco` were plugin settings sent with each query. Since 0.7.0 they are shared filters kept by the back end per character (see [Settings](#settings)).
 
 ## Consignments: `/evot choose` (assisted-trading epic)
 
@@ -231,17 +231,25 @@ A numbered list can be chosen from until the next query replaces it, or for `cho
 
 ## Settings
 
-Phase 4: range, item types, valid space and price age have moved to the back end as shared filters ([shared-filters.md](shared-filters.md), decision 0016), and the query answers use them; the plugin's `max_price_age_days`, `allow_grayspace` and `allow_serco` are still sent but ignored. Setting them with `/evo set <filter>` or the settings window, and `/evo filters`, come next. The table below is the plugin's own.
+### Shared filters (0.7.0)
 
-All adjustable values sit in the plugin's settings panel (`/evo` opens it) and can also be set with `/evo set <name> <value>`. They are saved per character.
+Range, item types, valid space, price age and the systems, stations and items to leave out are shared filters kept by the back end per character ([shared-filters.md](shared-filters.md), decision 0016). The web UI and every query answer use them. In game:
+
+- `/evo filters` prints them, one `filter = value` line each.
+- `/evo set <filter> <value>` changes one and prints the saved filters: `/evo set max_systems 3` (`any` clears a number), `/evo set spaces safe` (`all`, `safe` or a comma list such as `Itani,UIT`; `+Serco` and `-Grayspace` add and remove), `/evo set item_types tg,or`, `/evo set exclude_stations +"Latos M-7"` (`+` adds, `-` removes, `none` clears). The back end checks the value and the names; a bad one answers `Not saved: ...` and changes nothing.
+- The settings window (`/evo`) has a Filters section with check boxes for `spaces` and `item_types` and a text box for each other filter, filled from the back end when the window opens, and a **Save filters** button that sends the boxes you changed. While the back end is not connected the boxes are read-only and say so.
+
+Both are query messages (`filters`, `set_filter`; [protocol](../protocol.md)), so they need the back end connected, like the other query commands. The old plugin settings `allow_grayspace` and `allow_serco` are gone: `/evo set allow_serco yes` answers with the filter to use instead.
+
+### Plugin settings
+
+The rest sit in the plugin's settings panel (`/evo` opens it) and can also be set with `/evo set <name> <value>`. They are saved per PC in `config.ini`.
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `max_price_age_days` | Hide prices older than this many days from routes and answers | 7 |
 | `trade_margin_pct` | How far a live price may move from the chosen price before an automatic trade stops and asks | 5 |
 | `choose_list_minutes` | How long a numbered list can be chosen from | 60 |
 | `undock_check_seconds` | Delay before the "goods not in your hold" check after undocking | 10 |
-| `allow_grayspace`, `allow_serco` | Include those spaces in routes | off |
 | `assist_enabled` | Allow `choose -n`, `-ap`, `-as`, `-aa` and `go` (assisted-trading epic). When off, `choose` only tracks and reminds | off |
 
 ## Acceptance checks

@@ -8,9 +8,9 @@ Tick items here as they are finished. Each phase ends with an **exit check**.
 First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filters.md), decision 0016):
 
 - [x] Shared filters: `preferences` table, `GET`/`PUT /preferences`, applied by every analysis endpoint and query answer ([#16](https://github.com/bezurn004/erums-virtual-organizer/issues/16)).
-- [ ] Filter bar and panel in the web UI; `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
+- [x] Filter bar and panel in the web UI; `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
   - [x] Filter bar and panel in the web UI.
-  - [ ] `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window.
+  - [x] `/evo filters`, `/evo set <filter>` and a Filters section in the plugin's settings window (0.7.0; tests in [phase-4-testing.md](phase-4-testing.md)).
 - [x] `TreeTable` component; Routes grouped by item (`/routes?group=item`), Market stations collapsible, Producers as a tree, Stock grouped by type with a name search.
   - [x] `TreeTable` component, and Routes and the dock panel's best trades grouped by item (`/routes?group=item`, [#12](https://github.com/bezurn004/erums-virtual-organizer/issues/12)).
   - [x] Producers as a tree ([#14](https://github.com/bezurn004/erums-virtual-organizer/issues/14)).
@@ -24,11 +24,12 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 - [ ] Crystal prices for free-to-play players, and a filter that skips trades costing crystals ([#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41)).
 - [ ] Tell fixed stations from capital ships and dynamic-economy stations; keep capital-ship prices out of routes ([#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42)).
 - [ ] Round-trip routes (A > B > A) and a swap button, the first step of the loop planner ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
+- [ ] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)).
 - [x] Rebrand to Erum's Virtual Organizer (EVO) with `/evo`, `/evot`, `/evom`, `/evos` and `/evod` ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46), [decision 0017](../../decisions/0017-rebrand-to-evo.md)). Done in 0.6.0; upgrade steps in the [user guide](../../user-guide.md#7-upgrade-from-vendettatrade-to-evo).
 
 Then:
 
-- [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space.
+- [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space (a route whose path crosses Grayspace is flagged, never left out; from [#51](https://github.com/bezurn004/erums-virtual-organizer/issues/51)).
 - [ ] Price-recovery estimates after large sales.
 - [ ] Multi-stop loop planner (A > B > C > A), building on round trips.
 - [ ] Universe map.

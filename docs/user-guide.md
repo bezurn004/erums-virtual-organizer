@@ -120,8 +120,9 @@ A proper backup script is planned for Phase 5.
 | `/evo ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |
 | `/evo more` | The rest of the last answer: answers show 10 lines at a time |
 | `/evo sync` | Send your full inventory now. It is also sent when you enter the game and when you dock |
-| `/evo settings` | List the saved settings |
-| `/evo set <key> <value>` | Change a setting (table below) |
+| `/evo filters` | Your shared filters, one per line (see [Shared filters](#shared-filters) below) |
+| `/evo settings` | List the plugin's own saved settings |
+| `/evo set <key> <value>` | Change a setting (table below) or a filter, for example `/evo set spaces safe` |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat. `/evod dump all` prints every item |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
@@ -139,7 +140,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.6.0
+EVO 0.7.0
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
@@ -171,11 +172,31 @@ Saved in the game's `config.ini` under `[EVO]`, shared by every character on the
 | `debug` | `NO` | `YES` prints a dump on every dock and shows refused updates in chat |
 | `open_on_login` | `NO` | `YES` opens the window when you enter the game |
 | `cargo_alert_pct` | `90` | Placeholder for a future mining alert |
-| `max_price_age_days` | `7` | No longer used: the shared filters decide (see below) |
-| `allow_grayspace` | `NO` | No longer used: the shared filters decide (see below) |
-| `allow_serco` | `NO` | No longer used: the shared filters decide (see below) |
 
-**Shared filters.** How old a price may be, which spaces you trade in, which kinds of goods count, how far to look, and the systems, stations and goods to leave out are now kept by the back end, per character, and used by every query command and web page. By default every space (Itani, Serco, UIT and Grayspace) and the whole known universe count, with trade goods and ores, so **Serco and Grayspace stations now appear in routes**. Change them in the web UI: the **Filters** line under the page tabs shows them, and clicking it opens a panel with every filter and a Save button ("Safe space only" switches Grayspace off). Every open page, and the next in-game answer, then use the new filters.
+The old `max_price_age_days`, `allow_grayspace` and `allow_serco` settings became shared filters in 0.7.0 (below); values left in `config.ini` are ignored.
+
+#### Shared filters
+
+How old a price may be, which spaces you trade in, which kinds of goods count, how far to look, and the systems, stations and goods to leave out are kept by the back end, per character, and used by every query command and web page. By default every space (Itani, Serco, UIT and Grayspace) and the whole known universe count, with trade goods and ores, so **Serco and Grayspace stations appear in routes**. Change them in any of three places; each sees the others' changes:
+
+- **Web UI:** the **Filters** line under the page tabs shows them; click it for a panel with every filter and a Save button ("Safe space only" switches Grayspace off).
+- **In game, by command:** `/evo filters` lists them. `/evo set <filter> <value>` changes one:
+
+  | Filter | Example | Notes |
+  |---|---|---|
+  | `spaces` | `/evo set spaces safe` | `all`, `safe` (no Grayspace), a list such as `Itani,UIT`, or `+Serco` / `-Grayspace` to add or remove one |
+  | `max_systems` | `/evo set max_systems 3` | `any` for the whole known universe |
+  | `max_jumps` | `/evo set max_jumps 10` | `any` for no limit |
+  | `max_price_age_days` | `/evo set max_price_age_days 3` | Days; `0.5` is twelve hours |
+  | `item_types` | `/evo set item_types tg,or` | `trade_goods` (`tg`), `ores` (`or`), `gear` |
+  | `exclude_systems` | `/evo set exclude_systems +Latos` | `+name` adds, `-name` removes, `none` clears |
+  | `exclude_stations` | `/evo set exclude_stations +"Latos M-7"` | A station's name or its location |
+  | `exclude_items` | `/evo set exclude_items +Gold` | |
+
+  The answer starts `Saved:` and lists all your filters. A value the back end can't use answers `Not saved:` with the reason, and nothing changes.
+- **In game, in the window:** `/evo` opens the window; its **Filters** section shows each filter, filled in from the back end: check boxes for the spaces and item types, and a box for each of the others. Change what you want and press **Save filters**; the boxes take the same words as above. While the back end is not connected the boxes can't be changed.
+
+Every open page, and the next in-game answer, use the new filters. A command flag (`-j 2`, `-t or`) or a page box overrides one filter for that answer only.
 
 Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 
@@ -226,7 +247,7 @@ Open http://127.0.0.1:8000/health. **Expect:** `"version": "0.6.0"`, `"database"
 
 **8. Replace the plugin.** In the game's `plugins` folder, **delete the `VendettaTrade` folder**, then copy `plugins/EVO` from the repository in its place. Both must not be there together: each would record and send everything.
 
-**9. Start the game.** `/evo status` starts with `EVO 0.6.0` and shows `connection: connected`. `/evo settings` shows the settings you had before. `/evot routes` answers as `/vtrade routes` did.
+**9. Start the game.** `/evo status` starts with `EVO 0.6.0` (or newer) and shows `connection: connected`. `/evo settings` shows the settings you had before. `/evot routes` answers as `/vtrade routes` did.
 
 **10. Tidy up, a few days later**, once you are happy everything is there:
 ```

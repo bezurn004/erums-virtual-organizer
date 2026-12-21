@@ -255,3 +255,76 @@ async def test_queries_use_stored_filters(api, loaded):  # noqa: F811
     assert (await put(api, {"spaces": ["Serco"]})).status_code == 200
     lines = await ask(loaded, "best", "NanoFeed")
     assert lines == ["No prices for NanoFeed in the whole known universe."]
+
+
+# /evo filters and /evo set ------------------------------------------------------
+
+
+def test_change_as_typed():
+    d = flt.DEFAULTS
+    assert flt.change(d, "spaces", "-grayspace").spaces == ["Itani", "Serco", "UIT"]
+    assert flt.change(d, "spaces", "safe").spaces == ["Itani", "Serco", "UIT"]
+    assert flt.change(d, "spaces", "itani, uit").spaces == ["Itani", "UIT"]
+    assert flt.change(d, "SPACES", "all").spaces == list(flt.SPACES)
+    assert flt.change(d, "max_systems", "3").max_systems == 3
+    assert flt.change(flt.change(d, "max_jumps", "9"), "max_jumps", "any").max_jumps is None
+    assert flt.change(d, "max_price_age_days", "0.5").max_price_age_days == 0.5
+    assert flt.change(d, "item_types", "+gear").item_types == ["trade_goods", "ores", "gear"]
+    assert flt.change(d, "item_types", "tg").item_types == ["trade_goods"]
+    added = flt.change(d, "exclude_stations", '+"Latos M-7"')
+    assert added.exclude_stations == ["Latos M-7"]
+    assert flt.change(added, "exclude_stations", "+latos m-7").exclude_stations == ["Latos M-7"]
+    assert flt.change(added, "exclude_stations", "-Latos M-7").exclude_stations == []
+    assert flt.change(added, "exclude_stations", "none").exclude_stations == []
+    for key, value in (
+        ("colour", "red"),
+        ("spaces", "Mars"),
+        ("spaces", "none"),  # at least one space
+        ("max_systems", "two"),
+        ("max_price_age_days", "0"),
+        ("item_types", "drops"),
+    ):
+        with pytest.raises(flt.BadValue):
+            flt.change(d, key, value)
+
+
+def test_as_text_round_trips():
+    f = flt.Filters(max_systems=4, max_price_age_days=2.5, exclude_items=["Gold"])
+    for key in flt.FILTER_NAMES:
+        text = flt.as_text(key, getattr(f, key))
+        assert getattr(flt.change(flt.DEFAULTS, key, text), key) == getattr(f, key)
+
+
+@needs_db
+async def test_filter_commands(api, loaded):  # noqa: F811
+    lines = await ask(loaded, "filters")
+    assert lines[0] == "Filters for Sample (the defaults), used by every page and command:"
+    assert "spaces = Itani, Serco, UIT, Grayspace" in lines
+    assert "max_systems = any" in lines
+    assert lines[-1].startswith("Change one: /evo set")
+
+    lines = await ask(loaded, "set_filter", "spaces", "safe")
+    assert lines[0] == "Saved: spaces = Itani, Serco, UIT."
+    lines = await ask(loaded, "set_filter", "exclude_stations", "+\"Aeron's", 'Patience"')
+    assert lines[0] == "Saved: exclude_stations = Aeron's Patience."
+    after = await ask(loaded, "routes")
+    assert not any("Aeron's Patience" in ln for ln in after[1:-1])
+
+    # The settings window sends filter=value words; the web UI sees the result.
+    lines = await ask(loaded, "set_filter", "max_systems=3", "exclude_stations=none")
+    assert lines[0] == "Saved: max_systems = 3, exclude_stations = none."
+    body = await get(api, "/preferences", char="Sample")
+    assert body["filters"]["max_systems"] == 3
+    assert body["filters"]["spaces"] == ["Itani", "Serco", "UIT"]
+    assert body["filters"]["exclude_stations"] == []
+    assert (await ask(loaded, "filters"))[0].endswith("(saved), used by every page and command:")
+
+    # Bad values and unknown names save nothing.
+    assert (await ask(loaded, "set_filter", "max_systems", "lots"))[0].startswith("Not saved:")
+    lines = await ask(loaded, "set_filter", "spaces=")
+    assert lines == ["Not saved: spaces needs at least one space ticked."]
+    lines = await ask(loaded, "set_filter", "exclude_stations", "+Nowhere Station")
+    assert lines[0].startswith("Not saved:") and "Nowhere Station" in lines[0]
+    assert (await get(api, "/preferences", char="Sample"))["filters"]["max_systems"] == 3
+    assert (await ask(loaded, "set_filter"))[0].startswith("Usage: /evo set")
+    assert (await ask(loaded, "filters", "extra"))[0] == "Usage: /evo filters"

@@ -251,6 +251,13 @@ def run(lua, *words, command=None):
     return [chat[i] for i in range(before + 1, len(chat) + 1)]
 
 
+def run_lua(lua, code):
+    """Run Lua code and return the new chat lines."""
+    before = len(lua.globals().chat)
+    lua.execute(code)
+    return all_chat(lua)[before:]
+
+
 def all_chat(lua):
     chat = lua.globals().chat
     return [chat[i] for i in range(1, len(chat) + 1)]
@@ -259,14 +266,14 @@ def all_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.6.0" in text
+    assert "EVO 0.7.0" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.6.0"
+    assert lines[0] == "EVO 0.7.0"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -411,7 +418,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.6.0"
+    assert lines[1] == "[EVO] EVO 0.7.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -423,17 +430,21 @@ def test_old_settings_are_copied_once(monkeypatch):
     lua = load_plugin(
         free_port(),
         'ini["VendettaTrade.capture_enabled"] = "NO"; '
+        'ini["VendettaTrade.cargo_alert_pct"] = "75"; '
         'ini["VendettaTrade.max_price_age_days"] = "3"; '
         'ini["EVO.capture_enabled"] = nil',
     )
-    assert lua.eval("EVO.settings.max_price_age_days") == "3"
+    assert lua.eval("EVO.settings.cargo_alert_pct") == "75"
     assert lua.eval("EVO.settings.capture_enabled") == "NO"
-    assert lua.eval('ini["EVO.max_price_age_days"]') == "3"
+    assert lua.eval('ini["EVO.cargo_alert_pct"]') == "75"
     assert lua.eval('ini["EVO.copied_old_settings"]') == "YES"
+    # Settings that became shared filters (0.7.0) are not copied.
+    assert lua.eval('ini["EVO.max_price_age_days"]') is None
+    assert lua.eval("EVO.settings.max_price_age_days") is None
     # A later change under the old name (an old copy of the plugin) is not copied again.
-    lua.execute('ini["VendettaTrade.max_price_age_days"] = "9"')
+    lua.execute('ini["VendettaTrade.cargo_alert_pct"] = "50"')
     lua.execute("EVO.LoadSettings()")
-    assert lua.eval("EVO.settings.max_price_age_days") == "3"
+    assert lua.eval("EVO.settings.cargo_alert_pct") == "75"
 
 
 def test_new_settings_win_over_old_ones(monkeypatch):
@@ -441,9 +452,9 @@ def test_new_settings_win_over_old_ones(monkeypatch):
     lua = load_plugin(
         free_port(),
         'ini["EVO.capture_enabled"] = "NO"; '
-        'ini["VendettaTrade.allow_serco"] = "YES"; ini["EVO.allow_serco"] = "NO"',
+        'ini["VendettaTrade.debug"] = "YES"; ini["EVO.debug"] = "NO"',
     )
-    assert lua.eval("EVO.settings.allow_serco") == "NO"
+    assert lua.eval("EVO.settings.debug") == "NO"
 
 
 def test_set_validates_backend_settings(game):
@@ -612,7 +623,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.6.0"
+    assert hello["payload"]["plugin_version"] == "0.7.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1041,7 +1052,8 @@ def test_query_sends_context_and_prints_reply(live, ingest):
     ctx = q["payload"]["context"]
     assert ctx["docked"] is True and ctx["station_id"] == 215809 and ctx["sector_id"] == 843
     assert ctx["credits"] == live.eval("money") and ctx["cargo_max"] == 60
-    assert ctx["max_price_age_days"] == 7 and ctx["allow_grayspace"] is False
+    # Price age and spaces are shared filters on the back end since 0.7.0.
+    assert "max_price_age_days" not in ctx and "allow_grayspace" not in ctx
     # Goods in the ship and stored at this station.
     assert sorted(h["location"] for h in ctx["held"]) == [0, 215809]
     # Not kept in the outbox, and the next outbox message still goes out.
@@ -1088,10 +1100,104 @@ def test_query_timeout(monkeypatch):
         srv.close()
 
 
-def test_query_settings(game):
-    assert "max_price_age_days = 30" in "\n".join(run(game, "set", "max_price_age_days", "30"))
-    assert "Invalid value" in "\n".join(run(game, "set", "max_price_age_days", "-1"))
-    assert "allow_serco = YES" in "\n".join(run(game, "set", "allow_serco", "yes"))
+def test_old_query_settings_point_to_the_filters(game):
+    text = "\n".join(run(game, "set", "allow_serco", "yes"))
+    assert "allow_serco is now a shared filter: /evo set spaces +Serco" in text
+    # Same name as the filter: it goes to the back end, which is not up here.
+    text = "\n".join(run(game, "set", "max_price_age_days", "30"))
+    assert "back end not connected" in text
+    text = "\n".join(run(game, "settings"))
+    assert "allow_serco" not in text and "Filters (spaces, range" in text
+
+
+FILTER_ANSWER = [
+    "Filters for Tester (saved), used by every page and command:",
+    "max_systems = 3",
+    "max_jumps = any",
+    "max_price_age_days = 7",
+    "item_types = trade_goods, ores",
+    "spaces = Itani, Serco, UIT",
+    "exclude_systems = none",
+    "exclude_stations = Latos M-7",
+    "exclude_items = none",
+    "Change one: /evo set <filter> <value> (or the Filters line in the web UI).",
+]
+
+
+def test_filters_without_connection(game):
+    assert "back end not connected" in "\n".join(run(game, "filters"))
+    assert "back end not connected" in "\n".join(run(game, "set", "spaces", "safe"))
+
+
+def test_filters_command_shows_and_remembers(live, ingest):
+    ingest.answers["filters"] = FILTER_ANSWER
+    run(live, "filters")
+    assert pump(live, lambda: "spaces = Itani, Serco, UIT" in all_chat(live))
+    assert ingest.lines[-1]["payload"]["name"] == "filters"
+    assert live.eval("EVO.filters.max_systems") == "3"
+    assert live.eval("EVO.filters.exclude_stations") == "Latos M-7"
+
+
+def test_set_sends_filters_to_the_back_end(live, ingest):
+    ingest.answers["set_filter"] = ["Saved: exclude_stations = Latos M-7.", *FILTER_ANSWER[1:-1]]
+    before = len(ingest.lines)
+    # Words are split on spaces in game; the back end joins them again.
+    run(live, "set", "EXCLUDE_STATIONS", '+"Latos', 'M-7"')
+    assert pump(live, lambda: len(ingest.lines) > before)
+    q = ingest.lines[-1]
+    assert q["payload"]["name"] == "set_filter"
+    assert q["payload"]["args"] == ["exclude_stations", '+"Latos', 'M-7"']
+    assert pump(live, lambda: "Saved: exclude_stations = Latos M-7." in all_chat(live))
+    assert live.eval("EVO.filters.spaces") == "Itani, Serco, UIT"
+    # Plugin settings stay local: no query.
+    count = len(ingest.lines)
+    assert "[EVO] cargo_alert_pct = 80" in run(live, "set", "cargo_alert_pct", "80")
+    assert len(ingest.lines) == count
+
+
+def open_window(lua):
+    lua.execute("iup.dialog = function(t) t.map = function() end return t end")
+    run(lua, command="evo")
+
+
+def test_window_filters_load_quietly_and_save_changes(live, ingest):
+    ingest.answers["filters"] = FILTER_ANSWER
+    open_window(live)
+    assert pump(live, lambda: live.eval("EVO.filter_fields.max_systems.value") == "3")
+    assert not any("Filters for Tester" in x for x in all_chat(live))  # quiet
+    assert live.eval("EVO.filter_fields.max_jumps.readonly") == "NO"
+    # Spaces and item types are check boxes, in the back end's order.
+    spaces = "EVO.filter_fields.spaces.toggles"
+    assert [live.eval(f"{spaces}[{i}].toggle.value") for i in range(1, 5)] == [
+        "ON",
+        "ON",
+        "ON",
+        "OFF",
+    ]
+    assert live.eval(f"{spaces}[4].toggle.title") == "Grayspace"
+    assert live.eval(f"{spaces}[1].toggle.active") == "YES"
+    types = "EVO.filter_fields.item_types.toggles"
+    assert [live.eval(f"{types}[{i}].toggle.value") for i in range(1, 4)] == ["ON", "ON", "OFF"]
+    assert "Shared with the web UI" in live.eval("EVO.filter_note.title")
+
+    assert "No filter changed." in "\n".join(run_lua(live, "EVO.SaveFilters()"))
+    live.execute('EVO.filter_fields.max_systems.value = " any "')
+    live.execute('EVO.filter_fields.spaces.toggles[2].toggle.value = "OFF"')
+    ingest.answers["set_filter"] = ["Saved: ...", "max_systems = any", "spaces = Itani, UIT"]
+    before = len(ingest.lines)
+    assert live.eval("EVO.SaveFilters()") == 2
+    assert pump(live, lambda: len(ingest.lines) > before)
+    assert ingest.lines[-1]["payload"]["args"] == ["spaces=Itani, UIT", "max_systems=any"]
+    assert pump(live, lambda: live.eval("EVO.filters.spaces") == "Itani, UIT")
+
+
+def test_window_filters_are_read_only_without_back_end(game):
+    open_window(game)
+    assert game.eval("EVO.filter_fields.max_systems.readonly") == "YES"
+    assert game.eval("EVO.filter_fields.spaces.toggles[1].toggle.active") == "NO"
+    assert game.eval("EVO.filter_save_button.active") == "NO"
+    assert "not connected" in game.eval("EVO.filter_note.title")
+    assert not any("not connected" in x for x in all_chat(game))  # the refresh is quiet
 
 
 @pytest.mark.skipif(parse_message is None, reason="back-end packages not installed")
