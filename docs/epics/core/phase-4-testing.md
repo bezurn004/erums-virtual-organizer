@@ -120,7 +120,7 @@ Results: [x]
 
 ## Probe: best prices and crystal prices (before building #39 and #41)
 
-[#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39) and [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) depend on three things only the game can answer: whether it gives a universe-wide best price, which goods cost crystals, and whether a plugin can tell a subscriber from a free player. The new `/evod probe` command asks all three. Nothing else has changed: the version is still 0.7.1 and the back end does not need a rebuild.
+[#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39) and [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) depend on three things only the game can answer: whether it gives a universe-wide best price, which goods cost or earn crystals, and whether a plugin can read your crystal balance and tell a subscriber from a free player. The new `/evod probe` command asks all three. Nothing else has changed: the version is still 0.7.1 and the back end does not need a rebuild.
 
 Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua ReloadInterface()`. Don't reload again until step 4 is done: step 4 compares with prices the plugin remembers from step 2.
 
@@ -128,10 +128,12 @@ Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua R
 2. Undock and type `/evod probe`. **Expect:** for each item `2 values` or `4 values`. If it is 4, there is a `system:` line and a `universe:` line, each with a price per unit and a station.
 3. Fly to a different system and type `/evod probe best`. **Expect:** the `system:` lines change. If there are `universe:` lines, they should stay the same.
 4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
-5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. The line that matters is `trade goods that cost crystals or need a purchase`: so far no trade good has cost any.
-6. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it holds no character or account name.
+5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. Only ships and addons should cost crystals.
+6. Dock with a trade good you know earns crystals when sold (or run `/evod probe crystals` with different goods until one shows up). **Expect:** a `SELLS FOR CRYSTALS` line for it. Then type `/evod probe account`, sell it, and type `/evod probe account` again. Note below how many units you sold and how many crystals the game says you had before and after. If nothing you own earns crystals, skip this step and say so.
+7. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it holds no character or account name.
 
 Results: [ ]
    - Is this character's account subscribed (Premium or Lite) or free?
    - Does the station's buy screen show a crystal price on anything? On what?
+   - Step 6: item, units sold, crystals before and after:
    - Contents of `system4772notes.txt`:

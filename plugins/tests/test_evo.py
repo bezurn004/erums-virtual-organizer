@@ -449,6 +449,12 @@ def test_probe_crystal_prices(game):
     assert '"Item 2" (commodities): 20 cr, price2=3' in text
     assert '"Item 3" (battery): 30 cr, price2=5 iapRequiredToPurchase=true' in text
     assert "pay crystals for: 0 of 1" in text
+    # Blair has seen trade goods that earn crystals when sold.
+    game.execute("sellable[501].price2 = 2")
+    text = "\n".join(run(game, "probe", "crystals"))
+    assert 'SELLS FOR CRYSTALS: "Ferric Ore" type=9001 qty=5: 30 cr, price2=2' in text
+    assert "price for the stack: 2 values: 150, 30" in text
+    assert "pay crystals for: 1 of 1" in text
     game.execute("docked = false")
     assert "not docked" in "\n".join(run(game, "probe", "crystals"))
 
@@ -470,7 +476,15 @@ def test_probe_account_only_calls_readers_and_hides_names(game):
     assert "IsSubscriber() -> 1 value: true" in text
     assert "Shop.GetCrystals() -> 1 value: 12" in text
     assert "PurchasePremium (function, not called)" in text
-    assert "GetMoney() returns 2 values" in text
+    assert "GetMoney() returns 2 values: 12345, 7" in text
+    assert "PlayerInventoryPairs(): ERROR" in text
+    game.execute(
+        CHECK_STUBS + "function GetInventoryItemName(id)"
+        ' return id == 501 and "Crystals" or "Ferric Ore" end'
+    )
+    text = "\n".join(run(game, "probe", "account"))
+    assert 'item: "Crystals" qty=5 location=0' in text
+    assert "with 'crystal' in the name: 1" in text
     assert "GetAccountName (function, value not shown)" in text
     assert "secret" not in text and "Elite" not in text and "Tester" not in text
     assert game.eval("called.is") and not game.eval("called.buy or called.name or called.elite")

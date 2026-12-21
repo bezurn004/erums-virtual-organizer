@@ -383,8 +383,9 @@ end
     best      does GetBestPriceInfoOfItem return four values (best price and
               place in this system, then in the whole universe), as Trade
               Assistant 2 reads it? The wiki lists two.
-    crystals  which goods have a crystal price (price2)?
-    account   does the game tell plugins whether the player subscribes?
+    crystals  which goods have a crystal price (price2), to buy or to sell?
+    account   does the game tell plugins how many crystals the player has,
+              and whether they subscribe?
 
   Every run is added to one file, so a whole trip can be copied at once.
   It never writes the character or account name: the results go into a
@@ -542,11 +543,17 @@ local function check_crystals(add)
 
 	local sellable, paid = 0, 0
 	local s_ok, s_err = try(function()
-		for _, info in StationSellableInventoryPairs() do
+		for id, info in StationSellableInventoryPairs() do
 			sellable = sellable + 1
 			if type(info) == "table" and type(info.price2) == "number" and info.price2 ~= 0 then
 				paid = paid + 1
-				add("  selling " .. show(info.name) .. " pays price2=" .. show(info.price2))
+				-- All values of the price call, for the whole stack: is price2
+				-- per unit, and does the call report the crystals too?
+				local _, qty = try(function() return GetInventoryItemQuantity(id) end)
+				local got, values, count = call_all(function() return GetStationSellableInventoryPriceByID(id, qty) end)
+				add("  SELLS FOR CRYSTALS: " .. show(info.name) .. " type=" .. show(info.itemtype) ..
+					" qty=" .. show(qty) .. ": " .. show(info.price) .. " cr, price2=" .. show(info.price2) ..
+					"; price for the stack: " .. (got and show_all(values, count) or ("ERROR " .. tostring(values[1]))))
 			end
 		end
 	end)
@@ -592,11 +599,26 @@ local function describe(path, name, value)
 end
 
 local function check_account(add)
-	add("--- Account: names that may tell a subscriber from a free player ---")
+	add("--- Account: your crystals, and names that may tell a subscriber from a free player ---")
 	-- The wiki says GetMoney() returns credits only; a second value could
 	-- be the crystals.
-	local ok, _, n = call_all(function() return GetMoney() end)
-	add("  GetMoney() returns " .. (ok and (n .. " value" .. (n == 1 and "" or "s")) or "an error"))
+	local ok, money, n = call_all(function() return GetMoney() end)
+	add("  GetMoney() returns " .. (ok and show_all(money, n) or "an error"))
+	-- Crystals might also be kept as an item the player owns.
+	local items = 0
+	local i_ok, i_err = try(function()
+		for id in PlayerInventoryPairs() do
+			local _, name = try(function() return GetInventoryItemName(id) end)
+			if type(name) == "string" and name:lower():find("crystal", 1, true) then
+				items = items + 1
+				local _, qty = try(function() return GetInventoryItemQuantity(id) end)
+				local _, where = try(function() return GetInventoryItemLocation(id) end)
+				add("  item: " .. show(name) .. " qty=" .. show(qty) .. " location=" .. show(where))
+			end
+		end
+	end)
+	add(i_ok and ("  items you own with 'crystal' in the name: " .. items)
+		or ("  PlayerInventoryPairs(): ERROR " .. i_err))
 	local found = {}
 	local g_ok, g_err = try(function()
 		for name, value in pairs(_G) do
