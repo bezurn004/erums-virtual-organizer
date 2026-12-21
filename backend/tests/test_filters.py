@@ -321,6 +321,8 @@ async def test_filter_commands(api, loaded):  # noqa: F811
 
     # Bad values and unknown names save nothing.
     assert (await ask(loaded, "set_filter", "max_systems", "lots"))[0].startswith("Not saved:")
+    lines = await ask(loaded, "set_filter", "spaces=")
+    assert lines == ["Not saved: spaces needs at least one space ticked."]
     lines = await ask(loaded, "set_filter", "exclude_stations", "+Nowhere Station")
     assert lines[0].startswith("Not saved:") and "Nowhere Station" in lines[0]
     assert (await get(api, "/preferences", char="Sample"))["filters"]["max_systems"] == 3

@@ -84,3 +84,12 @@ Results: [x]
    - 2: screenshot saved, web UI reflects change
    - 3: screenshot saved, also tested unticking all item boxes, appropriate error message appears similar to no spaces checked.
    - 4: no screenshot saved, the boxes are greyed out as expected. Reconnecting restores them
+
+## Recheck 2: labels on one line
+
+Changed after the recheck: the labels no longer have a fixed width (that is what made them wrap), and saving with no space ticked says `Not saved: spaces needs at least one space ticked.` Copy `plugins/EVO` again, rebuild the back end (`docker compose up -d --build`) and `/lua ReloadInterface()`.
+
+1. Type `/evo`. **Expect:** every label on one line, controls still on the right.
+2. Untick every space and press **Save filters**. **Expect:** the new message, and nothing changes.
+
+Results: [ ]

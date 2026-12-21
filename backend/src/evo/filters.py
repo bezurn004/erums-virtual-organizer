@@ -384,6 +384,8 @@ def change(filters: Filters, key: str, value: str) -> Filters:
             data[key] = list(SAFE_SPACES)
         else:
             data[key] = _change_list(filters.spaces, value, space)
+        if not data[key]:
+            raise BadValue("spaces needs at least one space ticked")
     elif key == "item_types":
 
         def kind(w: str) -> str:

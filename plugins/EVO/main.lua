@@ -318,12 +318,13 @@ local function filter_box()
 			control = field
 		end
 		EVO.filter_fields[key] = field
-		-- Label on the left, control on the right (Blair's 0.7.0 test). The
-		-- label is wide enough for one line. GUESS: 160x fits the longest one.
+		-- Label on the left, control on the right (Blair's 0.7.0 test). No
+		-- size on the label: in game a fixed size made it wrap (confirmed,
+		-- 0.7.0 recheck), while a label without one stays on one line.
 		rows[#rows + 1] = iup.hbox {
 			alignment = "ACENTER",
 			gap = 5,
-			iup.label { title = EVO.filter_labels[key], size = "160x" },
+			iup.label { title = EVO.filter_labels[key] },
 			iup.fill {},
 			control,
 		}
