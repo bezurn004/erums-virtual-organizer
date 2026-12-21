@@ -89,6 +89,34 @@ test("a refused save shows why and keeps the panel open", async () => {
   expect(screen.getByRole("form", { name: "your filters" })).toBeInTheDocument();
 });
 
+test("price age can be cleared and retyped (#52)", async () => {
+  mockApi({ "/preferences": preferences() });
+  const sent: unknown[] = [];
+  const get = globalThis.fetch as ReturnType<typeof vi.fn>;
+  const getImpl = get.getMockImplementation() as (url: string) => Promise<Response>;
+  get.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify(preferences({ max_price_age_days: 30 })), {
+        status: 200,
+      });
+    }
+    return getImpl(url);
+  });
+  renderWithClient(<FilterBar />);
+  fireEvent.click(await screen.findByRole("button", { name: /Filters:/ }));
+  const box = screen.getByLabelText("Price age (days)");
+  fireEvent.change(box, { target: { value: "" } });
+  expect(box).toHaveValue(null); // empty, not 0
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("more than 0 days");
+  fireEvent.change(box, { target: { value: "30" } });
+  expect(box).toHaveValue(30);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ max_price_age_days: 30 });
+});
+
 test("reset to my filters clears only the page's overrides", () => {
   const set = vi.fn();
   const { rerender } = renderWithClient(

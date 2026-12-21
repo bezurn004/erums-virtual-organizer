@@ -73,6 +73,8 @@ export function FilterPanel({
     exclude_stations: lines(filters.exclude_stations),
     exclude_items: lines(filters.exclude_items),
   }));
+  // Kept as typed until Save, so clearing the box leaves it empty (#52).
+  const [age, setAge] = useState(String(filters.max_price_age_days));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const save = useSaveFilters();
@@ -86,6 +88,7 @@ export function FilterPanel({
 
   const reset = () => {
     setF(defaults);
+    setAge(String(defaults.max_price_age_days));
     setExcludes({
       exclude_systems: lines(defaults.exclude_systems),
       exclude_stations: lines(defaults.exclude_stations),
@@ -101,12 +104,18 @@ export function FilterPanel({
       );
       return;
     }
+    const days = Number(age);
+    if (age.trim() === "" || !(days > 0)) {
+      setError("Price age must be more than 0 days.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       await save(
         {
           ...f,
+          max_price_age_days: days,
           exclude_systems: fromLines(excludes.exclude_systems),
           exclude_stations: fromLines(excludes.exclude_stations),
           exclude_items: fromLines(excludes.exclude_items),
@@ -166,12 +175,9 @@ export function FilterPanel({
             type="number"
             min={0.1}
             step="any"
-            required
             name="max_price_age_days"
-            value={f.max_price_age_days}
-            onChange={(e) =>
-              setF({ ...f, max_price_age_days: Number(e.target.value) })
-            }
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
           />
         </label>
       </div>
