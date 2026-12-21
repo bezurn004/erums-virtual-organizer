@@ -109,4 +109,10 @@ Rebuild the back end (`docker compose up -d --build`), copy `plugins/EVO` again 
 5. `/evo filters`, then open `/evo`. **Expect:** the filter lines white, and the window's Filters section still filled in.
 6. Anything hard to read, or a colour you would change? Note it here; the colours are one list in the back end and one line in the plugin.
 
-Results: [ ]
+Results: [x]
+   1: this works, no screenshot needed
+   2: screenshot saved, no issues
+   3: screenshot saved, no issues
+   4: stock: works no issue, ledger: works no issue
+   5: works no issues
+   6: Nothing is too hard. Perhaps in a future release we can make the thresholds adjustable and the color output for each type adjustable. For now this gives the numbers pop where as before they blended into the output
