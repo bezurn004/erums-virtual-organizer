@@ -182,7 +182,41 @@ EVO.filter_labels = {
 EVO.is_filter = {}
 for _, key in ipairs(EVO.filter_names) do EVO.is_filter[key] = true end
 EVO.filters = {}       -- key -> value as text, from the last answer
-EVO.filter_fields = {} -- key -> the text box in the window
+EVO.filter_fields = {} -- key -> the text box, or { toggles = {...} }, in the window
+-- Filters with a fixed set of values get a check box per value, in the
+-- order the back end lists them, so they can't be mistyped.
+EVO.filter_choices = {
+	spaces = { { "Itani", "Itani" }, { "Serco", "Serco" }, { "UIT", "UIT" }, { "Grayspace", "Grayspace" } },
+	item_types = { { "trade_goods", "Trade goods" }, { "ores", "Ores" }, { "gear", "Gear" } },
+}
+
+-- A field's value as the back end writes it ("Itani, UIT" for check boxes).
+local function field_value(field)
+	if field.toggles then
+		local on = {}
+		for _, t in ipairs(field.toggles) do
+			if t.toggle.value == "ON" then on[#on + 1] = t.word end
+		end
+		return table.concat(on, ", ")
+	end
+	return (tostring(field.value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function set_field(field, text, live)
+	if field.toggles then
+		local on = {}
+		for word in tostring(text):gmatch("[^,%s]+") do on[word] = true end
+		for _, t in ipairs(field.toggles) do
+			t.toggle.value = on[t.word] and "ON" or "OFF"
+			-- GUESS: active is the standard IUP attribute; not confirmed in VO.
+			t.toggle.active = live and "YES" or "NO"
+		end
+		return
+	end
+	field.value = text
+	-- GUESS: readonly is the standard IUP text attribute; not confirmed in VO.
+	field.readonly = live and "NO" or "YES"
+end
 
 -- Reads the "key = value" lines of a filters or set_filter answer.
 function EVO.ReadFilterLines(lines)
@@ -208,9 +242,7 @@ end
 function EVO.ShowFilters()
 	local live = backend_connected()
 	for key, field in pairs(EVO.filter_fields) do
-		field.value = EVO.filters[key] or ""
-		-- GUESS: readonly is the standard IUP text attribute; not confirmed in VO.
-		field.readonly = live and "NO" or "YES"
+		set_field(field, EVO.filters[key] or "", live)
 	end
 	if EVO.filter_save_button then
 		-- GUESS: active is the standard IUP attribute; not confirmed in VO.
@@ -250,7 +282,7 @@ function EVO.SaveFilters()
 	for _, key in ipairs(EVO.filter_names) do
 		local field = EVO.filter_fields[key]
 		if field then
-			local value = tostring(field.value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+			local value = field_value(field)
 			if value ~= (EVO.filters[key] or "") then
 				changed[#changed + 1] = key .. "=" .. value
 			end
@@ -270,13 +302,30 @@ local function filter_box()
 	local rows = {}
 	EVO.filter_fields = {}
 	for _, key in ipairs(EVO.filter_names) do
-		local field = iup.text { value = EVO.filters[key] or "", size = "200x" } -- GUESS: size
+		local field, control
+		if EVO.filter_choices[key] then
+			field = { toggles = {} }
+			local boxes = { gap = 10 }
+			for i, choice in ipairs(EVO.filter_choices[key]) do
+				-- stationtoggle is the same control as "Open this window when I enter the game".
+				local toggle = iup.stationtoggle { title = choice[2] }
+				field.toggles[i] = { word = choice[1], toggle = toggle }
+				boxes[i] = toggle
+			end
+			control = iup.hbox(boxes)
+		else
+			field = iup.text { value = EVO.filters[key] or "", size = "200x" } -- GUESS: size
+			control = field
+		end
 		EVO.filter_fields[key] = field
+		-- Label on the left, control on the right (Blair's 0.7.0 test). The
+		-- label is wide enough for one line. GUESS: 160x fits the longest one.
 		rows[#rows + 1] = iup.hbox {
 			alignment = "ACENTER",
 			gap = 5,
-			iup.label { title = EVO.filter_labels[key], size = "90x" }, -- GUESS: size
-			field,
+			iup.label { title = EVO.filter_labels[key], size = "160x" },
+			iup.fill {},
+			control,
 		}
 	end
 	EVO.filter_note = iup.label { title = "", expand = "HORIZONTAL" }
@@ -286,7 +335,7 @@ local function filter_box()
 	}
 	rows[#rows + 1] = EVO.filter_note
 	rows[#rows + 1] = iup.label {
-		title = "Lists: comma list, +name adds, -name removes, none clears. Numbers: any clears.",
+		title = "Skip lists: names with commas, +name adds, -name removes, none clears. Numbers: any clears.",
 	}
 	rows[#rows + 1] = iup.hbox { iup.fill {}, EVO.filter_save_button }
 	rows.gap = 4

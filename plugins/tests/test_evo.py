@@ -1165,12 +1165,24 @@ def test_window_filters_load_quietly_and_save_changes(live, ingest):
     open_window(live)
     assert pump(live, lambda: live.eval("EVO.filter_fields.max_systems.value") == "3")
     assert not any("Filters for Tester" in x for x in all_chat(live))  # quiet
-    assert live.eval("EVO.filter_fields.spaces.readonly") == "NO"
+    assert live.eval("EVO.filter_fields.max_jumps.readonly") == "NO"
+    # Spaces and item types are check boxes, in the back end's order.
+    spaces = "EVO.filter_fields.spaces.toggles"
+    assert [live.eval(f"{spaces}[{i}].toggle.value") for i in range(1, 5)] == [
+        "ON",
+        "ON",
+        "ON",
+        "OFF",
+    ]
+    assert live.eval(f"{spaces}[4].toggle.title") == "Grayspace"
+    assert live.eval(f"{spaces}[1].toggle.active") == "YES"
+    types = "EVO.filter_fields.item_types.toggles"
+    assert [live.eval(f"{types}[{i}].toggle.value") for i in range(1, 4)] == ["ON", "ON", "OFF"]
     assert "Shared with the web UI" in live.eval("EVO.filter_note.title")
 
     assert "No filter changed." in "\n".join(run_lua(live, "EVO.SaveFilters()"))
     live.execute('EVO.filter_fields.max_systems.value = " any "')
-    live.execute('EVO.filter_fields.spaces.value = "Itani, UIT"')
+    live.execute('EVO.filter_fields.spaces.toggles[2].toggle.value = "OFF"')
     ingest.answers["set_filter"] = ["Saved: ...", "max_systems = any", "spaces = Itani, UIT"]
     before = len(ingest.lines)
     assert live.eval("EVO.SaveFilters()") == 2
@@ -1181,7 +1193,8 @@ def test_window_filters_load_quietly_and_save_changes(live, ingest):
 
 def test_window_filters_are_read_only_without_back_end(game):
     open_window(game)
-    assert game.eval("EVO.filter_fields.spaces.readonly") == "YES"
+    assert game.eval("EVO.filter_fields.max_systems.readonly") == "YES"
+    assert game.eval("EVO.filter_fields.spaces.toggles[1].toggle.active") == "NO"
     assert game.eval("EVO.filter_save_button.active") == "NO"
     assert "not connected" in game.eval("EVO.filter_note.title")
     assert not any("not connected" in x for x in all_chat(game))  # the refresh is quiet

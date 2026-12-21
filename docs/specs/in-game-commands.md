@@ -237,7 +237,7 @@ Range, item types, valid space, price age and the systems, stations and items to
 
 - `/evo filters` prints them, one `filter = value` line each.
 - `/evo set <filter> <value>` changes one and prints the saved filters: `/evo set max_systems 3` (`any` clears a number), `/evo set spaces safe` (`all`, `safe` or a comma list such as `Itani,UIT`; `+Serco` and `-Grayspace` add and remove), `/evo set item_types tg,or`, `/evo set exclude_stations +"Latos M-7"` (`+` adds, `-` removes, `none` clears). The back end checks the value and the names; a bad one answers `Not saved: ...` and changes nothing.
-- The settings window (`/evo`) has a Filters section with one box per filter, filled from the back end when the window opens, and a **Save filters** button that sends the boxes you changed. While the back end is not connected the boxes are read-only and say so.
+- The settings window (`/evo`) has a Filters section with check boxes for `spaces` and `item_types` and a text box for each other filter, filled from the back end when the window opens, and a **Save filters** button that sends the boxes you changed. While the back end is not connected the boxes are read-only and say so.
 
 Both are query messages (`filters`, `set_filter`; [protocol](../protocol.md)), so they need the back end connected, like the other query commands. The old plugin settings `allow_grayspace` and `allow_serco` are gone: `/evo set allow_serco yes` answers with the filter to use instead.
 

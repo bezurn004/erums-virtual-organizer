@@ -194,7 +194,7 @@ How old a price may be, which spaces you trade in, which kinds of goods count, h
   | `exclude_items` | `/evo set exclude_items +Gold` | |
 
   The answer starts `Saved:` and lists all your filters. A value the back end can't use answers `Not saved:` with the reason, and nothing changes.
-- **In game, in the window:** `/evo` opens the window; its **Filters** section shows each filter in a box, filled in from the back end. Change the boxes you want and press **Save filters**; the same words as above work. While the back end is not connected the boxes can't be changed.
+- **In game, in the window:** `/evo` opens the window; its **Filters** section shows each filter, filled in from the back end: check boxes for the spaces and item types, and a box for each of the others. Change what you want and press **Save filters**; the boxes take the same words as above. While the back end is not connected the boxes can't be changed.
 
 Every open page, and the next in-game answer, use the new filters. A command flag (`-j 2`, `-t or`) or a page box overrides one filter for that answer only.
 

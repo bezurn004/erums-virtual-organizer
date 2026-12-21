@@ -69,3 +69,14 @@ Results: [x]
 Set your filters back to what you noted before the tests, from the game or the web UI.
 
 Results: [x]
+
+## Recheck: the window after your feedback
+
+Changed after Test 3: the labels are wider so each fits on one line, labels sit on the left and controls on the right, and **Spaces** and **Item types** are check boxes (Itani, Serco, UIT, Grayspace; Trade goods, Ores, Gear) instead of text. Copy the `plugins/EVO` folder again and `/lua ReloadInterface()`.
+
+1. Type `/evo`. **Expect:** each label on one line on the left, the boxes and check boxes lined up on the right; the check boxes match `/evo filters`.
+2. Untick one space, tick another, untick Ores, then press **Save filters**. **Expect:** `Saved: spaces = ..., item_types = trade_goods.` and the web UI follows.
+3. Untick every space and press **Save filters**. **Expect:** `Not saved:` (at least one space is needed) and nothing changes.
+4. `/evo disconnect`, reopen the window. **Expect:** the check boxes can't be changed (greyed out, if the game shows it). `/evo connect` afterwards, and put your filters back.
+
+Results: [ ]
