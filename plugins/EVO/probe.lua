@@ -30,7 +30,7 @@ local probe = {}
 probe.LOG_NOTES_ID = 4771   -- copy of the last dump / event log
 
 local function msg(text)
-	print("[EVO] " .. tostring(text))
+	EVO.Msg(text)
 end
 
 -- Calls f() in protected mode. Returns true and f's results, or false and

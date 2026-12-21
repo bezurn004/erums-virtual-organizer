@@ -95,3 +95,18 @@ Changed after the recheck: the labels no longer have a fixed width (that is what
 Results: [x]
    - 1: screenshot saved, this works perfectly
    - 2: no screenshot saved: text reads "Not saved: spaces needs at least one space ticked."
+
+## Colours in command output (0.7.1)
+
+Changed for [#40](https://github.com/bezurn004/erums-virtual-organizer/issues/40): every line EVO prints starts in white, plugin messages start with a light blue `[EVO]` tag, and command answers colour item names (pale gold), choice numbers `[1]` (light blue), profits (green, or red for a loss) and prices by credits per cu (red under 2,000, orange from 2,000, yellow from 3,500, green from 5,000, spring green from 7,500). Most trade goods cost under 2,000 per cu, so most prices will be red; say if that reads badly.
+
+Rebuild the back end (`docker compose up -d --build`), copy `plugins/EVO` again and `/lua ReloadInterface()`. **Expect:** http://127.0.0.1:8000/health shows `"version": "0.7.1"` and `/evo status` starts with `EVO 0.7.1`.
+
+1. Say something in channel 100 (or wait for a dark blue line in chat), then type `/evo status`. **Expect:** every line is white after a light blue `[EVO]`, not dark blue.
+2. Docked, type `/evot routes`. **Expect:** the header in white; in each route the `[n]` light blue, the item name pale gold, both prices coloured, and the profit green.
+3. `/evot here` and `/evot best <an item you carry>`. **Expect:** the same colours; a "more" amount in `here` is green.
+4. `/evo stock` and `/evo ledger`. **Expect:** item names pale gold, `worth` coloured like a price, the ledger totals green for a gain and red for a loss.
+5. `/evo filters`, then open `/evo`. **Expect:** the filter lines white, and the window's Filters section still filled in.
+6. Anything hard to read, or a colour you would change? Note it here; the colours are one list in the back end and one line in the plugin.
+
+Results: [ ]

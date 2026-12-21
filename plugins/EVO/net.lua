@@ -207,7 +207,7 @@ local client = {
 net.client = client
 
 local function say(text)
-	print("[EVO] " .. tostring(text))
+	EVO.Msg(text)
 end
 
 local function now()

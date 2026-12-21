@@ -14,7 +14,7 @@ import pytest
 from conftest import SEED_DIR, needs_db
 from test_api import loaded  # noqa: F401 - fixture
 
-from evo.ingest import queries
+from evo.ingest import chat, queries
 from evo.ingest.queries import Refusal, parse_args
 from evo.ingest.server import IngestServer
 from evo.models.messages import parse_message
@@ -70,10 +70,15 @@ def query(name, *args, context=None, v=2):
     }
 
 
-async def ask(engine, name, *args, context=None):
+async def ask_coloured(engine, name, *args, context=None):
     msg = parse_message(query(name, *args, context=context))
     async with engine.connect() as conn:
         return await queries.answer(conn, msg, NOW)
+
+
+async def ask(engine, name, *args, context=None):
+    """The answer without colour codes (test_colours checks those)."""
+    return [chat.plain(ln) for ln in await ask_coloured(engine, name, *args, context=context)]
 
 
 def test_flags():
@@ -218,12 +223,62 @@ async def test_ledger(loaded):  # noqa: F811
 async def test_query_over_the_connection(loaded):  # noqa: F811
     server = IngestServer(loaded, SEED_DIR)
     reply = await server.handle_line(json.dumps(query("ledger", "-d", "100000", "-t")).encode())
-    assert reply == {"reply": "q-ledger", "lines": ["Last 100000 days: -88 cr"]}
+    assert reply == {"reply": "q-ledger", "lines": ["Last 100000 days: \x7fFF5A5A-88\x7fFFFFFF cr"]}
     # A query is not stored, and needs v2.
     reply = await server.handle_line(json.dumps(query("ledger", v=1)).encode())
     assert reply == {"nack": "q-ledger", "error": "query needs protocol v2"}
     reply = await server.handle_line(json.dumps(query("fly")).encode())
     assert reply["lines"] == ["Unknown query: fly. Try /evo help."]
+
+
+# Colours (issue #40) ------------------------------------------------------------
+
+
+def test_price_scale():
+    # Trade Assistant 2's thresholds in credits per cu.
+    assert chat.price_colour(8000) == "00FF7F"
+    assert chat.price_colour(7500) == "00FF7F"
+    assert chat.price_colour(5000) == "00D000"
+    assert chat.price_colour(3500) == "FFFF00"
+    assert chat.price_colour(2000) == "FFA500"
+    assert chat.price_colour(1999) == "FF4040"
+    # 4 cu of a 9,000 cr item is 2,250 per cu: orange.
+    assert chat.price("9,000", 9000, 4) == "\x7fFFA500" + "9,000\x7fFFFFFF"
+    assert chat.price("?", None, 1) == "?"
+    assert chat.price("120", 120, None) == "120"
+    assert chat.gain("+5", 5).startswith("\x7f" + chat.GAIN)
+    assert chat.gain("-5", -5).startswith("\x7f" + chat.LOSS)
+    assert chat.gain("0", 0) == "0"
+    assert chat.plain("\x7fFFE4A0Silksteel\x7fffffff x2") == "Silksteel x2"
+
+
+async def test_colours(loaded):  # noqa: F811
+    def red(t):
+        return f"\x7fFF4040{t}\x7fFFFFFF"
+
+    def gold(t):
+        return f"\x7fFFE4A0{t}\x7fFFFFFF"
+
+    def green(t):
+        return f"\x7f4CFF4C{t}\x7fFFFFFF"
+
+    def num_(n):
+        return f"\x7f7FD4FF[{n}]\x7fFFFFFF"
+
+    lines = await ask_coloured(loaded, "routes")
+    # Header lines stay white; the plugin puts them in white.
+    assert "\x7f" not in lines[0]
+    assert lines[1] == (
+        f"{num_(1)} {gold('Consumer Electronics')}: buy Ellias Stand {red('466')} (2 h old)"
+        f" -> Aeron's Patience {red('520')} (2 h old), {green('+2,592')} (48 cu, 0 sys)"
+    )
+    lines = await ask_coloured(loaded, "here")
+    assert lines[1] == f"{num_(1)} {gold('NanoFeed')} x10: here {red('131')} = 1,310 | best here"
+    lines = await ask_coloured(loaded, "ledger")
+    assert lines[0] == "Last day: \x7fFF5A5A-88\x7fFFFFFF cr"
+    # Filter lines stay plain: the settings window reads them as key = value.
+    lines = await ask_coloured(loaded, "filters")
+    assert not any("\x7f" in ln for ln in lines)
 
 
 # The Routes page with the same filters lists the same routes (issue #17) ---------

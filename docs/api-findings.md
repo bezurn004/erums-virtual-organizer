@@ -133,6 +133,7 @@ From the wiki's [TCPSocket](https://www.vo-wiki.com/racecar2/index.php/TCPSocket
 |---|---|---|
 | `os.time()` is available | in game | Confirmed: Unix seconds (1797220379) |
 | `Timer()` with `SetTimeout(ms, fn)` | in game | Confirmed: the dump on docking (1 s delay) and the ping timeout work |
+| `print()` text takes the colour of `\127RRGGBB` (hex) until the next code; without one, a line can take the colour of the chat line before it | Neoloader, TargetTools and Trade Assistant 2 code; Blair (#40) | GUESS until the 0.7.1 test ([phase-4-testing.md](epics/core/phase-4-testing.md#colours-in-command-output-071)) |
 
 ## Test log
 
