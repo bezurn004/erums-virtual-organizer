@@ -92,4 +92,6 @@ Changed after the recheck: the labels no longer have a fixed width (that is what
 1. Type `/evo`. **Expect:** every label on one line, controls still on the right.
 2. Untick every space and press **Save filters**. **Expect:** the new message, and nothing changes.
 
-Results: [ ]
+Results: [x]
+   - 1: screenshot saved, this works perfectly
+   - 2: no screenshot saved: text reads "Not saved: spaces needs at least one space ticked."
