@@ -387,6 +387,9 @@ end
     account   does the game tell plugins how many crystals the player has,
               and whether they subscribe?
 
+  After the first run it also listens for the game's own messages about
+  crystals (rewards), until the player logs out or reloads.
+
   Every run is added to one file, so a whole trip can be copied at once.
   It never writes the character or account name: the results go into a
   public repository.
@@ -397,6 +400,14 @@ local CHECK_FILE_MAX = 200000 -- characters kept; the oldest go first
 -- Best prices seen by earlier runs, to compare on docking at that station:
 -- item type ID .. "@" .. location ID -> { total, qty, scope }.
 probe.reported = {}
+
+-- Adds text to the end of the check file. Returns true, or false and the error.
+local function add_to_file(text)
+	local _, before = load_notes(probe.CHECK_NOTES_ID)
+	if type(before) == "string" and before ~= "" then text = before .. "\n" .. text end
+	if #text > CHECK_FILE_MAX then text = text:sub(-CHECK_FILE_MAX) end
+	return save_notes(text, probe.CHECK_NOTES_ID)
+end
 
 -- Calls f() in protected mode. Returns ok, a list of its results and how
 -- many there were: nils count, so "42, 81501, nil, nil" is 4 values.
@@ -619,6 +630,11 @@ local function check_account(add)
 	end)
 	add(i_ok and ("  items you own with 'crystal' in the name: " .. items)
 		or ("  PlayerInventoryPairs(): ERROR " .. i_err))
+	local heard = {}
+	for event, count in pairs(probe.chat_counts) do heard[#heard + 1] = event .. "=" .. count end
+	table.sort(heard)
+	add("  game messages heard: " .. (#heard > 0 and table.concat(heard, ", ") or "none") ..
+		"; about crystals: " .. probe.crystal_lines)
 	local found = {}
 	local g_ok, g_err = try(function()
 		for name, value in pairs(_G) do
@@ -647,6 +663,57 @@ local function check_account(add)
 		add("  " .. describe(found[i][1], found[i][2], found[i][3]))
 	end
 	if #found > 80 then add("  ... " .. (#found - 80) .. " more") end
+end
+
+-- Crystal rewards (bots, missions, licenses, badges) are announced in chat.
+-- The wiki's Eventtype page lists an event per kind of chat message. Only
+-- messages from the game itself are read, never what players say, and only
+-- lines that mention crystals are kept.
+-- GUESS: which of these events carries the reward line, and its wording.
+probe.CHAT_EVENTS = {
+	"CHAT_MSG_SERVER", "CHAT_MSG_SERVER_SECTOR", "CHAT_MSG_SECTORD",
+	"CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_PRINT", "MISSION_NOTIFICATION",
+}
+probe.listening = false -- turned on by the first /evod probe
+probe.chat_counts = {}  -- event -> messages heard, to see which ones fire
+probe.crystal_lines = 0
+probe.chat_listener = probe.chat_listener or {}
+
+-- The message text of a chat event: a string, or a table with the text in
+-- msg. The second result says where it was found.
+local function chat_text(...)
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if type(v) == "string" then return v, "argument " .. i end
+		if type(v) == "table" and type(v.msg) == "string" then
+			return v.msg, "argument " .. i .. " .msg, fields: " .. keys_of(v)
+		end
+	end
+	return nil
+end
+
+function probe.chat_listener:OnEvent(event, ...)
+	if not probe.listening then return end
+	pcall(function(...)
+		probe.chat_counts[event] = (probe.chat_counts[event] or 0) + 1
+		local text, where = chat_text(...)
+		if not text then return end
+		text = EVO.Plain(text)
+		if not text:lower():find("crystal", 1, true) or text:find("[EVO]", 1, true) then return end
+		-- The file may be shared, so the player's own name is taken out.
+		local _, me = try(function() return GetPlayerName() end)
+		if type(me) == "string" and me ~= "" then
+			local from, to = text:find(me, 1, true)
+			while from do
+				text = text:sub(1, from - 1) .. "<me>" .. text:sub(to + 1)
+				from, to = text:find(me, from + 4, true)
+			end
+		end
+		probe.crystal_lines = probe.crystal_lines + 1
+		local ok, now = try(function() return os.time() end)
+		add_to_file("CRYSTAL MESSAGE " .. (ok and tostring(now) or "?") .. " " .. event ..
+			" (" .. where .. "): " .. show(text, 300))
+	end, ...)
 end
 
 probe.CHECKS = {
@@ -681,11 +748,11 @@ function probe.Check(only)
 	end
 	local lines = probe.CollectChecks(only)
 	for _, line in ipairs(lines) do msg(line) end
-	local _, before = load_notes(probe.CHECK_NOTES_ID)
-	local text = (type(before) == "string" and before ~= "") and (before .. "\n") or ""
-	text = text .. table.concat(lines, "\n")
-	if #text > CHECK_FILE_MAX then text = text:sub(-CHECK_FILE_MAX) end
-	local saved, err = save_notes(text, probe.CHECK_NOTES_ID)
+	local saved, err = add_to_file(table.concat(lines, "\n"))
+	if not probe.listening then
+		probe.listening = true
+		msg("Listening for crystal messages until you log out or reload; they go to the same file.")
+	end
 	if saved then
 		msg("Added to settings/<character>/system" .. probe.CHECK_NOTES_ID .. "notes.txt")
 	else
@@ -705,6 +772,8 @@ probe.EVENTS = {
 	"INVENTORY_ADD", "INVENTORY_UPDATE", "INVENTORY_REMOVE", "INVENTORY_RECEIVED",
 	"SECTOR_CHANGED", "SHIP_CHANGED",
 	"PLAYER_ENTERED_GAME",
+	-- Rewards other than trades (#41).
+	"PLAYER_RECEIVED_NEW_ACCOMPLISHMENTS", "PLAYER_UPDATE_SKILLS",
 }
 
 probe.events_on = false
@@ -783,6 +852,11 @@ function probe.RegisterEvents()
 	local failed = {}
 	for _, name in ipairs(probe.EVENTS) do
 		if not pcall(RegisterEvent, probe.listener, name) then
+			failed[#failed + 1] = name
+		end
+	end
+	for _, name in ipairs(probe.CHAT_EVENTS) do
+		if not pcall(RegisterEvent, probe.chat_listener, name) then
 			failed[#failed + 1] = name
 		end
 	end

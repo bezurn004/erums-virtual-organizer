@@ -130,10 +130,12 @@ Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua R
 4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
 5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. Only ships and addons should cost crystals.
 6. Dock with a trade good you know earns crystals when sold (or run `/evod probe crystals` with different goods until one shows up). **Expect:** a `SELLS FOR CRYSTALS` line for it. Then type `/evod probe account`, sell it, and type `/evod probe account` again. Note below how many units you sold and how many crystals the game says you had before and after. If nothing you own earns crystals, skip this step and say so.
-7. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it holds no character or account name.
+7. Earn some crystals another way, whichever is handy: destroy a few Hive bots, finish a mission, or both. After the first `/evod probe`, the plugin listens for the game's own messages that mention crystals and adds them to the file (nothing is printed; what players say is never read). It stops when you log out or reload, so type `/evod probe account` once after each login. Type `/evod probe account` again when you are done. **Expect:** `about crystals:` with a number above 0. If it says 0 although you saw a reward in chat, take a screenshot of the reward line.
+8. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it leaves out your character and account name.
 
 Results: [ ]
    - Is this character's account subscribed (Premium or Lite) or free?
    - Does the station's buy screen show a crystal price on anything? On what?
    - Step 6: item, units sold, crystals before and after:
+   - Step 7: how you earned crystals, and the reward line as chat showed it:
    - Contents of `system4772notes.txt`:

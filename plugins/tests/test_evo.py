@@ -490,6 +490,28 @@ def test_probe_account_only_calls_readers_and_hides_names(game):
     assert game.eval("called.is") and not game.eval("called.buy or called.name or called.elite")
 
 
+def test_probe_records_crystal_messages_from_the_game_only(game):
+    g = game.globals()
+    reward = game.table_from({"msg": "\x7fFFFFFFTester received 2 Crystal."})
+    g.fire("CHAT_MSG_SERVER", reward)
+    assert game.eval("notes[4772]") is None  # not listening before the first run
+    assert "Listening for crystal messages" in "\n".join(run(game, "probe", "account"))
+    g.fire("CHAT_MSG_SERVER", reward)
+    g.fire("CHAT_MSG_SERVER", game.table_from({"msg": "Someone logged on"}))
+    g.fire("CHAT_MSG_SECTORD_MISSION", "Mission done: 3 crystals", 7)
+    g.fire("CHAT_MSG_PRINT", "[EVO] Crystal prices")
+    g.fire("CHAT_MSG_CHANNEL", game.table_from({"msg": "selling crystal", "name": "Someone"}))
+    g.fire("CHAT_MSG_SERVER")
+    saved = game.eval("notes[4772]")
+    assert 'CHAT_MSG_SERVER (argument 1 .msg, fields: msg): "<me> received 2 Crystal."' in saved
+    assert 'CHAT_MSG_SECTORD_MISSION (argument 1): "Mission done: 3 crystals"' in saved
+    assert saved.count("CRYSTAL MESSAGE") == 2
+    assert "Someone" not in saved and "Tester" not in saved
+    text = "\n".join(run(game, "probe", "account"))
+    assert "CHAT_MSG_PRINT=1, CHAT_MSG_SECTORD_MISSION=1, CHAT_MSG_SERVER=3" in text
+    assert "about crystals: 2" in text and "Listening" not in text
+
+
 def test_probe_file_keeps_every_run(game):
     run(game, "probe")
     run(game, "probe", "crystals")
