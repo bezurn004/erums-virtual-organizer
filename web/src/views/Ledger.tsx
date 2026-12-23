@@ -7,6 +7,12 @@ import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, dateTime, signed } from "../lib/format";
 import { useHash } from "../lib/router";
 
+/** A gain in green, a loss in red, a dash for no change. */
+function Change({ value }: { value: number }) {
+  if (value === 0) return <>—</>;
+  return <span className={value < 0 ? "neg" : "pos"}>{signed(value)}</span>;
+}
+
 const col = createColumnHelper<S["LedgerEntry"]>();
 const columns = [
   col.accessor("ts", { header: "When", cell: (c) => dateTime(c.getValue()) }),
@@ -16,11 +22,11 @@ const columns = [
   col.accessor("unit_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
   col.accessor("credits_change", {
     header: "Credits",
-    cell: (c) => <span className={c.getValue() < 0 ? "neg" : "pos"}>{signed(c.getValue())}</span>,
+    cell: (c) => <Change value={c.getValue()} />,
   }),
   col.accessor("crystals_change", {
     header: "Crystals",
-    cell: (c) => (c.getValue() === 0 ? "—" : signed(c.getValue())),
+    cell: (c) => <Change value={c.getValue()} />,
   }),
   col.accessor("profit", {
     header: "Profit",
@@ -95,7 +101,9 @@ export function Ledger() {
           {t.net_crystals !== 0 && (
             <div className="tile">
               <div className="label">Crystals</div>
-              <div className="value">{signed(t.net_crystals)}</div>
+              <div className={`value ${t.net_crystals < 0 ? "neg" : "pos"}`}>
+                {signed(t.net_crystals)}
+              </div>
             </div>
           )}
         </div>

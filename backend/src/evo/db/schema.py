@@ -196,8 +196,8 @@ transactions = Table(
 )
 
 # Crystals, the game's second currency (migration 0006): one row per payment
-# that included them. A sale's crystals are matched to its transaction by the
-# credits in the same line (data.ledger_data).
+# or purchase that included them. They are matched to a transaction by the
+# credits in the same payment (data.ledger_data).
 crystal_changes = Table(
     "crystal_changes",
     metadata,

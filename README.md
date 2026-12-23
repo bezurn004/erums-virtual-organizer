@@ -72,7 +72,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | `/evo status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
 | `/evo status files` | List the plugin's Lua files and whether each loaded |
 | `/evo stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
-| `/evo ledger` | Credits in and out, and crystals received, over the last day (`-d 7` for a week, `-t` the total only) |
+| `/evo ledger` | Credits in and out, and crystals received or spent, over the last day (`-d 7` for a week, `-t` the total only) |
 | `/evo more` | The rest of a long answer (answers show 10 lines at a time) |
 | `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |

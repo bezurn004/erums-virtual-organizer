@@ -32,7 +32,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /producer-map?item=&max_age_days=&max_systems=&spaces=&filters=` | Station × commodity classification (below), within your filters |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
 | `GET /stockpile?char=&max_age_days=&max_systems=&spaces=&filters=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price at a station within your filters (everything you own is listed). Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |
-| `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known. Crystals received are in `crystals_change`: on the sale they came with (same credits, within 10 seconds), or on an entry of kind `crystals`; `net_crystals` is their total |
+| `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known. Crystals received, or spent (negative), are in `crystals_change`: on the trade they came with (same credits, within 10 seconds), or on an entry of kind `crystals`; `net_crystals` is their total |
 | `GET /state?char=` | Where you are (docked at a station, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
 | `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |
 

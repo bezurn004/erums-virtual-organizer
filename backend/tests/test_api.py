@@ -6,6 +6,7 @@ ingest, then the API is called in process (httpx, no network).
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
 from datetime import datetime
@@ -13,11 +14,12 @@ from datetime import datetime
 import httpx
 import pytest
 from conftest import REPO, SEED_DIR, needs_db
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from evo.api.app import create_app
 from evo.db.schema import (
     best_price_observations,
+    crystal_changes,
     inventory_items,
     inventory_snapshots,
     transactions,
@@ -187,9 +189,33 @@ async def test_crystals_in_the_ledger(api, loaded):
     assert reply == {"nack": "c-3", "error": "crystals needs protocol v3"}
 
 
+async def test_migration_removes_wrong_crystal_rows(loaded):
+    """0007 keeps one row per payment from what plugin 0.8.0 stored."""
+    server = IngestServer(loaded, SEED_DIR)
+    lines = [  # crystals, credits, text, second: Blair's mission and sale
+        (9447, 0, "9447 credits added to your account.", 0),
+        (9816, 0, "9816 credits added to your account.", 100),
+        (2, 0, r"2\128\127o added to your account.", 100),
+        (2, 9816, r"9,816c + 2\128\127o added to your account.", 100),
+        (1, 0, r"1\128\127o added to your account.", 200),
+    ]
+    for n, (crystals, credits, line, at) in enumerate(lines):
+        payload = {"crystals_change": crystals, "credits_change": credits, "text": line}
+        await server.handle_line(message(f"old-{n}", "crystals", payload, v=3, ts=1797220500 + at))
+    path = REPO / "backend/src/evo/db/migrations/versions/0007_repair_crystal_changes.py"
+    spec = importlib.util.spec_from_file_location("m0007", path)
+    m0007 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0007)
+    async with loaded.begin() as conn:
+        await conn.execute(text(m0007.NOT_CRYSTALS))
+        await conn.execute(text(m0007.TOLD_TWICE))
+        left = (await conn.execute(select(crystal_changes).order_by(crystal_changes.c.ts))).all()
+    assert [(r.crystals_change, r.credits_change) for r in left] == [(2, 9816), (1, 0)]
+
+
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0006"
+    assert body["status"] == "ok" and body["schema_revision"] == "0007"
     assert body["raw_events"] == 12
 
 

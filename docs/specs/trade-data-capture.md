@@ -107,7 +107,7 @@ What it sends is in [protocol.md](../protocol.md#phase-2-types).
 | `INVENTORY_ADD`, `INVENTORY_UPDATE`, `INVENTORY_REMOVE` | nothing yet: the plugin notes how the stack's quantity changed |
 | `TRANSACTION_COMPLETED` with a change in credits | `transaction`, built from the noted change and the change in credits |
 | `SYSTEM_BEST_PRICE` | `best_price`, only when that item's price or station differs from the last one sent. Since 0.8.0 a second `best_price` with `scope` `universe`, from `GetBestPriceInfoOfItem`, when the universe's best differs from the system's |
-| A game message `... added to your account.` with crystals | `crystals` (0.8.0, [decision 0018](../decisions/0018-crystals-from-chat.md)) |
+| A game message `... added to your account.` or `... deducted from your account.` with crystals | `crystals` (0.8.0, [decision 0018](../decisions/0018-crystals-from-chat.md)) |
 | `STATION_UPDATE_PRICE` | `station_snapshot` (`reason` `price_update`), unchanged from Phase 1 ([decision 0011](../decisions/0011-price-updates-as-snapshots.md)) |
 
 The plugin remembers, per inventory ID, the item type (from the sellable list's `itemtype`, confirmed in round 2), the last quantity, the price paid and the name. A sale's `unit_cost` is the price paid before the sale. The credits baseline is read on docking and after every trade, so credits that change while undocked (a mission reward) are not counted as a trade.

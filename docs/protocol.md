@@ -73,9 +73,9 @@ v3 adds one type, `crystals`, for payments that include the game's second curren
 
 | `type` | When | Payload |
 |---|---|---|
-| `crystals` | The game prints `*** 84,997c + 10<gem> added to your account.` | **`crystals_change`**, `credits_change` (the credits in the same line, 0 for none), `station_id` (when docked), `sector_id`, `event` (the game event that carried the line), `text` (the line, with bytes that are not plain text as `\ddd`) |
+| `crystals` | The game says `9,816c + 2<gem> added to your account.` or `3<gem> deducted from your account.` ([api-findings](api-findings.md#summary-of-patterns), pattern 16). Once per payment, never for credits alone | **`crystals_change`** (negative when spent), `credits_change` (the credits of the same payment, negative when spent, 0 for none), `station_id` (when docked), `sector_id`, `event` (the game event that carried the line), `text` (the line, with bytes that are not plain text as `\ddd`) |
 
-A sale also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time.
+A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time.
 
 ## Server reply
 

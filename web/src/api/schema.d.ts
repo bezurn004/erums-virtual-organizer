@@ -417,7 +417,7 @@ export interface components {
             ts: string;
             /**
              * Kind
-             * @description buy, sell, other, or crystals (a reward with no trade)
+             * @description buy, sell, other, or crystals (crystals with no matching trade)
              */
             kind: string;
             /** Item Type Id */
@@ -438,7 +438,7 @@ export interface components {
             credits_after: number | null;
             /**
              * Crystals Change
-             * @description Crystals paid with this change, 0 for none
+             * @description Crystals received (or, negative, spent) with this change; 0 for none
              */
             crystals_change: number;
             station: components["schemas"]["StationRef"] | null;
@@ -471,7 +471,7 @@ export interface components {
             sales_with_unknown_cost: number;
             /**
              * Net Crystals
-             * @description Crystals received (free-to-play and Lite accounts)
+             * @description Crystals received less crystals spent
              */
             net_crystals: number;
         };

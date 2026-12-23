@@ -81,7 +81,7 @@ def match_crystals(
     """Find the ledger row each crystal payment belongs to.
 
     trades holds (time, change in credits). A payment belongs to the nearest
-    trade within PAYMENT_WINDOW that earned the same credits. Returns crystals
+    trade within PAYMENT_WINDOW with the same change in credits. Returns crystals
     by trade index, and the indexes of the payments that match no trade.
     """
     matched: dict[int, int] = {}
@@ -91,7 +91,7 @@ def match_crystals(
             (abs(ts - p.ts), i)
             for i, (ts, change) in enumerate(trades)
             if i not in matched
-            and p.credits > 0
+            and p.credits != 0
             and change == p.credits
             and abs(ts - p.ts) <= PAYMENT_WINDOW
         ]

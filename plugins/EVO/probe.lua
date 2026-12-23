@@ -577,8 +577,8 @@ local ACCOUNT_WORDS = {
 	"subscri", "premium", "trial", "crystal", "iap", "price2", "freetoplay", "f2p", "paid", "lite", "account",
 	"money", "currency",
 }
--- Tried by name when the list of globals cannot be read.
--- GUESS: every one of these; the wiki lists none of them.
+-- Tried by name, since the game does not let a plugin list its globals.
+-- GetCrystal is real and gives the balance (0.8.0); the rest found nothing.
 local ACCOUNT_GUESSES = {
 	"GetCrystals", "GetCrystal", "GetCrystalCount", "GetNumCrystals", "GetPlayerCrystals", "GetMoney2",
 	"GetPrice2", "GetCurrency", "GetSecondaryCurrency", "GetPremiumCurrency", "IsSubscriber", "IsSubscribed",
@@ -620,7 +620,7 @@ end
 
 -- The table of global names, and how it was reached. The game has no _G
 -- ("attempt to read from undeclared variable _G", 0.7.1).
--- GUESS: one of the other ways works.
+-- None of these worked in 0.8.0 either, so the likely names are tried.
 local function global_table()
 	for _, way in ipairs({
 		{ "_G", function() return _G end },

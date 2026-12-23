@@ -166,4 +166,23 @@ Results: [x]
    - Step 2, `MATCHES` or `DIFFERS`: Matches was confirmed
    - Step 3: Confirmed the web UI shows the highest price. I forgot to rebuild with docker compose, so reran test with quantitative analysis equipment
    - Step 4, crystals in game and in the ledger: The ledger does show the Crystals, but amount of credits paid by the mission is also spliiling over into the crystal column. The chat line needs to be better parsed, as there is both a credit and crystal payment for trade missions.
-   - Contents of `system4772notes.txt`:
+   - Contents of `system4772notes.txt`: attached in the project thread; the findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), pattern 16.
+
+## Recheck: crystals in the ledger (0.8.1)
+
+Fixed after step 4: only a number right before the gem counts as crystals, a payment told by two game messages counts once, and crystals you spend are recorded as a loss. The wrong rows from 0.8.0 are removed when the back end is rebuilt.
+
+Copy `plugins/EVO` and `/lua ReloadInterface()` **first**, then `docker compose up -d --build`. **Expect:** `/evo status` starts with `EVO 0.8.1`, and http://127.0.0.1:8000/health shows `"schema_revision": "0007"`.
+
+1. Open the Ledger page. **Expect:** the rows with 9,816 and 9,447 crystals are gone, and the mission at 07:06 is one row with +9,816 credits and +2 crystals.
+2. Sell a trade good that pays only credits. **Expect:** no crystals on its row, and no extra `crystals` row.
+3. Finish a mission that pays credits and crystals. **Expect:** one row with both.
+4. Deliver part of a mining mission's ore, or destroy a bot that pays crystals. **Expect:** a `crystals` row for each `*** 1<gem> added to your account.` line in chat.
+5. If you buy something that costs crystals anyway: **Expect:** a red minus in the Crystals column of the purchase.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:

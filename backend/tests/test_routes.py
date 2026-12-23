@@ -222,8 +222,9 @@ def test_crystals_are_matched_to_their_trade():
         pay(at + timedelta(seconds=2), 1, 17774),  # a mission: no such trade
         pay(at + timedelta(seconds=3), 2, 0),  # crystals only
         pay(at + timedelta(minutes=2), 3, 84997),  # same credits, minutes away
+        pay(at, -3, -5000),  # a purchase
     ]
-    assert markets.match_crystals(trades, payments) == ({1: 10}, [1, 2, 3])
+    assert markets.match_crystals(trades, payments) == ({1: 10, 0: -3}, [1, 2, 3])
 
 
 # System hops (Phase 3, for the in-game -j flag) ------------------------------

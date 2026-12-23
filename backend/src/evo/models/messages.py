@@ -141,8 +141,9 @@ class BestPricePayload(_Model):
 
 
 class CrystalsPayload(_Model):
-    # The game's chat line "*** 84,997c + 10<gem> added to your account.",
-    # from a sale, a mission or another reward. The line does not say which.
+    # The game's messages "9,816c + 2<gem> added to your account." and
+    # "3<gem> deducted from your account.", from a sale, a mission, another
+    # reward or a purchase. The line does not say which. Negative = spent.
     crystals_change: int
     credits_change: int = 0  # the credits in the same line
     station_id: int | None = None  # where the player was docked

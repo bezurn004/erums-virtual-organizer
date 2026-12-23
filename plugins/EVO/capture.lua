@@ -17,8 +17,8 @@
                         since 0.8.0 the universe-wide best price as well (#39)
 
   Phase 4 message (0.8.0, protocol v3):
-    crystals            the game's "added to your account" line, when it
-                        includes crystals (#41)
+    crystals            the game's "added to your account" and "deducted from
+                        your account" lines, when they include crystals (#41)
 
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
@@ -41,7 +41,6 @@ local capture = {
 	money = nil,    -- credits after the last trade or dock
 	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
 	best = {},      -- scope .. inventory ID -> "price@station" last sent
-	last_reward = nil, -- the last crystal line sent, to skip a repeat
 }
 
 -- Calls fn(...) and returns its first result, or nil if it fails.
@@ -417,17 +416,15 @@ end
 
 -- crystals --------------------------------------------------------------------
 
--- The game announces every payment in chat, crystals included:
---   *** 84,997c + 10<gem> added to your account.
--- (seen in game 2026-12-22, for a sale and for a mission; <gem> is a picture).
--- Nothing else shows them: price2 is 0 for the goods sold, and GetMoney()
--- gives credits only.
--- GUESS: which chat event carries the line, so every event for the game's own
--- messages is heard. Player chat has other events and is never read.
-capture.CHAT_EVENTS = {
-	"CHAT_MSG_SERVER", "CHAT_MSG_SERVER_SECTOR", "CHAT_MSG_SECTORD",
-	"CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_PRINT", "MISSION_NOTIFICATION",
-}
+-- Crystals come and go only as messages (all seen in game, 2026-12-23). One
+-- payment of credits and crystals gives, in the same second:
+--   CHAT_MSG_SECTORD_MISSION  9816 credits added to your account.
+--   CHAT_MSG_SECTORD_MISSION  2<gem> added to your account.
+--   CHAT_MSG_SERVER           9,816c + 2<gem> added to your account.
+-- A purchase gives only the first two, with "deducted from". <gem> is the
+-- byte 128, drawn as a picture. Player chat has other events and is never read.
+capture.CHAT_EVENTS = { "CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_SERVER" }
+local GEM = "\128"
 
 -- The text of a chat event: a string, or a table with the text in msg. The
 -- second result says where it was found, for /evod probe.
@@ -447,33 +444,67 @@ function capture.Printable(text)
 	return (text:gsub("[^\32-\126]", function(c) return string.format("\\%03d", c:byte()) end))
 end
 
--- "*** 84,997c + 10<gem> added to your account." -> 10, 84997.
--- Returns nil when the line is something else or has no crystals.
-function capture.ParseReward(text)
-	local paid = EVO.Plain(text):match("^(.-)added to your account")
-	if not paid then return nil end
-	local credits = 0
-	local from, to, amount = paid:find("(%d[%d,]*)c")
-	if from then
-		credits = tonumber((amount:gsub(",", ""))) or 0
-		paid = paid:sub(to + 1)
+local function amount(text)
+	return text and tonumber((text:gsub(",", ""))) or 0
+end
+
+-- The credits and crystals in a payment line, negative when deducted:
+--   "9,816c + 2<gem> added to your account." -> 9816, 2
+--   "9816 credits added to your account."    -> 9816, 0
+--   "3<gem> deducted from your account."     -> 0, -3
+-- Only a number right before the gem counts as crystals. Returns nil for any
+-- other text.
+function capture.ParsePayment(text)
+	text = EVO.Plain(text)
+	local sign = 1
+	local paid = text:match("^(.-) added to your account")
+	if not paid then
+		sign = -1
+		paid = text:match("^(.-) deducted from your account")
 	end
-	local crystals = paid:match("%d[%d,]*")
-	crystals = crystals and tonumber((crystals:gsub(",", ""))) or 0
-	if crystals <= 0 then return nil end
-	return crystals, credits
+	if not paid then return nil end
+	local crystals = amount(paid:match("(%d[%d,]*)" .. GEM))
+	local credits = amount(paid:match("(%d[%d,]*)c") or paid:match("(%d[%d,]*) credits"))
+	return sign * credits, sign * crystals
+end
+
+capture.last_credits = nil -- the last "credits" line, for the gem line after it
+capture.told_once = {}     -- crystal payments one event has told and the other may repeat
+
+-- True when another event already told of the same crystals in the last two
+-- seconds. Each payment is matched once, so two equal rewards both count.
+local function repeated(event, crystals, at)
+	local waiting, found = {}, false
+	for _, p in ipairs(capture.told_once) do
+		if not found and p.event ~= event and p.crystals == crystals and at - p.at <= 2 then
+			found = true
+		elseif at - p.at <= 2 then
+			waiting[#waiting + 1] = p
+		end
+	end
+	if not found then waiting[#waiting + 1] = { event = event, crystals = crystals, at = at } end
+	capture.told_once = waiting
+	return found
 end
 
 function capture.GameMessage(event, ...)
 	local text = capture.ChatText(...)
 	if not text then return nil end
-	local crystals, credits = capture.ParseReward(text)
-	if not crystals then return nil end
-	-- The same line in the same second from another event is a repeat. From
-	-- the same event it is a second reward.
-	local last, at = capture.last_reward, now()
-	if last and last.text == text and last.at == at and last.event ~= event then return nil end
-	capture.last_reward = { text = text, at = at, event = event }
+	local credits, crystals = capture.ParsePayment(text)
+	if not credits then return nil end
+	local at = now()
+	if crystals == 0 then
+		capture.last_credits = { event = event, credits = credits, at = at }
+		return nil
+	end
+	-- The credits of the same payment came on a line of their own just before.
+	local before = capture.last_credits
+	capture.last_credits = nil
+	if credits == 0 and before and before.event == event and at - before.at <= 1
+		and (before.credits > 0) == (crystals > 0) then
+		credits = before.credits
+	end
+	if repeated(event, crystals, at) then return nil end
 	local station = get(GetCurrentStationID)
 	if station == 0 then station = nil end
 	return emit("crystals", {

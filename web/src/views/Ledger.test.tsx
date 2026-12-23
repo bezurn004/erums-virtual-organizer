@@ -3,7 +3,7 @@ import { mockApi, renderWithClient } from "../test/util";
 import { Ledger } from "./Ledger";
 
 const entry = (kind: string, crystals_change: number, credits_change: number) => ({
-  ts: `2026-12-22T10:0${crystals_change}:00Z`,
+  ts: `2026-12-22T10:00:00Z`,
   kind,
   item_type_id: null,
   item_name: kind === "sell" ? "Military Research Supplies" : null,
@@ -42,6 +42,13 @@ test("shows crystals beside the credits and as a total", async () => {
   const row = (await screen.findByText("Military Research Supplies")).closest("tr")!;
   expect(row).toHaveTextContent("+7");
   expect(document.querySelector(".tiles")).toHaveTextContent("Crystals+7");
+});
+
+test("shows crystals spent as a loss", async () => {
+  mockApi({ "/ledger": ledger(-3) });
+  renderWithClient(<Ledger />);
+  const row = (await screen.findByText("Military Research Supplies")).closest("tr")!;
+  expect(row.querySelector(".neg")).toHaveTextContent("-3");
 });
 
 test("leaves the crystal total out when there are none", async () => {
