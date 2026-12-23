@@ -404,8 +404,8 @@ function capture.BestPrice(id, price, location)
 	local line = send_best("system", id, price, location)
 	-- GetBestPriceInfoOfItem returns this system's best price and place, then
 	-- the whole universe's (confirmed in the 0.7.1 probe).
-	-- GUESS: the universe's price is for the whole stack too, like the
-	-- system's; the probe only had stacks of one.
+	-- The universe's price is for the whole stack too, like the system's
+	-- (confirmed in 0.8.0).
 	pcall(function()
 		local _, _, best, where = GetBestPriceInfoOfItem(id)
 		if best ~= price or where ~= location then

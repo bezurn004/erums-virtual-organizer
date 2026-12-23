@@ -1,14 +1,14 @@
 # 0018. Record crystals from the game's payment messages
 
-- **Status:** Approved
+- **Status:** Accepted
 - **Date:** 2026-12-23
-- **Decided by:** Blair (to confirm)
+- **Decided by:** Blair
 
 ## Context
 
 Crystals are the game's second currency. Free-to-play players spend them on ships and equipment, and earn them from missions, bots, badges and some sales. [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) planned to record crystal prices of trade goods and to skip trades that cost crystals.
 
-The in-game probe ([api-findings](../api-findings.md#summary-of-patterns), pattern 15) showed that no trade good costs crystals, so there is nothing to skip. Some sales pay them, but the game gives no notice before the sale, and no known call returns the player's balance. The only sign is the chat line `*** 84,997c + 10<gem> added to your account.`
+The in-game probe ([api-findings](../api-findings.md#summary-of-patterns), pattern 15) showed that no trade good costs crystals, so there is nothing to skip. Some sales pay them, but the game gives no notice before the sale. The only announcement is the chat line `*** 84,997c + 10<gem> added to your account.`
 
 ## Decision
 
@@ -18,7 +18,7 @@ The crystal route filter and crystal prices for trade goods are dropped from #41
 
 ## Alternatives considered
 
-- **Compare the balance before and after:** more reliable and covers spending, but no call for the balance has been found. If one turns up, it replaces the chat line.
+- **Only compare the balance before and after:** `GetCrystal()` returns the player's crystals (found in the second test round). It cannot say where crystals came from: bots and missions announce theirs only in chat, so the chat line is always needed. The balance is a check on the amounts and the way to see spending.
 - **Read `price2` of the goods sold:** it is 0 even for sales that paid crystals.
 - **Put the crystals in the `transaction` message:** missions and bots pay crystals without a trade, and it is not known which event comes first.
 
