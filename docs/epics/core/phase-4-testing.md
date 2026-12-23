@@ -124,18 +124,27 @@ Results: [x]
 
 Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua ReloadInterface()`. Don't reload again until step 4 is done: step 4 compares with prices the plugin remembers from step 2.
 
-1. Load the ship with at least three kinds of trade goods, two or more units of each. Goods your home system does not make are best.
-2. Undock and type `/evod probe`. **Expect:** for each item `2 values` or `4 values`. If it is 4, there is a `system:` line and a `universe:` line, each with a price per unit and a station.
-3. Fly to a different system and type `/evod probe best`. **Expect:** the `system:` lines change. If there are `universe:` lines, they should stay the same.
-4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
-5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. Only ships and addons should cost crystals.
-6. Dock with a trade good you know earns crystals when sold (or run `/evod probe crystals` with different goods until one shows up). **Expect:** a `SELLS FOR CRYSTALS` line for it. Then type `/evod probe account`, sell it, and type `/evod probe account` again. Note below how many units you sold and how many crystals the game says you had before and after. If nothing you own earns crystals, skip this step and say so.
+[x] 1. Load the ship with at least three kinds of trade goods, two or more units of each. Goods your home system does not make are best.
+[x] 2. Undock and type `/evod probe`. **Expect:** for each item `2 values` or `4 values`. If it is 4, there is a `system:` line and a `universe:` line, each with a price per unit and a station.
+[x] 3. Fly to a different system and type `/evod probe best`. **Expect:** the `system:` lines change. If there are `universe:` lines, they should stay the same.
+[x] 4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
+[x] 5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. Only ships and addons should cost crystals.
+[/] 6. Dock with a trade good you know earns crystals when sold (or run `/evod probe crystals` with different goods until one shows up). **Expect:** a `SELLS FOR CRYSTALS` line for it. Then type `/evod probe account`, sell it, and type `/evod probe account` again. Note below how many units you sold and how many crystals the game says you had before and after. If nothing you own earns crystals, skip this step and say so.
+   I was able to sell some militray research supplies between stations. The Crystal results were not consistent. I tried a A > B > A > B trade for Basice Research Supplies and Airlock Maintenance Systems. No new crystals were gained for small or medium batches of transactions.
 7. Earn some crystals another way, whichever is handy: destroy a few Hive bots, finish a mission, or both. After the first `/evod probe`, the plugin listens for the game's own messages that mention crystals and adds them to the file (nothing is printed; what players say is never read). It stops when you log out or reload, so type `/evod probe account` once after each login. Type `/evod probe account` again when you are done. **Expect:** `about crystals:` with a number above 0. If it says 0 although you saw a reward in chat, take a screenshot of the reward line.
 8. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it leaves out your character and account name.
 
 Results: [ ]
    - Is this character's account subscribed (Premium or Lite) or free?
+      This is a free to play character
    - Does the station's buy screen show a crystal price on anything? On what?
+      - For commodities, all throughout any station, all are only for credits. The Ships, Small Adddons, Large Addons, and Other ship components have crystal costs for most of the items. Low-tier items are only credits, and crystal costs increase the higher ranking the component is.
    - Step 6: item, units sold, crystals before and after:
+      - Military Research Supplies x5 sold for gain of 10 crystals | before: 68 | after: 78
+      - Later moved 20x Military Research Supplies to the same station. | before: 78 | after: 79
    - Step 7: how you earned crystals, and the reward line as chat showed it:
+      - Largest gain, x5 Military Research Supplies free trade in Versai E-14: Gained 10 crystals
+      - Minor gain with x20 Military Research Supplies free trade in Versai E-14: Gained 1 crystal
+      - Tried to replicated A > B trade between Versai E-14 and C-4. Smaller in-demend items between each station did not generate any crystals, in either small batch or large batch transactions.
+      - Gained 1 crystal in a procurement mission
    - Contents of `system4772notes.txt`:
