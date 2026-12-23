@@ -48,7 +48,7 @@ Phase 1 tables (migration `0001`):
 | `stations` | `station_id`, `name`, `sector_id`, `system_id`, `station_type`, `faction`, `faction_id`, `from_seed`, `seed_name`, `confirmed_at`, `last_docked_at` | Seeded, then confirmed by `docked`. `station_type` and `faction` are the seed list's words; `faction_id` is the game's number. |
 | `commodities` | `item_name` (key), `item_type_id` (unique), `class`, `volume_cu`, `mass_kg`, `trade_xp`, `from_seed` | Seeded from the wiki; `item_type_id` filled in by the plugin |
 | `price_observations` | `station_id`, `item_type_id`, `observed_at`, `buy_price`, `sell_price`, `source` (`dock` / `price_update`), `char`, `msg_id` | One row per item type per snapshot, joining merch and sellable prices. The core time series. |
-| `desired_items` | `observed_at`, `rank`, `item_name`, `msg_id` | The shortage list is the same at every station ([api-findings](../api-findings.md#summary-of-patterns), pattern 10), so it is stored once per change, not per station |
+| `desired_items` | `observed_at`, `rank`, `item_name`, `msg_id` | Stored once per change, without the station, because the list was thought to be the same everywhere. That is very likely wrong ([api-findings](../api-findings.md#summary-of-patterns), pattern 10); [#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60) adds the station, refilled from `raw_events` |
 
 Phase 2 tables (migrations `0002` and `0003`):
 

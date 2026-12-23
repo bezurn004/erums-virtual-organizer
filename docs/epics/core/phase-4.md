@@ -27,6 +27,11 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 - [ ] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)).
 - [x] Rebrand to Erum's Virtual Organizer (EVO) with `/evo`, `/evot`, `/evom`, `/evos` and `/evod` ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46), [decision 0017](../../decisions/0017-rebrand-to-evo.md)). Done in 0.6.0; upgrade steps in the [user guide](../../user-guide.md#7-upgrade-from-vendettatrade-to-evo).
 
+From Blair, 2026-12-22 ([station-view.md](../../specs/station-view.md)):
+
+- [ ] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)).
+- [ ] Station page: goods, shortages, ships and components, missions, and the story text ([#61](https://github.com/bezurn004/erums-virtual-organizer/issues/61)).
+
 Then:
 
 - [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space (a route whose path crosses Grayspace is flagged, never left out; from [#51](https://github.com/bezurn004/erums-virtual-organizer/issues/51)).
