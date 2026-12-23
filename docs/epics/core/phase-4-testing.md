@@ -147,4 +147,22 @@ Results: [ ]
       - Minor gain with x20 Military Research Supplies free trade in Versai E-14: Gained 1 crystal
       - Tried to replicated A > B trade between Versai E-14 and C-4. Smaller in-demend items between each station did not generate any crystals, in either small batch or large batch transactions.
       - Gained 1 crystal in a procurement mission
+   - Contents of `system4772notes.txt`: attached in the project thread; the findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), patterns 14 and 15.
+
+## Universe prices and crystals (0.8.0)
+
+Built from the probe results above. The database changes, so the back end needs a rebuild this time: `docker compose up -d --build`, then copy `plugins/EVO` and `/lua ReloadInterface()`. **Expect:** http://127.0.0.1:8000/health shows `"version": "0.8.0"`, `"schema_revision": "0006"`, and `/evo status` starts with `EVO 0.8.0`.
+
+1. Type `/evod probe account`. **Expect:** no `ERROR` about `_G`; a line `list of global names:` and the names it found.
+2. Carry **two or more units** of a trade good and type `/evod probe best`. Dock at the station in its `universe:` line and type it again. **Expect:** a `CHECK:` line ending in `MATCHES`. This is the one thing the first round could not show, because every stack was a single unit.
+3. In the web UI open **History** for that item. **Expect:** the station from the `universe:` line, with that price per unit, even before you docked there.
+4. Finish a procurement mission, or sell something that pays crystals. **Expect:** a **Crystals** column and total on the Ledger page, and a last line `Crystals: +N` in `/evo ledger`. For a sale the crystals are on the sale's own row; for a mission on a row of kind `crystals`.
+5. If you were going to buy a ship or addon that costs crystals anyway, do it now (don't spend crystals just for this). The probe file then shows how the game words a cost.
+6. Copy `system4772notes.txt` again.
+
+Results: [ ]
+   - Step 1, names found:
+   - Step 2, `MATCHES` or `DIFFERS`:
+   - Step 3:
+   - Step 4, crystals in game and in the ledger:
    - Contents of `system4772notes.txt`:

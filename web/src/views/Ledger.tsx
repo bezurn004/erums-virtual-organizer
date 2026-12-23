@@ -18,6 +18,10 @@ const columns = [
     header: "Credits",
     cell: (c) => <span className={c.getValue() < 0 ? "neg" : "pos"}>{signed(c.getValue())}</span>,
   }),
+  col.accessor("crystals_change", {
+    header: "Crystals",
+    cell: (c) => (c.getValue() === 0 ? "—" : signed(c.getValue())),
+  }),
   col.accessor("profit", {
     header: "Profit",
     cell: (c) => signed(c.getValue()),
@@ -88,6 +92,12 @@ export function Ledger() {
             <div className="label">Earned</div>
             <div className="value">{credits(t.earned_from_sales)}</div>
           </div>
+          {t.net_crystals !== 0 && (
+            <div className="tile">
+              <div className="label">Crystals</div>
+              <div className="value">{signed(t.net_crystals)}</div>
+            </div>
+          )}
         </div>
       )}
       {t && t.sales_with_unknown_cost > 0 && (

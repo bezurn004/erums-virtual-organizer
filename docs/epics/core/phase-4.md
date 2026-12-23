@@ -19,9 +19,9 @@ First part, from the Phase 3 tests ([shared-filters.md](../../specs/shared-filte
 
 From the community plugin comparison ([community-plugins.md](../../community-plugins.md), 2026-12-18):
 
-- [ ] System-wide and universe-wide best prices for carried cargo, after a probe of `GetBestPriceInfoOfItem` ([#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39)).
+- [x] System-wide and universe-wide best prices for carried cargo ([#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39); 0.8.0, tests in [phase-4-testing.md](phase-4-testing.md#universe-prices-and-crystals-080)).
 - [x] In-game command output starts in white, with colour highlights and prices coloured by credits per cu ([#40](https://github.com/bezurn004/erums-virtual-organizer/issues/40); 0.7.1, tests in [phase-4-testing.md](phase-4-testing.md#colours-in-command-output-071)).
-- [ ] Crystal prices for free-to-play players, and a filter that skips trades costing crystals ([#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41)).
+- [x] Crystals earned from sales and rewards, in the ledger ([#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41); 0.8.0, [decision 0018](../../decisions/0018-crystals-from-chat.md)). The planned filter for trades costing crystals was dropped: no trade good does.
 - [ ] Tell fixed stations from capital ships and dynamic-economy stations; keep capital-ship prices out of routes ([#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42)).
 - [ ] Round-trip routes (A > B > A) and a swap button, the first step of the loop planner ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
 - [ ] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)).

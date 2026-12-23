@@ -117,7 +117,7 @@ A proper backup script is planned for Phase 5.
 | `/evot here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
 | `/evot best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
 | `/evo stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
-| `/evo ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |
+| `/evo ledger` | Credits in and out over the last day, and crystals received (read from the game's "added to your account" messages while the plugin runs). Flags: `-d N` (N days), `-t` (the total only) |
 | `/evo more` | The rest of the last answer: answers show 10 lines at a time |
 | `/evo sync` | Send your full inventory now. It is also sent when you enter the game and when you dock |
 | `/evo filters` | Your shared filters, one per line (see [Shared filters](#shared-filters) below) |
@@ -141,7 +141,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.7.1
+EVO 0.8.0
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)

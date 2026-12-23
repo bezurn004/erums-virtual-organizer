@@ -274,14 +274,14 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.7.1" in text
+    assert "EVO 0.8.0" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.7.1"
+    assert lines[0] == "EVO 0.8.0"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -495,7 +495,7 @@ def test_probe_records_crystal_messages_from_the_game_only(game):
     reward = game.table_from({"msg": "\x7fFFFFFFTester received 2 Crystal."})
     g.fire("CHAT_MSG_SERVER", reward)
     assert game.eval("notes[4772]") is None  # not listening before the first run
-    assert "Listening for crystal messages" in "\n".join(run(game, "probe", "account"))
+    assert "Listening for messages about your account" in "\n".join(run(game, "probe", "account"))
     g.fire("CHAT_MSG_SERVER", reward)
     g.fire("CHAT_MSG_SERVER", game.table_from({"msg": "Someone logged on"}))
     g.fire("CHAT_MSG_SECTORD_MISSION", "Mission done: 3 crystals", 7)
@@ -503,13 +503,26 @@ def test_probe_records_crystal_messages_from_the_game_only(game):
     g.fire("CHAT_MSG_CHANNEL", game.table_from({"msg": "selling crystal", "name": "Someone"}))
     g.fire("CHAT_MSG_SERVER")
     saved = game.eval("notes[4772]")
-    assert 'CHAT_MSG_SERVER (argument 1 .msg, fields: msg): "<me> received 2 Crystal."' in saved
-    assert 'CHAT_MSG_SECTORD_MISSION (argument 1): "Mission done: 3 crystals"' in saved
-    assert saved.count("CRYSTAL MESSAGE") == 2
+    assert "CHAT_MSG_SERVER (argument 1 .msg): <me> received 2 Crystal." in saved
+    assert "CHAT_MSG_SECTORD_MISSION (argument 1): Mission done: 3 crystals" in saved
+    assert saved.count("ACCOUNT MESSAGE") == 2
     assert "Someone" not in saved and "Tester" not in saved
     text = "\n".join(run(game, "probe", "account"))
     assert "CHAT_MSG_PRINT=1, CHAT_MSG_SECTORD_MISSION=1, CHAT_MSG_SERVER=3" in text
-    assert "about crystals: 2" in text and "Listening" not in text
+    assert "about crystals or your account: 2" in text and "Listening" not in text
+
+
+def test_probe_account_without_a_global_table(game):
+    # The game has no _G (0.7.1 test): try the other ways, then likely names.
+    game.execute("function IsPremium() return false end; _G = nil")
+    text = "\n".join(run(game, "probe", "account"))
+    assert "list of global names: getfenv(0)" in text
+    assert "IsPremium() -> 1 value: false" in text
+    game.execute("getfenv = nil; package = nil")
+    text = "\n".join(run(game, "probe", "account"))
+    assert "list of global names: not available" in text
+    assert "likely names instead" in text and "names found: 1" in text
+    assert "IsPremium() -> 1 value: false" in text
 
 
 def test_probe_file_keeps_every_run(game):
@@ -555,7 +568,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.7.1"
+    assert lines[1] == "[EVO] EVO 0.8.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -760,7 +773,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.7.1"
+    assert hello["payload"]["plugin_version"] == "0.8.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1079,6 +1092,7 @@ def test_best_price_sent_only_on_change(live, ingest):
     pump(live, lambda: False, timeout=0.1)
     first, second = payloads(ingest, "best_price")
     assert first == {
+        "scope": "system",
         "price": 42,
         "quantity": 5,
         "station_id": 208641,  # Deneb O-3 station 1 = Ellias Stand
@@ -1155,6 +1169,78 @@ def test_phase2_messages_pass_ingest_validation(live, ingest):
     ]
     for m in ingest.lines:
         parse_message(m)
+
+
+# Phase 4: universe-wide best prices (#39) and crystals (#41) ---------------
+
+
+def test_universe_best_price_is_sent_beside_the_system_one(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB)
+    live.execute("function GetBestPriceInfoOfItem(id) return 42, 81501, 60, 108401 end")
+    g = live.globals()
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)
+    g.fire("SYSTEM_BEST_PRICE", 501, 42, 81501)  # nothing new
+    assert pump(live, lambda: len(payloads(ingest, "best_price")) == 2)
+    system, universe = payloads(ingest, "best_price")
+    assert (system["scope"], system["price"], system["station_id"]) == ("system", 42, 208641)
+    assert system["system_id"] == 4
+    assert (universe["scope"], universe["price"], universe["station_id"]) == (
+        "universe",
+        60,
+        277505,
+    )
+    assert universe["quantity"] == system["quantity"] and "system_id" not in universe
+    # The same place is best in both: one message is enough.
+    live.execute("function GetBestPriceInfoOfItem(id) return 45, 81501, 45, 81501 end")
+    g.fire("SYSTEM_BEST_PRICE", 501, 45, 81501)
+    # A new universe price alone is sent as well.
+    live.execute("function GetBestPriceInfoOfItem(id) return 45, 81501, 70, 108401 end")
+    g.fire("SYSTEM_BEST_PRICE", 501, 45, 81501)
+    assert pump(live, lambda: len(payloads(ingest, "best_price")) == 4)
+    assert [p["price"] for p in payloads(ingest, "best_price")] == [42, 60, 45, 70]
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("*** 84,997c + 10\x01 added to your account.", (10, 84997)),
+        ("*** 17,774c + 1\u00f0\u009f\u0092\u008e added to your account.", (1, 17774)),
+        ("*** 2\x01 added to your account.", (2, 0)),
+        ("\x7fFFFFFF*** 1,000c + \x7f33FF333\x01 added to your account.", (3, 1000)),
+        ("*** 41,065c added to your account.", None),
+        ("5x of Military Research Supplies sold for a total amount of 84,997c + 10", None),
+        ("You are entering Verasi E-14", None),
+    ],
+)
+def test_reward_lines(game, line, expected):
+    assert game.eval("EVO.capture.ParseReward")(line) == expected
+
+
+def test_crystals_are_sent_once_per_reward(live, ingest):
+    g = live.globals()
+    live.execute("os.time = function() return 1798000000 end")
+    line = "*** 84,997c + 10\x01 added to your account."
+    g.fire("CHAT_MSG_SERVER", live.table_from({"msg": line}))
+    g.fire("CHAT_MSG_PRINT", line)  # the same line, shown again
+    g.fire("CHAT_MSG_CHANNEL", live.table_from({"msg": line}))  # a player's words
+    g.fire("CHAT_MSG_SERVER", live.table_from({"msg": "*** 41,065c added to your account."}))
+    g.fire("CHAT_MSG_SERVER", live.table_from({"msg": "*** 1\x01 added to your account."}))
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 2)
+    sale, reward = payloads(ingest, "crystals")
+    assert sale == {
+        "crystals_change": 10,
+        "credits_change": 84997,
+        "station_id": 215809,
+        "sector_id": 843,
+        "event": "CHAT_MSG_SERVER",
+        "text": "*** 84,997c + 10\\001 added to your account.",
+    }
+    assert (reward["crystals_change"], reward["credits_change"]) == (1, 0)
+    sent = [m for m in ingest.lines if m["type"] == "crystals"]
+    assert all(m["v"] == 3 for m in sent)
+    if parse_message is not None:
+        for m in sent:
+            parse_message(m)
 
 
 # Phase 3: query commands (protocol v2) -------------------------------------

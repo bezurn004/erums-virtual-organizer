@@ -1,0 +1,29 @@
+# 0018. Record crystals from the game's payment messages
+
+- **Status:** Proposed
+- **Date:** 2026-12-23
+- **Decided by:** Blair (to confirm)
+
+## Context
+
+Crystals are the game's second currency. Free-to-play players spend them on ships and equipment, and earn them from missions, bots, badges and some sales. [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) planned to record crystal prices of trade goods and to skip trades that cost crystals.
+
+The in-game probe ([api-findings](../api-findings.md#summary-of-patterns), pattern 15) showed that no trade good costs crystals, so there is nothing to skip. Some sales pay them, but the game gives no notice before the sale, and no known call returns the player's balance. The only sign is the chat line `*** 84,997c + 10<gem> added to your account.`
+
+## Decision
+
+The plugin listens to the events for the game's own messages (never player chat), reads that line, and sends a `crystals` message (protocol v3) when it includes crystals. Ingest stores one row per payment in `crystal_changes`. The ledger shows crystals on the sale they came with, matched by the same credits within 10 seconds, and on a line of their own otherwise.
+
+The crystal route filter and crystal prices for trade goods are dropped from #41. Crystal costs of ships and equipment, and naming the source of each reward, are later work.
+
+## Alternatives considered
+
+- **Compare the balance before and after:** more reliable and covers spending, but no call for the balance has been found. If one turns up, it replaces the chat line.
+- **Read `price2` of the goods sold:** it is 0 even for sales that paid crystals.
+- **Put the crystals in the `transaction` message:** missions and bots pay crystals without a trade, and it is not known which event comes first.
+
+## Consequences
+
+- Crystals are counted only while the plugin runs, and spending is not counted, so the ledger shows crystals received, not a balance.
+- The line's wording is the game's English text. If it changes, crystals stop being recorded; `text` keeps the original line for checking.
+- With enough recorded sales, the data can show when a sale pays crystals.

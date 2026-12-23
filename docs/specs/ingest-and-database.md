@@ -14,7 +14,7 @@ Receive every plugin message, store it unchanged, and keep the working tables up
 Built in Phase 1: `backend/src/evo/ingest/`.
 
 - `asyncio` TCP server listening on `0.0.0.0:47700` inside the container. It is published to the host as `127.0.0.1:47700` only, never exposed to the network.
-- Validates each line against **Pydantic** models per message type (`evo/models/messages.py`). Phase 1 accepts `hello`, `docked`, `station_snapshot` and `sector_changed`; Phase 2 adds `inventory_snapshot`, `transaction` and `best_price`. Other types get a nack.
+- Validates each line against **Pydantic** models per message type (`evo/models/messages.py`). Phase 1 accepts `hello`, `docked`, `station_snapshot` and `sector_changed`; Phase 2 adds `inventory_snapshot`, `transaction` and `best_price`; Phase 4 adds `crystals` (protocol v3). Other types get a nack.
 - In one database transaction:
   1. Insert into `raw_events`. A unique constraint on `msg_id` makes duplicates a no-op (they are still acked).
   2. Update the working tables.
@@ -54,8 +54,9 @@ Phase 2 tables (migrations `0002` and `0003`):
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `best_price_observations` | `observed_at`, `system_id`, `station_id`, `item_type_id`, `item_name`, `price`, `quantity`, `total_price`, `char`, `msg_id` | From `best_price`: what another station in the system pays. `price` is per unit (`total_price / quantity`, migration `0003`); rows without `quantity` (plugin 0.4.0) may be stack totals and are left out of `latest_prices`. `item_type_id` is null when neither the plugin nor the commodity list knows the item |
+| `best_price_observations` | `observed_at`, `system_id`, `station_id`, `item_type_id`, `item_name`, `price`, `quantity`, `total_price`, `scope`, `char`, `msg_id` | From `best_price`: what another station pays: the best in the system you were in (`scope` `system`) or in the universe (`universe`, migration `0006`). `price` is per unit (`total_price / quantity`, migration `0003`); rows without `quantity` (plugin 0.4.0) may be stack totals and are left out of `latest_prices`. `item_type_id` is null when neither the plugin nor the commodity list knows the item |
 | `transactions` | `char`, `ts`, `kind`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost`, `credits_change`, `credits_after`, `msg_id` | The ledger. `unit_cost` (what was paid) is filled in on sales |
+| `crystal_changes` | `char`, `ts`, `crystals_change`, `credits_change`, `station_id`, `sector_id`, `text`, `msg_id` | From `crystals` (migration `0006`, [decision 0018](../decisions/0018-crystals-from-chat.md)): one row per payment that included crystals. `credits_change` is what the same payment paid, used to match it to a transaction |
 | `inventory_snapshots` | `char`, `taken_at`, `reason`, `msg_id` | One row per `inventory_snapshot`; the newest per character is the current stockpile |
 | `inventory_items` | `snapshot_id`, `inventory_id`, `item_type_id`, `item_name`, `item_kind`, `quantity`, `location_station_id` (null = in the ship), `unit_cost` | The snapshot's items, ships and weapons included |
 

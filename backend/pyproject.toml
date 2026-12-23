@@ -1,6 +1,6 @@
 [project]
 name = "evo"
-version = "0.7.1"
+version = "0.8.0"
 description = "EVO (Erum's Virtual Organizer) back end: ingest service, database and API"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"

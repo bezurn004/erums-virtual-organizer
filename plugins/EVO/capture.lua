@@ -13,7 +13,12 @@
     inventory_snapshot  entering the game, ENTERED_STATION, /evo sync
     transaction         TRANSACTION_COMPLETED with a change in credits,
                         described by the INVENTORY_* event before it
-    best_price          SYSTEM_BEST_PRICE, only when a price or station changes
+    best_price          SYSTEM_BEST_PRICE, only when a price or station changes;
+                        since 0.8.0 the universe-wide best price as well (#39)
+
+  Phase 4 message (0.8.0, protocol v3):
+    crystals            the game's "added to your account" line, when it
+                        includes crystals (#41)
 
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
@@ -35,7 +40,8 @@ local capture = {
 	item_name = {}, -- inventory ID -> name, kept after the item is gone
 	money = nil,    -- credits after the last trade or dock
 	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
-	best = {},      -- inventory ID -> "price@station" last sent
+	best = {},      -- scope .. inventory ID -> "price@station" last sent
+	last_reward = nil, -- the last crystal line sent, to skip a repeat
 }
 
 -- Calls fn(...) and returns its first result, or nil if it fails.
@@ -88,9 +94,9 @@ local function envelope(msg_type, payload, version)
 end
 
 -- Encodes a message and adds it to the outbox. Returns the line.
-local function emit(msg_type, payload)
+local function emit(msg_type, payload, version)
 	if EVO.settings.capture_enabled ~= "YES" then return nil end
-	local line = EVO.json.encode(envelope(msg_type, payload))
+	local line = EVO.json.encode(envelope(msg_type, payload, version))
 	EVO.outbox.Add(line)
 	capture.sent[msg_type] = (capture.sent[msg_type] or 0) + 1
 	return line
@@ -369,17 +375,18 @@ end
 -- price is for the whole stack, not one unit (confirmed in the 0.4.1
 -- recheck: 10 XiRite Alloy reported 1070, 107 each). The stack's quantity
 -- is sent too, and ingest works out the price per unit.
-function capture.BestPrice(id, price, location)
+local function send_best(scope, id, price, location)
 	if type(id) ~= "number" or type(price) ~= "number" or type(location) ~= "number" then
 		return nil
 	end
 	local station = math.floor(location / 100) * 256 + location % 100
 	local key = price .. "@" .. station
-	if capture.best[id] == key then return nil end -- the same as last time
-	capture.best[id] = key
+	if capture.best[scope .. id] == key then return nil end -- the same as last time
+	capture.best[scope .. id] = key
 	local name = get(GetInventoryItemName, id) or capture.item_name[id]
 	if name then capture.item_name[id] = name end
 	return emit("best_price", {
+		scope = scope,
 		price = price,
 		quantity = get(GetInventoryItemQuantity, id),
 		station_id = station,
@@ -387,8 +394,96 @@ function capture.BestPrice(id, price, location)
 		inventory_id = id,
 		item_type_id = type_of(id),
 		item_name = name,
-		system_id = get(GetCurrentSystemid),
+		-- The universe's best station is usually in another system; ingest
+		-- works that out from the station.
+		system_id = scope == "system" and get(GetCurrentSystemid) or nil,
 	})
+end
+
+function capture.BestPrice(id, price, location)
+	local line = send_best("system", id, price, location)
+	-- GetBestPriceInfoOfItem returns this system's best price and place, then
+	-- the whole universe's (confirmed in the 0.7.1 probe).
+	-- GUESS: the universe's price is for the whole stack too, like the
+	-- system's; the probe only had stacks of one.
+	pcall(function()
+		local _, _, best, where = GetBestPriceInfoOfItem(id)
+		if best ~= price or where ~= location then
+			send_best("universe", id, best, where)
+		end
+	end)
+	return line
+end
+
+-- crystals --------------------------------------------------------------------
+
+-- The game announces every payment in chat, crystals included:
+--   *** 84,997c + 10<gem> added to your account.
+-- (seen in game 2026-12-22, for a sale and for a mission; <gem> is a picture).
+-- Nothing else shows them: price2 is 0 for the goods sold, and GetMoney()
+-- gives credits only.
+-- GUESS: which chat event carries the line, so every event for the game's own
+-- messages is heard. Player chat has other events and is never read.
+capture.CHAT_EVENTS = {
+	"CHAT_MSG_SERVER", "CHAT_MSG_SERVER_SECTOR", "CHAT_MSG_SECTORD",
+	"CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_PRINT", "MISSION_NOTIFICATION",
+}
+
+-- The text of a chat event: a string, or a table with the text in msg. The
+-- second result says where it was found, for /evod probe.
+function capture.ChatText(...)
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if type(v) == "string" then return v, "argument " .. i end
+		if type(v) == "table" and type(v.msg) == "string" then
+			return v.msg, "argument " .. i .. " .msg"
+		end
+	end
+	return nil
+end
+
+-- Bytes that are not plain text (the gem) as \ddd, so they can be stored.
+function capture.Printable(text)
+	return (text:gsub("[^\32-\126]", function(c) return string.format("\\%03d", c:byte()) end))
+end
+
+-- "*** 84,997c + 10<gem> added to your account." -> 10, 84997.
+-- Returns nil when the line is something else or has no crystals.
+function capture.ParseReward(text)
+	local paid = EVO.Plain(text):match("^(.-)added to your account")
+	if not paid then return nil end
+	local credits = 0
+	local from, to, amount = paid:find("(%d[%d,]*)c")
+	if from then
+		credits = tonumber((amount:gsub(",", ""))) or 0
+		paid = paid:sub(to + 1)
+	end
+	local crystals = paid:match("%d[%d,]*")
+	crystals = crystals and tonumber((crystals:gsub(",", ""))) or 0
+	if crystals <= 0 then return nil end
+	return crystals, credits
+end
+
+function capture.GameMessage(event, ...)
+	local text = capture.ChatText(...)
+	if not text then return nil end
+	local crystals, credits = capture.ParseReward(text)
+	if not crystals then return nil end
+	-- The same line in the same second from another event is a repeat. From
+	-- the same event it is a second reward.
+	local last, at = capture.last_reward, now()
+	if last and last.text == text and last.at == at and last.event ~= event then return nil end
+	capture.last_reward = { text = text, at = at, event = event }
+	local station = get(GetCurrentStationID)
+	if station == 0 then station = nil end
+	return emit("crystals", {
+		crystals_change = crystals,
+		credits_change = credits,
+		station_id = station,
+		sector_id = get(GetCurrentSectorid),
+		event = event,
+		text = capture.Printable(EVO.Plain(text)),
+	}, 3)
 end
 
 -- Events ------------------------------------------------------------------
@@ -421,7 +516,17 @@ function capture.listener:OnEvent(event, a, b, c)
 	end
 end
 
+capture.chat_listener = {}
+
+function capture.chat_listener:OnEvent(event, ...)
+	pcall(capture.GameMessage, event, ...)
+end
+
 function capture.RegisterEvents()
+	-- One at a time, so an event the game does not know skips only itself.
+	for _, name in ipairs(capture.CHAT_EVENTS) do
+		pcall(RegisterEvent, capture.chat_listener, name)
+	end
 	for _, name in ipairs({
 		"ENTERED_STATION", "STATION_UPDATE_PRICE", "SECTOR_CHANGED",
 		"INVENTORY_ADD", "INVENTORY_UPDATE", "INVENTORY_REMOVE",

@@ -6,7 +6,9 @@ ingest, then the API is called in process (httpx, no network).
 
 from __future__ import annotations
 
+import json
 import sys
+from datetime import datetime
 
 import httpx
 import pytest
@@ -125,9 +127,69 @@ async def test_best_price_with_unknown_item_is_kept(engine):
         ).scalar() == 1
 
 
+def message(id_, type_, payload, v=1, ts=1797220500):
+    return json.dumps(
+        {"v": v, "id": id_, "type": type_, "ts": ts, "char": "Sample", "payload": payload}
+    ).encode()
+
+
+async def test_universe_best_price(api, loaded):
+    """#39: a price from a system you are not in, usable for routes at once."""
+    server = IngestServer(loaded, SEED_DIR)
+    best = {"price": 1200, "quantity": 2, "station_id": 277505, "item_name": "Optics"}
+    reply = await server.handle_line(
+        message("uni-1", "best_price", {**best, "scope": "universe"}, ts=1797220500)
+    )
+    assert reply == {"ack": "uni-1"}
+    async with loaded.connect() as conn:
+        row = (
+            await conn.execute(
+                select(best_price_observations).where(best_price_observations.c.msg_id == "uni-1")
+            )
+        ).one()
+    assert (row.scope, row.price, row.system_id) == ("universe", 600, 5)
+    history = await get(api, "/prices/history", item="Optics", station=277505, max_age_days=100000)
+    assert [(h["sell_price"], h["source"]) for h in history][-1] == (600, "best_price")
+    # Older plugins send no scope: this system's best.
+    await server.handle_line(message("sys-1", "best_price", best))
+    async with loaded.connect() as conn:
+        assert (
+            await conn.execute(
+                select(best_price_observations.c.scope).where(
+                    best_price_observations.c.msg_id == "sys-1"
+                )
+            )
+        ).scalar_one() == "system"
+
+
+async def test_crystals_in_the_ledger(api, loaded):
+    """#41: crystals go with the sale they came with, or on a line of their own."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    assert before["totals"]["net_crystals"] == 0
+    sale = before["transactions"][1]
+    ts = int(datetime.fromisoformat(sale["ts"]).timestamp())
+    paid = {"crystals_change": 10, "credits_change": sale["credits_change"], "station_id": 208641}
+    assert await server.handle_line(message("c-1", "crystals", paid, v=3, ts=ts + 1)) == {
+        "ack": "c-1"
+    }
+    mission = {"crystals_change": 1, "credits_change": 17774, "sector_id": 843}
+    await server.handle_line(message("c-2", "crystals", mission, v=3, ts=ts + 60))
+    after = await get(api, "/ledger")
+    assert [(t["kind"], t["crystals_change"]) for t in after["transactions"]] == [
+        ("buy", 0),
+        ("sell", 10),
+        ("crystals", 1),
+    ]
+    assert after["totals"] == {**before["totals"], "net_crystals": 11}
+    # The message type came with protocol v3.
+    reply = await server.handle_line(message("c-3", "crystals", paid, v=1))
+    assert reply == {"nack": "c-3", "error": "crystals needs protocol v3"}
+
+
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0005"
+    assert body["status"] == "ok" and body["schema_revision"] == "0006"
     assert body["raw_events"] == 12
 
 

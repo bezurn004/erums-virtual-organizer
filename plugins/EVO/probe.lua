@@ -388,7 +388,7 @@ end
               and whether they subscribe?
 
   After the first run it also listens for the game's own messages about
-  crystals (rewards), until the player logs out or reloads.
+  crystals and payments, until the player logs out or reloads.
 
   Every run is added to one file, so a whole trip can be copied at once.
   It never writes the character or account name: the results go into a
@@ -575,6 +575,15 @@ end
 -- Words that may name a subscription or crystal function.
 local ACCOUNT_WORDS = {
 	"subscri", "premium", "trial", "crystal", "iap", "price2", "freetoplay", "f2p", "paid", "lite", "account",
+	"money", "currency",
+}
+-- Tried by name when the list of globals cannot be read.
+-- GUESS: every one of these; the wiki lists none of them.
+local ACCOUNT_GUESSES = {
+	"GetCrystals", "GetCrystal", "GetCrystalCount", "GetNumCrystals", "GetPlayerCrystals", "GetMoney2",
+	"GetPrice2", "GetCurrency", "GetSecondaryCurrency", "GetPremiumCurrency", "IsSubscriber", "IsSubscribed",
+	"IsPremium", "IsPremiumSubscriber", "IsLite", "IsTrial", "IsFreeToPlay", "GetSubscriptionType",
+	"GetSubscriptionLevel",
 }
 -- Never call or show the value of anything with these in its name.
 local PRIVATE_WORDS = {
@@ -609,6 +618,23 @@ local function describe(path, name, value)
 	return path .. " (" .. kind .. ")"
 end
 
+-- The table of global names, and how it was reached. The game has no _G
+-- ("attempt to read from undeclared variable _G", 0.7.1).
+-- GUESS: one of the other ways works.
+local function global_table()
+	for _, way in ipairs({
+		{ "_G", function() return _G end },
+		{ "getfenv(0)", function() return getfenv(0) end },
+		{ "getfenv(1)", function() return getfenv(1) end },
+		{ "getfenv(print)", function() return getfenv(print) end },
+		{ "package.loaded._G", function() return package.loaded._G end },
+	}) do
+		local ok, t = try(way[2])
+		if ok and type(t) == "table" and next(t) ~= nil then return t, way[1] end
+	end
+	return nil, "not available"
+end
+
 local function check_account(add)
 	add("--- Account: your crystals, and names that may tell a subscriber from a free player ---")
 	-- The wiki says GetMoney() returns credits only; a second value could
@@ -634,28 +660,38 @@ local function check_account(add)
 	for event, count in pairs(probe.chat_counts) do heard[#heard + 1] = event .. "=" .. count end
 	table.sort(heard)
 	add("  game messages heard: " .. (#heard > 0 and table.concat(heard, ", ") or "none") ..
-		"; about crystals: " .. probe.crystal_lines)
+		"; about crystals or your account: " .. probe.crystal_lines)
 	local found = {}
-	local g_ok, g_err = try(function()
-		for name, value in pairs(_G) do
-			if type(name) == "string" then
-				if has_word(name, ACCOUNT_WORDS) then
-					found[#found + 1] = { name, name, value }
-				end
-				-- One level into tables too, e.g. Something.IsPremium.
-				if type(value) == "table" and value ~= _G and value ~= EVO then
-					pcall(function()
-						for key, inner in pairs(value) do
-							if type(key) == "string" and has_word(key, ACCOUNT_WORDS) then
-								found[#found + 1] = { name .. "." .. key, key, inner }
+	local globals, source = global_table()
+	add("  list of global names: " .. source)
+	if globals then
+		local g_ok, g_err = try(function()
+			for name, value in pairs(globals) do
+				if type(name) == "string" then
+					if has_word(name, ACCOUNT_WORDS) then
+						found[#found + 1] = { name, name, value }
+					end
+					-- One level into tables too, e.g. Something.IsPremium.
+					if type(value) == "table" and value ~= globals and value ~= EVO then
+						pcall(function()
+							for key, inner in pairs(value) do
+								if type(key) == "string" and has_word(key, ACCOUNT_WORDS) then
+									found[#found + 1] = { name .. "." .. key, key, inner }
+								end
 							end
-						end
-					end)
+						end)
+					end
 				end
 			end
+		end)
+		if not g_ok then add("  reading the global names: ERROR " .. g_err) end
+	else
+		for _, name in ipairs(ACCOUNT_GUESSES) do
+			local ok, value = try(function() return assert(loadstring("return " .. name))() end)
+			if ok and value ~= nil then found[#found + 1] = { name, name, value } end
 		end
-	end)
-	if not g_ok then add("  reading the global names: ERROR " .. g_err) end
+		add("  tried " .. #ACCOUNT_GUESSES .. " likely names instead")
+	end
 	table.sort(found, function(a, b) return a[1] < b[1] end)
 	add("  names found: " .. #found)
 	-- Called after the search: a call could change the tables being read.
@@ -665,41 +701,27 @@ local function check_account(add)
 	if #found > 80 then add("  ... " .. (#found - 80) .. " more") end
 end
 
--- Crystal rewards (bots, missions, licenses, badges) are announced in chat.
--- The wiki's Eventtype page lists an event per kind of chat message. Only
--- messages from the game itself are read, never what players say, and only
--- lines that mention crystals are kept.
--- GUESS: which of these events carries the reward line, and its wording.
-probe.CHAT_EVENTS = {
-	"CHAT_MSG_SERVER", "CHAT_MSG_SERVER_SECTOR", "CHAT_MSG_SECTORD",
-	"CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_PRINT", "MISSION_NOTIFICATION",
-}
+-- Payments are announced in chat ("... added to your account."), by the
+-- events in capture.CHAT_EVENTS: the game's own messages, never what players
+-- say. Lines about crystals or your account are kept, with the event's name
+-- and the gem picture's bytes, to see how each source and cost is worded.
 probe.listening = false -- turned on by the first /evod probe
 probe.chat_counts = {}  -- event -> messages heard, to see which ones fire
 probe.crystal_lines = 0
 probe.chat_listener = probe.chat_listener or {}
 
--- The message text of a chat event: a string, or a table with the text in
--- msg. The second result says where it was found.
-local function chat_text(...)
-	for i = 1, select("#", ...) do
-		local v = select(i, ...)
-		if type(v) == "string" then return v, "argument " .. i end
-		if type(v) == "table" and type(v.msg) == "string" then
-			return v.msg, "argument " .. i .. " .msg, fields: " .. keys_of(v)
-		end
-	end
-	return nil
-end
-
 function probe.chat_listener:OnEvent(event, ...)
 	if not probe.listening then return end
 	pcall(function(...)
 		probe.chat_counts[event] = (probe.chat_counts[event] or 0) + 1
-		local text, where = chat_text(...)
+		local text, where = EVO.capture.ChatText(...)
 		if not text then return end
 		text = EVO.Plain(text)
-		if not text:lower():find("crystal", 1, true) or text:find("[EVO]", 1, true) then return end
+		local lower = text:lower()
+		if not (lower:find("crystal", 1, true) or lower:find("your account", 1, true))
+			or text:find("[EVO]", 1, true) then
+			return
+		end
 		-- The file may be shared, so the player's own name is taken out.
 		local _, me = try(function() return GetPlayerName() end)
 		if type(me) == "string" and me ~= "" then
@@ -711,8 +733,8 @@ function probe.chat_listener:OnEvent(event, ...)
 		end
 		probe.crystal_lines = probe.crystal_lines + 1
 		local ok, now = try(function() return os.time() end)
-		add_to_file("CRYSTAL MESSAGE " .. (ok and tostring(now) or "?") .. " " .. event ..
-			" (" .. where .. "): " .. show(text, 300))
+		add_to_file("ACCOUNT MESSAGE " .. (ok and tostring(now) or "?") .. " " .. event ..
+			" (" .. where .. "): " .. EVO.capture.Printable(text):sub(1, 300))
 	end, ...)
 end
 
@@ -751,7 +773,7 @@ function probe.Check(only)
 	local saved, err = add_to_file(table.concat(lines, "\n"))
 	if not probe.listening then
 		probe.listening = true
-		msg("Listening for crystal messages until you log out or reload; they go to the same file.")
+		msg("Listening for messages about your account until you log out or reload; they go to the same file.")
 	end
 	if saved then
 		msg("Added to settings/<character>/system" .. probe.CHECK_NOTES_ID .. "notes.txt")
@@ -855,7 +877,7 @@ function probe.RegisterEvents()
 			failed[#failed + 1] = name
 		end
 	end
-	for _, name in ipairs(probe.CHAT_EVENTS) do
+	for _, name in ipairs(EVO.capture and EVO.capture.CHAT_EVENTS or {}) do
 		if not pcall(RegisterEvent, probe.chat_listener, name) then
 			failed[#failed + 1] = name
 		end

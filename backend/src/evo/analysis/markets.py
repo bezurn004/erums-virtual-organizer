@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from statistics import median
 
 # A station counts as cheap when its price is at most this share of the
@@ -60,6 +61,45 @@ class Trade:
     unit_price: int | None
     unit_cost: int | None
     credits_change: int
+
+
+@dataclass(frozen=True)
+class CrystalPayment:
+    ts: datetime
+    crystals: int
+    credits: int  # the credits in the same payment
+
+
+# The game's payment line and the trade it belongs to arrive together; the
+# seconds allow for either coming first.
+PAYMENT_WINDOW = timedelta(seconds=10)
+
+
+def match_crystals(
+    trades: Sequence[tuple[datetime, int]], payments: Sequence[CrystalPayment]
+) -> tuple[dict[int, int], list[int]]:
+    """Find the ledger row each crystal payment belongs to.
+
+    trades holds (time, change in credits). A payment belongs to the nearest
+    trade within PAYMENT_WINDOW that earned the same credits. Returns crystals
+    by trade index, and the indexes of the payments that match no trade.
+    """
+    matched: dict[int, int] = {}
+    alone: list[int] = []
+    for n, p in enumerate(payments):
+        near = [
+            (abs(ts - p.ts), i)
+            for i, (ts, change) in enumerate(trades)
+            if i not in matched
+            and p.credits > 0
+            and change == p.credits
+            and abs(ts - p.ts) <= PAYMENT_WINDOW
+        ]
+        if near:
+            matched[min(near)[1]] = p.crystals
+        else:
+            alone.append(n)
+    return matched, alone
 
 
 def ledger_totals(trades: Iterable[Trade]) -> dict[str, int]:

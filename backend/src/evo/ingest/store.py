@@ -19,6 +19,7 @@ from evo.db.schema import (
     best_price_observations,
     characters,
     commodities,
+    crystal_changes,
     desired_items,
     inventory_items,
     inventory_snapshots,
@@ -33,6 +34,7 @@ from evo.db.schema import (
 )
 from evo.models.messages import (
     BestPrice,
+    Crystals,
     Docked,
     Hello,
     InventorySnapshot,
@@ -92,6 +94,8 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _inventory_snapshot(conn, msg)
         case BestPrice():
             await _best_price(conn, msg)
+        case Crystals():
+            await _crystals(conn, msg)
     return True
 
 
@@ -509,7 +513,29 @@ async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
             price=price,
             quantity=p.quantity,
             total_price=p.price,
+            scope=p.scope,
             char=msg.char,
+            msg_id=msg.id,
+        )
+    )
+
+
+# Phase 4: crystals -----------------------------------------------------------
+
+
+async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
+    p = msg.payload
+    if p.station_id is not None:
+        await _ensure_station(conn, p.station_id)
+    await conn.execute(
+        insert(crystal_changes).values(
+            char=msg.char,
+            ts=_time(msg.ts),
+            crystals_change=p.crystals_change,
+            credits_change=p.credits_change,
+            station_id=p.station_id,
+            sector_id=p.sector_id,
+            text=p.text,
             msg_id=msg.id,
         )
     )
