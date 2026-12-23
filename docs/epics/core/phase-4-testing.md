@@ -153,16 +153,17 @@ Results: [ ]
 
 Built from the probe results above. The database changes, so the back end needs a rebuild this time: `docker compose up -d --build`, then copy `plugins/EVO` and `/lua ReloadInterface()`. **Expect:** http://127.0.0.1:8000/health shows `"version": "0.8.0"`, `"schema_revision": "0006"`, and `/evo status` starts with `EVO 0.8.0`.
 
-1. Type `/evod probe account`. **Expect:** no `ERROR` about `_G`; a line `list of global names:` and the names it found.
-2. Carry **two or more units** of a trade good and type `/evod probe best`. Dock at the station in its `universe:` line and type it again. **Expect:** a `CHECK:` line ending in `MATCHES`. This is the one thing the first round could not show, because every stack was a single unit.
-3. In the web UI open **History** for that item. **Expect:** the station from the `universe:` line, with that price per unit, even before you docked there.
-4. Finish a procurement mission, or sell something that pays crystals. **Expect:** a **Crystals** column and total on the Ledger page, and a last line `Crystals: +N` in `/evo ledger`. For a sale the crystals are on the sale's own row; for a mission on a row of kind `crystals`.
-5. If you were going to buy a ship or addon that costs crystals anyway, do it now (don't spend crystals just for this). The probe file then shows how the game words a cost.
+[x] 1. Type `/evod probe account`. **Expect:** no `ERROR` about `_G`; a line `list of global names:` and the names it found.
+[x] 2. Carry **two or more units** of a trade good and type `/evod probe best`. Dock at the station in its `universe:` line and type it again. **Expect:** a `CHECK:` line ending in `MATCHES`. This is the one thing the first round could not show, because every stack was a single unit.
+[x] 3. In the web UI open **History** for that item. **Expect:** the station from the `universe:` line, with that price per unit, even before you docked there.
+[x] 4. Finish a procurement mission, or sell something that pays crystals. **Expect:** a **Crystals** column and total on the Ledger page, and a last line `Crystals: +N` in `/evo ledger`. For a sale the crystals are on the sale's own row; for a mission on a row of kind `crystals`.
+[x] 5. If you were going to buy a ship or addon that costs crystals anyway, do it now (don't spend crystals just for this). The probe file then shows how the game words a cost.
+   - I purchased a full combat ship, with a battery, small and large equipment
 6. Copy `system4772notes.txt` again.
 
-Results: [ ]
-   - Step 1, names found:
-   - Step 2, `MATCHES` or `DIFFERS`:
-   - Step 3:
-   - Step 4, crystals in game and in the ledger:
+Results: [x]
+   - Step 1, names found: `GetCrystal()` returned with the balance of my current crystals: 84
+   - Step 2, `MATCHES` or `DIFFERS`: Matches was confirmed
+   - Step 3: Confirmed the web UI shows the highest price. I forgot to rebuild with docker compose, so reran test with quantitative analysis equipment
+   - Step 4, crystals in game and in the ledger: The ledger does show the Crystals, but amount of credits paid by the mission is also spliiling over into the crystal column. The chat line needs to be better parsed, as there is both a credit and crystal payment for trade missions.
    - Contents of `system4772notes.txt`:

@@ -1,6 +1,6 @@
 # 0018. Record crystals from the game's payment messages
 
-- **Status:** Proposed
+- **Status:** Approved
 - **Date:** 2026-12-23
 - **Decided by:** Blair (to confirm)
 
