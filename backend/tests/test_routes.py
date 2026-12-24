@@ -224,7 +224,11 @@ def test_crystals_are_matched_to_their_trade():
         pay(at + timedelta(minutes=2), 3, 84997),  # same credits, minutes away
         pay(at, -3, -5000),  # a purchase
     ]
-    assert markets.match_crystals(trades, payments) == ({1: 10, 0: -3}, [1, 2, 3])
+    matched, alone = markets.match_crystals(trades, payments)
+    assert (matched, alone) == ({1: 10, 0: -3}, [1, 2, 3])
+    # Credits that no transaction shows, unless another trade may include them.
+    assert markets.unrecorded_credits(pay(at, 4, 50000), trades, matched) == 50000
+    assert markets.unrecorded_credits(pay(at, 4, 50000), trades, {0}) == 0
 
 
 # System hops (Phase 3, for the in-game -j flag) ------------------------------

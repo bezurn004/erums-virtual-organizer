@@ -33,10 +33,14 @@ const columns = [
     cell: (c) => signed(c.getValue()),
     sortUndefined: "last",
   }),
-  col.accessor((r) => r.station?.name, {
-    id: "station",
-    header: "Station",
-    cell: (c) => <Station s={c.row.original.station} />,
+  // The station with its sector when docked, else only the sector.
+  col.accessor((r) => r.station?.name ?? r.sector, {
+    id: "sector",
+    header: "Sector",
+    cell: (c) => {
+      const { station, sector } = c.row.original;
+      return station || !sector ? <Station s={station} /> : sector;
+    },
   }),
 ];
 

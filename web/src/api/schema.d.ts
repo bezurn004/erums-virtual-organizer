@@ -381,6 +381,11 @@ export interface components {
             schema_revision?: string | null;
             /** Raw Events */
             raw_events?: number | null;
+            /**
+             * Plugin Version
+             * @description Version of the plugin that connected last
+             */
+            plugin_version?: string | null;
         };
         /** HistoryPoint */
         HistoryPoint: {
@@ -442,6 +447,11 @@ export interface components {
              */
             crystals_change: number;
             station: components["schemas"]["StationRef"] | null;
+            /**
+             * Sector
+             * @description Where it happened, e.g. "Jallik D-4"
+             */
+            sector: string | null;
         };
         /** LedgerResponse */
         LedgerResponse: {

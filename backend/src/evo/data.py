@@ -323,10 +323,11 @@ async def ledger_data(
     if to is not None:
         qc = qc.where(cc.c.ts <= to)
     paid = (await conn.execute(qc.order_by(cc.c.ts, cc.c.id))).all()
-    crystals, alone = markets.match_crystals(
-        [(r.ts, r.credits_change) for r in rows],
-        [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid],
-    )
+    changes = [(r.ts, r.credits_change) for r in rows]
+    payments = [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid]
+    crystals, alone = markets.match_crystals(changes, payments)
+    with_them = {n: markets.unrecorded_credits(payments[n], changes, crystals) for n in alone}
+    trades += [markets.Trade("other", None, None, None, c) for c in with_them.values() if c]
     entries = [
         {
             "ts": _iso(r.ts),
@@ -348,12 +349,12 @@ async def ledger_data(
             "credits_after": r.credits_after,
             "crystals_change": crystals.get(n, 0),
             "station": names.station(r.station_id),
+            "sector": (names.station(r.station_id) or {}).get("location"),
         }
         for n, r in enumerate(rows)
     ]
-    # Crystals from something that is not in the ledger. The credits that came
-    # with them are left out here, so that net credits only counts what the
-    # transactions show.
+    # Crystals from something that is not in the ledger: a kill, mining, a
+    # mission paid in space.
     entries += [
         {
             "ts": _iso(paid[n].ts),
@@ -364,10 +365,11 @@ async def ledger_data(
             "unit_price": None,
             "unit_cost": None,
             "profit": None,
-            "credits_change": 0,
+            "credits_change": with_them[n],
             "credits_after": None,
             "crystals_change": paid[n].crystals_change,
             "station": names.station(paid[n].station_id),
+            "sector": names.sector_label(paid[n].sector_id),
         }
         for n in alone
     ]

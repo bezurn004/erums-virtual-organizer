@@ -453,9 +453,10 @@ end
 --   "9816 credits added to your account."    -> 9816, 0
 --   "3<gem> deducted from your account."     -> 0, -3
 -- Only a number right before the gem counts as crystals. Returns nil for any
--- other text.
+-- other text, also a mission's closing message that repeats its payment inside.
 function capture.ParsePayment(text)
 	text = EVO.Plain(text)
+	if not text:match("^[%*%s]*%d") or text:find("\n") then return nil end
 	local sign = 1
 	local paid = text:match("^(.-) added to your account")
 	if not paid then

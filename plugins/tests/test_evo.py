@@ -27,6 +27,7 @@ lua51 = pytest.importorskip("lupa.lua51")
 
 REPO = Path(__file__).resolve().parents[2]
 PLUGIN = REPO / "plugins" / "EVO"
+DATA = Path(__file__).parent / "data"
 sys.path.insert(0, str(REPO / "tools"))
 import listen
 
@@ -274,14 +275,14 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.8.1" in text
+    assert "EVO 0.8.2" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.8.1"
+    assert lines[0] == "EVO 0.8.2"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -568,7 +569,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.8.1"
+    assert lines[1] == "[EVO] EVO 0.8.2"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -773,7 +774,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.8.1"
+    assert hello["payload"]["plugin_version"] == "0.8.2"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1215,6 +1216,8 @@ def test_universe_best_price_is_sent_beside_the_system_one(live, ingest):
         (r"\127FFFFFF1,000c + \12733FF331,234\128\127o added to your account.", (1000, 1234)),
         (r"5x of Military Research Supplies sold for a total amount of 84,997c", None),
         (r"You are entering Verasi E-14", None),
+        (r"Great work.\010\010* 70000 credits added to your account\010", None),
+        (r"* 2\128\127o added to your account\010\010Bye", None),
     ],
 )
 def test_payment_lines(game, line, expected):
@@ -1228,6 +1231,37 @@ def test_payment_lines(game, line, expected):
 
 def say(lua, event, line):
     lua.execute(f'fire("{event}", {{ msg = "{line}" }})')
+
+
+def test_replay_of_real_payments(live, ingest):
+    """Every payment line from Blair's two test sessions (2026-12-23 and 24)."""
+    lines = [
+        re.match(r"ACCOUNT MESSAGE (\d+) (\w+) \(argument 1 \.msg\): (.*)", line).groups()
+        for line in (DATA / "payment-lines.txt").read_text().splitlines()
+    ]
+    live.execute("clock = 0; os.time = function() return clock end")
+    for ts, event, text in lines:
+        live.execute(f"clock = {ts}")
+        say(live, event, text.replace('"', '\\"'))
+    # The chat line tells every reward once; purchases have only the other event.
+    expected = []
+    for ts, event, text in lines:
+        gem = re.search(r"([\d,]+)\\128", text)
+        if gem and event == "CHAT_MSG_SERVER":
+            expected.append((int(ts), int(gem[1])))
+        elif gem and "deducted" in text:
+            expected.append((int(ts), -int(gem[1])))
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) >= len(expected))
+    pump(live, lambda: False, timeout=0.1)
+    sent = [m for m in ingest.lines if m["type"] == "crystals"]
+    got = [(m["ts"], m["payload"]["crystals_change"]) for m in sent]
+    assert sorted(got) == sorted(expected)
+    # The game's own balance: GetCrystal() was 84 before the first session and
+    # 78 before the second.
+    assert sum(change for ts, change in got if ts < 1798106387) == 78 - 84
+    # A combat bonus right after a kill's reward keeps its credits.
+    bonus = [m["payload"] for m in sent if m["ts"] == 1798115820]
+    assert [(p["crystals_change"], p["credits_change"]) for p in bonus] == [(1, 0), (1, 350)]
 
 
 def test_crystals_are_sent_once_per_payment(live, ingest):

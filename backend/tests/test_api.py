@@ -9,12 +9,12 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 from conftest import REPO, SEED_DIR, needs_db
-from sqlalchemy import func, select, text
+from sqlalchemy import func, insert, select, text
 
 from evo.api.app import create_app
 from evo.db.schema import (
@@ -22,6 +22,7 @@ from evo.db.schema import (
     crystal_changes,
     inventory_items,
     inventory_snapshots,
+    raw_events,
     transactions,
 )
 from evo.ingest.server import IngestServer
@@ -183,39 +184,109 @@ async def test_crystals_in_the_ledger(api, loaded):
         ("sell", 10),
         ("crystals", 1),
     ]
-    assert after["totals"] == {**before["totals"], "net_crystals": 11}
+    totals = before["totals"]
+    assert after["totals"] == {
+        **totals,
+        "net_crystals": 11,
+        "other_credit_changes": totals["other_credit_changes"] + 17774,
+        "net_credits": totals["net_credits"] + 17774,
+    }
     # The message type came with protocol v3.
     reply = await server.handle_line(message("c-3", "crystals", paid, v=1))
     assert reply == {"nack": "c-3", "error": "crystals needs protocol v3"}
 
 
-async def test_migration_removes_wrong_crystal_rows(loaded):
-    """0007 keeps one row per payment from what plugin 0.8.0 stored."""
+# What plugin 0.8.0 sent: crystals, credits, text, second. Blair's sale and
+# mission, a reward alone, and a kill with a mission bonus in the same second.
+FROM_0_8_0 = [
+    (9447, 0, "9447 credits added to your account.", 0),
+    (9816, 0, "9816 credits added to your account.", 100),
+    (2, 0, r"2\128\127o added to your account.", 100),
+    (2, 9816, r"9,816c + 2\128\127o added to your account.", 100),
+    (1, 0, r"1\128\127o added to your account.", 200),
+    (1, 0, r"1\128\127o added to your account.", 300),
+    (350, 0, "350 credits added to your account.", 300),
+    (1, 0, r"1\128\127o added to your account.", 300),
+    (1, 350, r"350c + 1\128\127o added to your account.", 300),
+]
+PAID = [(1, 0), (1, 0), (1, 350), (2, 9816)]
+
+
+async def crystal_rows(conn) -> list[tuple[int, int]]:
+    rows = (await conn.execute(select(crystal_changes))).all()
+    return sorted((r.crystals_change, r.credits_change) for r in rows)
+
+
+async def test_ingest_corrects_crystals_from_0_8_0(loaded):
     server = IngestServer(loaded, SEED_DIR)
-    lines = [  # crystals, credits, text, second: Blair's mission and sale
-        (9447, 0, "9447 credits added to your account.", 0),
-        (9816, 0, "9816 credits added to your account.", 100),
-        (2, 0, r"2\128\127o added to your account.", 100),
-        (2, 9816, r"9,816c + 2\128\127o added to your account.", 100),
-        (1, 0, r"1\128\127o added to your account.", 200),
-    ]
-    for n, (crystals, credits, line, at) in enumerate(lines):
+    for n, (crystals, credits, line, at) in enumerate(FROM_0_8_0):
         payload = {"crystals_change": crystals, "credits_change": credits, "text": line}
-        await server.handle_line(message(f"old-{n}", "crystals", payload, v=3, ts=1797220500 + at))
-    path = REPO / "backend/src/evo/db/migrations/versions/0007_repair_crystal_changes.py"
-    spec = importlib.util.spec_from_file_location("m0007", path)
-    m0007 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m0007)
+        reply = await server.handle_line(
+            message(f"old-{n}", "crystals", payload, v=3, ts=1797220500 + at)
+        )
+        assert reply == {"ack": f"old-{n}"}
+    async with loaded.connect() as conn:
+        assert await crystal_rows(conn) == PAID
+
+
+async def test_migration_removes_wrong_crystal_rows(loaded):
+    """0008 keeps one row per payment from what 0.8.0 stored."""
+    server = IngestServer(loaded, SEED_DIR)
     async with loaded.begin() as conn:
-        await conn.execute(text(m0007.NOT_CRYSTALS))
-        await conn.execute(text(m0007.TOLD_TWICE))
-        left = (await conn.execute(select(crystal_changes).order_by(crystal_changes.c.ts))).all()
-    assert [(r.crystals_change, r.credits_change) for r in left] == [(2, 9816), (1, 0)]
+        for n, (crystals, credits, line, at) in enumerate(FROM_0_8_0):
+            # A stored message for the row to refer to; the row as 0.8.0 left it.
+            await conn.execute(
+                insert(raw_events).values(
+                    msg_id=f"old-{n}",
+                    type="crystals",
+                    char="Sample",
+                    protocol_v=3,
+                    ts=datetime.fromtimestamp(1797220500 + at, UTC),
+                    message={},
+                )
+            )
+            await conn.execute(
+                insert(crystal_changes).values(
+                    char="Sample",
+                    ts=datetime.fromtimestamp(1797220500 + at, UTC),
+                    crystals_change=crystals,
+                    credits_change=credits,
+                    text=line,
+                    msg_id=f"old-{n}",
+                )
+            )
+    # A row from 0.8.1 or later has the credits on the crystals' own line.
+    new = {
+        "crystals_change": 2,
+        "credits_change": 500,
+        "text": r"2\128\127o added to your account.",
+    }
+    await server.handle_line(message("new-1", "crystals", new, v=3, ts=1797220900))
+    path = REPO / "backend/src/evo/db/migrations/versions/0008_repair_crystal_changes_again.py"
+    spec = importlib.util.spec_from_file_location("m0008", path)
+    m0008 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0008)
+    async with loaded.begin() as conn:
+        await conn.execute(text(m0008.NOT_CRYSTALS))
+        await conn.execute(text(m0008.TOLD_TWICE))
+        assert await crystal_rows(conn) == sorted([*PAID, (2, 500)])
+
+
+async def test_crystals_in_space(api, loaded):
+    """A mission bonus in space: the sector, and credits no transaction shows."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    bonus = {"crystals_change": 1, "credits_change": 350, "sector_id": 843}
+    await server.handle_line(message("b-1", "crystals", bonus, v=3, ts=1797300000))
+    after = await get(api, "/ledger")
+    [row] = [t for t in after["transactions"] if t["kind"] == "crystals"]
+    assert (row["credits_change"], row["station"], row["sector"]) == (350, None, "Deneb K-5")
+    assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + 350
 
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0007"
+    assert body["status"] == "ok" and body["schema_revision"] == "0008"
     assert body["raw_events"] == 12
 
 

@@ -190,3 +190,25 @@ Results: [x]
    - 4: While working on the mining mission for 200cu of Ferric ore, the crystal rewards I noticed were while I was mining, not when I docked. This leads me to believe that the act of mining randomly provides a crystal reward randomly given (and up to a undetermined cap). On the ledger the crystal shows up, but the "station" field is empty. I think we might want to change the heading from "station" to "sector". If the transaction takes place in open space then it lists the system and sector `Jallik D-4`. If the transaction is while docked, then it can list the station name plus the system+sector `Oro Mining Jallik D-4`
    - 5: I ran a combat mission and captured the log from chat and the ledger. At every 4 drones killed the mission payed out a 350 credit bonus. In the ledger, these credits are being treated a crystals.
    - 6: I bought an extra stingray missile launcher. In the ledger it doesn't record the crystal cost.
+
+**What happened:** the game was still running plugin 0.8.0 during this recheck (the probe's first line says so), so these are the old plugin's results. The ledger's 348,567 crystals are exactly what 0.8.0 records from this session. The findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), pattern 16.
+
+## Recheck: crystals in the ledger (0.8.2)
+
+This replaces the 0.8.1 recheck. Kills, mining, missions and combat bonuses don't need repeating: every payment line from the notes file of 23 and 24 December now runs as an automated test.
+
+1. Pull the branch, then `docker compose up -d --build`. **Before** copying the plugin, dock or type `/evo sync` in game and open http://127.0.0.1:8000/. **Expect:** a warning that the game runs an older plugin. On the Ledger page the five-digit crystal rows are gone, and with "Last 7 days" the Crystals total is about **+49**.
+2. Delete the `EVO` folder in the game's `plugins` folder, copy `plugins/EVO` from the repository in its place, and type `/lua ReloadInterface()`. Type `/evo status`. **Expect:** the first line is `EVO 0.8.2`, and the warning in the web UI is gone after a reload of the page. **If it still says an older version, stop here** and tell Claude which folder you copied to.
+3. Type `/evod probe account` and note the number after `GetCrystal()`. The probe now also logs every payment to `system4772notes.txt`.
+4. Sell a trade good. **Expect:** one row, with crystals only if the chat line showed a gem.
+5. Earn a crystal in space (mine, or destroy a bot). **Expect:** a `crystals` row with the sector, such as `Jallik D-4`, in the new **Sector** column.
+6. Only if you were going to anyway, buy something that costs crystals. **Expect:** a red minus in the Crystals column of that purchase.
+7. Type `/evod probe account` again. **Expect:** `GetCrystal()` changed by exactly what the ledger's Crystals column added since step 3.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3 and 7, `GetCrystal()` before and after:
+   - 4:
+   - 5:
+   - 6:

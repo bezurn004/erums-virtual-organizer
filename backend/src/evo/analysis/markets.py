@@ -102,6 +102,23 @@ def match_crystals(
     return matched, alone
 
 
+def unrecorded_credits(
+    payment: CrystalPayment, trades: Sequence[tuple[datetime, int]], matched: Iterable[int]
+) -> int:
+    """The credits of a payment that matched no trade, when the ledger lacks them.
+
+    The game reports no transaction for a payment in space, or for one that
+    arrives while docking. If another trade in the same direction happened at
+    that moment, the payment may be part of it, and 0 is returned.
+    """
+    taken = set(matched)
+    for i, (ts, change) in enumerate(trades):
+        same_way = i not in taken and change * payment.credits > 0
+        if same_way and abs(ts - payment.ts) <= PAYMENT_WINDOW:
+            return 0
+    return payment.credits
+
+
 def ledger_totals(trades: Iterable[Trade]) -> dict[str, int]:
     """Credits spent and earned, and the profit on sales whose cost is known."""
     spent = earned = other = profit = unknown_cost = 0

@@ -27,6 +27,9 @@ class Health(BaseModel):
     database: str
     schema_revision: str | None = None
     raw_events: int | None = None
+    plugin_version: str | None = Field(
+        default=None, description="Version of the plugin that connected last"
+    )
 
 
 class StationSummary(BaseModel):
@@ -221,6 +224,7 @@ class LedgerEntry(BaseModel):
         description="Crystals received (or, negative, spent) with this change; 0 for none"
     )
     station: StationRef | None
+    sector: str | None = Field(description='Where it happened, e.g. "Jallik D-4"')
 
 
 class LedgerResponse(BaseModel):

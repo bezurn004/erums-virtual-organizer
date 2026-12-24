@@ -15,6 +15,7 @@ const entry = (kind: string, crystals_change: number, credits_change: number) =>
   credits_after: null,
   crystals_change,
   station: null,
+  sector: "Jallik D-4",
 });
 const ledger = (net_crystals: number) => ({
   char: "Sample",
@@ -42,6 +43,13 @@ test("shows crystals beside the credits and as a total", async () => {
   const row = (await screen.findByText("Military Research Supplies")).closest("tr")!;
   expect(row).toHaveTextContent("+7");
   expect(document.querySelector(".tiles")).toHaveTextContent("Crystals+7");
+});
+
+test("shows the sector of something that happened in space", async () => {
+  mockApi({ "/ledger": ledger(1) });
+  renderWithClient(<Ledger />);
+  const row = (await screen.findByText("Military Research Supplies")).closest("tr")!;
+  expect(row).toHaveTextContent("Jallik D-4");
 });
 
 test("shows crystals spent as a loss", async () => {

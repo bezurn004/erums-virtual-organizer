@@ -40,7 +40,7 @@ git checkout <branch name>
 git pull
 docker compose up -d --build
 ```
-`--build` matters: without it Docker keeps running the old code. Then copy the `plugins/EVO` folder into the game's `plugins` folder again, and type `/lua ReloadInterface()` in game. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match.
+`--build` matters: without it Docker keeps running the old code. Then copy the `plugins/EVO` folder into the game's `plugins` folder again, and type `/lua ReloadInterface()` in game. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match; the web UI shows a warning when they don't.
 
 ## 3. Check that everything works
 
@@ -141,7 +141,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.8.1
+EVO 0.8.2
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
