@@ -6,9 +6,10 @@ export function VersionWarning({ health }: { health: S["Health"] | undefined }) 
   if (!plugin || plugin === health.version) return null;
   return (
     <p className="error" role="alert">
-      The game last connected with plugin {plugin}, but the back end is {health.version}. Copy the{" "}
-      <code>plugins/EVO</code> folder into the game&apos;s <code>plugins</code> folder and type{" "}
-      <code>/lua ReloadInterface()</code> in game. If the plugin is the newer one, run{" "}
+      The game last connected with plugin {plugin}, but the back end is {health.version}. Run{" "}
+      <code>tools\update-plugin.cmd</code> from the repository (or copy <code>plugins/EVO</code> into
+      the game&apos;s <code>plugins</code> folder) and type <code>/lua ReloadInterface()</code> in
+      game. If the plugin is the newer one, run{" "}
       <code>docker compose up -d --build</code>.
     </p>
   );

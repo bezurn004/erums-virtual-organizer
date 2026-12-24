@@ -198,7 +198,7 @@ Results: [x]
 This replaces the 0.8.1 recheck. Kills, mining, missions and combat bonuses don't need repeating: every payment line from the notes file of 23 and 24 December now runs as an automated test.
 
 1. Pull the branch, then `docker compose up -d --build`. **Before** copying the plugin, dock or type `/evo sync` in game and open http://127.0.0.1:8000/. **Expect:** a warning that the game runs an older plugin. On the Ledger page the five-digit crystal rows are gone, and with "Last 7 days" the Crystals total is about **+49**.
-2. Delete the `EVO` folder in the game's `plugins` folder, copy `plugins/EVO` from the repository in its place, and type `/lua ReloadInterface()`. Type `/evo status`. **Expect:** the first line is `EVO 0.8.2`, and the warning in the web UI is gone after a reload of the page. **If it still says an older version, stop here** and tell Claude which folder you copied to.
+2. Double-click `tools\update-plugin.cmd` in the repository folder and allow it to make changes. **Expect:** `Done: the game now has EVO 0.8.2.` Type `/lua ReloadInterface()` in game, then `/evo status`. **Expect:** the first line is `EVO 0.8.2`, and the warning in the web UI is gone after a reload of the page. **If it still says an older version, stop here** and tell Claude what the script printed.
 3. Type `/evod probe account` and note the number after `GetCrystal()`. The probe now also logs every payment to `system4772notes.txt`.
 4. Sell a trade good. **Expect:** one row, with crystals only if the chat line showed a gem.
 5. Earn a crystal in space (mine, or destroy a bot). **Expect:** a `crystals` row with the sector, such as `Jallik D-4`, in the new **Sector** column.

@@ -40,7 +40,7 @@ git checkout <branch name>
 git pull
 docker compose up -d --build
 ```
-`--build` matters: without it Docker keeps running the old code. Then copy the `plugins/EVO` folder into the game's `plugins` folder again, and type `/lua ReloadInterface()` in game. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match; the web UI shows a warning when they don't.
+`--build` matters: without it Docker keeps running the old code. Then double-click `tools\update-plugin.cmd` in the repository folder, and type `/lua ReloadInterface()` in game. The script copies the plugin into `C:\Program Files (x86)\Vendetta Online` (Windows asks for permission) and checks that every file arrived. If your game is somewhere else, run it from a terminal with the game's folder: `tools\update-plugin.cmd -GameFolder "D:\Games\Vendetta Online"`. On Linux and macOS, copy the `plugins/EVO` folder by hand. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match; the web UI shows a warning when they don't.
 
 ## 3. Check that everything works
 

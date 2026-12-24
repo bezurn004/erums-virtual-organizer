@@ -54,7 +54,7 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
    - **Windows:** `plugins` inside the game's install folder, usually `C:\Program Files\Vendetta Online\plugins`
    - **Linux:** `~/.vendetta/plugins`
    - **macOS:** right-click the Vendetta app, choose **Show Package Contents**, and create a `plugins` folder there.
-3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it.
+3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it. On Windows, double-clicking `tools\update-plugin.cmd` does this for you, now and after every update.
 4. Start the game, or type `/lua ReloadInterface()` if it is already running.
 
 ## In-game usage
