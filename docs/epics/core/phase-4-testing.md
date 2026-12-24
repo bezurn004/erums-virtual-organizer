@@ -177,12 +177,16 @@ Copy `plugins/EVO` and `/lua ReloadInterface()` **first**, then `docker compose 
 1. Open the Ledger page. **Expect:** the rows with 9,816 and 9,447 crystals are gone, and the mission at 07:06 is one row with +9,816 credits and +2 crystals.
 2. Sell a trade good that pays only credits. **Expect:** no crystals on its row, and no extra `crystals` row.
 3. Finish a mission that pays credits and crystals. **Expect:** one row with both.
-4. Deliver part of a mining mission's ore, or destroy a bot that pays crystals. **Expect:** a `crystals` row for each `*** 1<gem> added to your account.` line in chat.
-5. If you buy something that costs crystals anyway: **Expect:** a red minus in the Crystals column of the purchase.
+4. Deliver part of a mining mission's ore that pays crystals. **Expect:** a `crystals` row for each `*** 1<gem> added to your account.` line in chat.
+5. Destroy a bot that pays crystals as part of a combat mission
+6. If you buy something that costs crystals anyway: **Expect:** a red minus in the Crystals column of the purchase.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
+Results: [x]
+   - 1: confirmed, screenshot taken
+   - 2: This did not work as intended. My first trade was for consumer electronics, which was a highly lucrative job within the Jallick system. This trade ended up paying out crystals and the ledger line does show one instance of earning the 6 crystals along with 36k in revenue. However, the line below that shows that I also earned 36k crystals, which is not the desired outcome
+
+         The second trade was for 3 industrial supplies within the same system and this did not earn any crystals. Yet on the ledger it also shows a line item for gained crystals matching the 42k on the Industrial supplies
+   - 3: The mission completed at Dec 24, 04:01 AM shows a gain of 20k credits and 2 crystals. However, the line below that shows a gain of 20k crystals, similar to the bug in test 2.
+   - 4: While working on the mining mission for 200cu of Ferric ore, the crystal rewards I noticed were while I was mining, not when I docked. This leads me to believe that the act of mining randomly provides a crystal reward randomly given (and up to a undetermined cap). On the ledger the crystal shows up, but the "station" field is empty. I think we might want to change the heading from "station" to "sector". If the transaction takes place in open space then it lists the system and sector `Jallik D-4`. If the transaction is while docked, then it can list the station name plus the system+sector `Oro Mining Jallik D-4`
+   - 5: I ran a combat mission and captured the log from chat and the ledger. At every 4 drones killed the mission payed out a 350 credit bonus. In the ledger, these credits are being treated a crystals.
+   - 6: I bought an extra stingray missile launcher. In the ledger it doesn't record the crystal cost.
