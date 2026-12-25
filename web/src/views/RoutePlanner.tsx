@@ -5,6 +5,7 @@ import { Price } from "../components/Age";
 import { ResetToMyFilters } from "../components/FilterBar";
 import { TreeTable } from "../components/TreeTable";
 import { Station } from "../components/Station";
+import { StationPicker, stationLabel } from "../components/StationPicker";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { OVERRIDE_KEYS, usePreferences } from "../lib/filters";
 import { credits } from "../lib/format";
@@ -160,6 +161,7 @@ export function RoutePlanner() {
     sort: q("sort") ?? "hold",
     group: "item",
     from_station: q("from_station"),
+    to_station: q("to_station"),
     this_system: q("this_system"),
     buy_here: q("buy_here"),
     types: q("types"),
@@ -173,6 +175,12 @@ export function RoutePlanner() {
     set({ types: [...TYPES.map(([c]) => c)].filter((c) => next.has(c)).join(",") || undefined });
   };
   const res = useApi<S["RoutesResponse"]>("/routes", params);
+  const stations = useApi<S["StationSummary"][]>("/stations").data ?? [];
+  const from = stations.find((s) => String(s.station_id) === params.from_station);
+  const to = stations.find((s) => String(s.station_id) === params.to_station);
+  // Both ends named: range, spaces and left-out stations do not apply (#53).
+  const isPair = Boolean((params.from_station || params.buy_here) && params.to_station);
+  const noPrices = [from, to].filter((s) => s?.items_priced === 0);
   const needsCargo =
     res.error instanceof ApiError &&
     res.error.status === 422 &&
@@ -222,7 +230,13 @@ export function RoutePlanner() {
           <input
             type="checkbox"
             checked={q("buy_here") === "true"}
-            onChange={(e) => set({ buy_here: e.target.checked ? "true" : undefined })}
+            onChange={(e) =>
+              set(
+                e.target.checked
+                  ? { buy_here: "true", from_station: undefined }
+                  : { buy_here: undefined },
+              )
+            }
           />
           Buy at the station I'm docked at
         </label>
@@ -243,14 +257,48 @@ export function RoutePlanner() {
         </span>
       </form>
 
-      {params.from_station && (
-        <p className="small">
-          Buying at station {params.from_station} only.{" "}
-          <button type="button" className="link" onClick={() => set({ from_station: undefined })}>
-            Show all
+      <form
+        className="filters"
+        onSubmit={(e) => e.preventDefault()}
+        aria-label="between two stations"
+      >
+        <StationPicker
+          label="Buy at"
+          stations={stations}
+          value={params.from_station}
+          onChange={(id) => set({ from_station: id, ...(id ? { buy_here: undefined } : {}) })}
+        />
+        <button
+          type="button"
+          title="Swap the two stations, for the way back"
+          disabled={!params.from_station && !params.to_station}
+          onClick={() => set({ from_station: params.to_station, to_station: params.from_station })}
+        >
+          ⇄ Swap
+        </button>
+        <StationPicker
+          label="Sell at"
+          stations={stations}
+          value={params.to_station}
+          onChange={(id) => set({ to_station: id })}
+        />
+        {(params.from_station || params.to_station) && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => set({ from_station: undefined, to_station: undefined })}
+          >
+            Any stations
           </button>
+        )}
+      </form>
+      {isPair && (
+        <p className="muted small">
+          The best goods to carry between these two stations. Range, spaces and stations you left
+          out don't count here; item types and price age do.
         </p>
       )}
+
       {needsCargo ? (
         <Empty>
           Enter your cargo space above, or dock once with the plugin running so your ship's
@@ -274,8 +322,11 @@ export function RoutePlanner() {
           </p>
           {res.data.routes.length === 0 ? (
             <Empty>
-              No profitable routes with these filters. Dock at more stations to record their
-              prices, or widen the filters.
+              {noPrices.length > 0
+                ? `No prices are recorded yet at ${noPrices.map((s) => stationLabel(s!)).join(" or ")}. Dock there once to record them.`
+                : isPair
+                  ? "Nothing is known to make a profit on this trip. Prices older than your price age are not used; try Swap for the way back."
+                  : "No profitable routes with these filters. Dock at more stations to record their prices, or widen the filters."}
             </Empty>
           ) : (
             <RouteTree data={res.data} storageKey="routes" label="routes" />

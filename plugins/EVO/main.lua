@@ -11,7 +11,7 @@
 
   Commands, split by domain (decision 0017):
     /evo    core: window, status, settings, connection, stock, ledger
-    /evot   trade: routes, here, best
+    /evot   trade: routes, between, here, best
     /evom   mining (none yet)
     /evos   missions (none yet)
     /evod   debug: dump, ping, events
@@ -25,7 +25,7 @@
     net.lua      back-end client, and the /evod ping test
     capture.lua  game events -> protocol messages
     probe.lua    debug probes (/evod dump, events)
-    query.lua    /evot routes, here, best; /evo stock, ledger, more
+    query.lua    /evot routes, between, here, best; /evo stock, ledger, more
 
   API notes (checked against the Vendetta Lua wiki and existing plugins):
     declare(name, value)            - creates a global the plugin sandbox allows
@@ -40,7 +40,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.8.2"
+EVO.version = "0.9.0"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -504,6 +504,7 @@ EVO.commands = {
 	},
 	evot = {
 		{ "routes [-j N] [-l] [-bl] [-t tg,or]", "best trades from here" },
+		{ "between <station> to <station> [-t tg,or]", "best goods to carry from one station to the other" },
 		{ "here [-j N] [-l]", "what this station pays for your cargo" },
 		{ "best <item> [-j N] [-l]", "cheapest sellers and best payers" },
 	},
@@ -511,7 +512,7 @@ EVO.commands = {
 	evos = {},
 	evod = {
 		{ "dump [all]", "print station, IDs and market data to chat" },
-		{ "probe [best|crystals|account]", "check what the game says about best and crystal prices" },
+		{ "probe [station|best|crystals|account]", "check what the game says about this station, best and crystal prices" },
 		{ "ping", "send one test line to the back end" },
 		{ "events on|all|off|save", "show game events in chat (all = with best prices), or save them to a file" },
 	},
@@ -676,7 +677,7 @@ function EVO.Run(args)
 		else
 			msg("The game gave no inventory list, so nothing was sent.")
 		end
-	elseif sub == "routes" or sub == "here" or sub == "best" or sub == "stock" or sub == "ledger" then
+	elseif sub == "routes" or sub == "here" or sub == "best" or sub == "between" or sub == "stock" or sub == "ledger" then
 		if not need("query", "query.lua") then return end
 		local rest = {}
 		for i = 2, #(args or {}) do rest[#rest + 1] = args[i] end

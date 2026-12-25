@@ -15,7 +15,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 | Command | Domain | Words |
 |---|---|---|
 | `/evo` | Core: the window, status, settings, connection, and what you own | `help`, `status`, `stock`, `ledger`, `more`, `sync`, `connect`, `disconnect`, `settings`, `set` |
-| `/evot` | Trade | `routes`, `here`, `best`; later `choose`, `go`, `plan` |
+| `/evot` | Trade | `routes`, `between`, `here`, `best`; later `choose`, `go`, `plan` |
 | `/evom` | Mining | none yet |
 | `/evos` | Missions | none yet |
 | `/evod` | Debug, for testing and troubleshooting | `dump`, `probe`, `ping`, `events` |
@@ -78,6 +78,23 @@ Edge cases:
 - **Hold is full of other cargo:** routes are worked out for the free space, and the header says `free 6 of 24 cu`.
 - **No credits:** only routes for goods you own are shown, with a line `Not enough credits to buy; showing goods you own`.
 - **Prices for the sell station are older than the limit:** that route is not shown; the last line says how many were skipped and why, as `/routes` does today.
+
+### `/evot between <station A> to <station B>`
+
+Phase 4, 0.9.0 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)). The best goods to buy at A and sell at B, best profit first: what to take along when a mission or errand sends you to B.
+
+- **Naming stations:** by name (`Kannik Hold`) or location (`Latos M-7`). Case does not matter, the start of a name is enough when only one station has it, and `to` and quotes are optional. Several matches are listed, so you can type more.
+- **One station:** `/evot between <B>` goes from the station you are docked at.
+- **Filters:** item types (or `-t`), left-out goods and price age count. Range, jumps, spaces and left-out stations do not, because you named both stations.
+- **Units:** what fits in your free hold and your credits buy. With a full hold, the answer is for an empty one.
+
+```
+/evot between ellias to aeron
+Ellias Stand (Deneb O-3) to Aeron's Patience (Deneb I-12), 0 sys (trade goods, ores), free 48 of 60 cu, 152,252 cr:
+[1] Consumer Electronics x48: buy 466 (2 h old), sell 520 (2 h old), +2,592
+```
+
+Edge cases: no recent prices at one of the two says which one; no profitable goods, or too few credits, says so in one line.
 
 ### `/evot here`
 

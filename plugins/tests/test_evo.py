@@ -275,14 +275,14 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.8.2" in text
+    assert "EVO 0.9.0" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.8.2"
+    assert lines[0] == "EVO 0.9.0"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -526,6 +526,22 @@ def test_probe_account_without_a_global_table(game):
     assert "IsPremium() -> 1 value: false" in text
 
 
+def test_probe_station_kind(game):
+    """#42: every answer is shown, a missing function as an error."""
+    game.execute("""
+    function GetStationType(id) return nil end
+    function IsDynamicEconomyStation(id) return id ~= nil end
+    """)
+    text = "\n".join(run(game, "probe", "station"))
+    assert "GetStationType(): 1 value: nil" in text
+    assert "IsDynamicEconomyStation(): 1 value: false" in text
+    assert "IsDynamicEconomyStation(id): 1 value: true" in text
+    assert "GetNumStationMerch(): 1 value: " in text and "Best prices" not in text
+    game.execute("docked = false; IsDynamicEconomyStation = nil")
+    text = "\n".join(run(game, "probe", "station"))
+    assert "not docked" in text and "IsDynamicEconomyStation(): ERROR" in text
+
+
 def test_probe_file_keeps_every_run(game):
     run(game, "probe")
     run(game, "probe", "crystals")
@@ -546,7 +562,12 @@ def test_commands_split_by_domain(game):
     assert "/evo status [files]" in core and "/evo stock" in core and "/evo ledger" in core
     assert "/evot routes" not in core and "/evod dump" not in core
     trade = "\n".join(run(game, "help", command="evot"))
-    assert "/evot routes" in trade and "/evot here" in trade and "/evot best" in trade
+    assert (
+        "/evot routes" in trade
+        and "/evot between" in trade
+        and "/evot here" in trade
+        and "/evot best" in trade
+    )
     debug = "\n".join(run(game, "help", command="evod"))
     assert (
         "/evod dump" in debug
@@ -569,7 +590,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.8.2"
+    assert lines[1] == "[EVO] EVO 0.9.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -774,7 +795,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.8.2"
+    assert hello["payload"]["plugin_version"] == "0.9.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},

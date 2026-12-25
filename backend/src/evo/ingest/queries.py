@@ -1,4 +1,4 @@
-"""Answers to the in-game query commands (/evot routes, here, best; /evo stock, ledger) (protocol v2, decision 0013).
+"""Answers to the in-game query commands (/evot routes, between, here, best; /evo stock, ledger) (protocol v2, decision 0013).
 
 The plugin sends the words typed after the command and where the player
 is; this module parses the flags, asks the same analysis code as the API,
@@ -36,6 +36,8 @@ GOODS_NAMES = {"trade_goods": "trade goods", "ores": "ores", "gear": "gear"}
 
 USAGE = {
     "routes": "Usage: /evot routes [-j N] [-l] [-bl] [-t tg,or]",
+    "between": "Usage: /evot between <station A> to <station B> [-t tg,or]"
+    " (one station: from where you are docked)",
     "here": "Usage: /evot here [-j N] [-l] [-t tg,or] [-a]",
     "best": "Usage: /evot best <item> [-j N] [-l]",
     "stock": "Usage: /evo stock [-l N] [-sn [asc|desc] | -sq [asc|desc]]",
@@ -70,6 +72,9 @@ FLAGS: dict[str, list[tuple[str, Flag]]] = {
         ("local", Flag(("-l", "--local"), "switch")),
         ("buy_local", Flag(("-bl", "--buy-local"), "switch")),
         ("safe", Flag(("-s", "--safe"), "switch", LATER["-s"])),
+        ("types", Flag(("-t", "--type"), "types")),
+    ],
+    "between": [
         ("types", Flag(("-t", "--type"), "types")),
     ],
     "here": [
@@ -306,6 +311,18 @@ def skipped_line(skipped: dict[str, int]) -> str | None:
     return f"Left out: {', '.join(parts)}." if parts else None
 
 
+def free_hold(ctx: Ctx) -> tuple[int, int]:
+    """Cargo space left and in total, in cu."""
+    total = ctx.c.cargo_max
+    if not total:
+        raise Refusal("Your ship's cargo size is not known yet: dock once, then try again.")
+    return max(total - (ctx.c.cargo_used or 0), 0), total
+
+
+def hold_text(free: int, total: int) -> str:
+    return f"hold {num(total)} cu" if free == total else f"free {num(free)} of {num(total)} cu"
+
+
 # /evot routes ---------------------------------------------------------------
 
 
@@ -316,10 +333,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
     if buy_local and not ctx.here_station:
         raise Refusal("Dock first: -bl uses this station's market.")
     keep, kinds = type_filter(ctx, args)
-    cargo_max = ctx.c.cargo_max
-    if not cargo_max:
-        raise Refusal("Your ship's cargo size is not known yet: dock once, then try again.")
-    free = max(cargo_max - (ctx.c.cargo_used or 0), 0)
+    free, cargo_max = free_hold(ctx)
     credits = ctx.c.credits
     params, scope = range_params(
         ctx,
@@ -397,11 +411,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
     candidates.sort(key=lambda c: -c[0])
     candidates = candidates[:LIST_LIMIT]
     within = "in " + scope if scope.startswith("th") else "within " + scope
-    hold = (
-        f"hold {num(cargo_max)} cu"
-        if free == cargo_max
-        else f"free {num(free)} of {num(cargo_max)} cu"
-    )
+    hold = hold_text(free, cargo_max)
     money = f", {num(credits)} cr" if credits is not None else ""
     from_here = f" from {ctx.station_name(ctx.here_station)}" if buy_local else ""
     if not candidates:
@@ -416,6 +426,120 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
     out += [f"{choice(n)} {text}" for n, (_, text) in enumerate(candidates, start=1)]
     if line := skipped_line(skipped):
         out.append(line)
+    return out
+
+
+# /evot between <station A> to <station B> ---------------------------------------
+
+
+def match_stations(names: Names, query: str) -> tuple[bool, list[routes.Station]]:
+    """(exact, stations) for a name or a location ("Latos M-7"), case ignored:
+    an exact match, else the names and locations that start with the query."""
+    q = flt.strip_quotes(query).lower()
+    if not q:
+        return False, []
+    known = sorted(names.stations.values(), key=lambda s: (s.name, s.label))
+    exact = [s for s in known if q in (s.name.lower(), s.label.lower())]
+    if exact:
+        return True, exact
+    return False, [
+        s for s in known if s.name.lower().startswith(q) or s.label.lower().startswith(q)
+    ]
+
+
+def station_pair(ctx: Ctx, words: list[str]) -> tuple[routes.Station, routes.Station]:
+    """The two stations typed after /evot between.
+
+    Names have spaces, and the game may or may not keep the quotes around
+    them, so every place to split the words is tried ("to" between them is
+    optional). Exact names win over starts of names. Raises Refusal.
+    """
+    text = " ".join(words)
+    if not text:
+        raise Refusal(USAGE["between"])
+
+    def pick(found: list[routes.Station], typed: str) -> routes.Station:
+        if len(found) == 1:
+            return found[0]
+        shown = ", ".join(f"{s.name} ({s.label})" for s in found[:6])
+        more = f" (+{len(found) - 6} more)" if len(found) > 6 else ""
+        raise Refusal(f'Several stations match "{flt.strip_quotes(typed)}": {shown}{more}')
+
+    _, one = match_stations(ctx.names, text)
+    if one:
+        to = pick(one, text)
+        here = ctx.names.stations.get(ctx.here_station) if ctx.here_station else None
+        if here is None:
+            raise Refusal(
+                "Dock first to go from where you are, or name both: /evot between <A> to <B>"
+            )
+        pair = here, to
+    else:
+        parts = text.split()
+        splits = []
+        for i in range(1, len(parts)):
+            left, right = parts[:i], parts[i:]
+            if right[0].lower() in ("to", "->") and len(right) > 1:
+                right = right[1:]
+            a_text, b_text = " ".join(left).rstrip(","), " ".join(right)
+            a_exact, a = match_stations(ctx.names, a_text)
+            b_exact, b = match_stations(ctx.names, b_text)
+            if a and b:
+                # Best first: exact names, then the fewest stations to choose from.
+                rank = (-(a_exact + b_exact), len(a) * len(b))
+                splits.append((rank, i, a, a_text, b, b_text))
+        if not splits:
+            raise Refusal(
+                f'No two stations found in "{text}". Use names or locations as the game shows'
+                " them: /evot between Kannik Hold to Latos M-7"
+            )
+        _, _, a, a_text, b, b_text = min(splits, key=lambda s: s[:2])
+        pair = pick(a, a_text), pick(b, b_text)
+    if pair[0].station_id == pair[1].station_id:
+        raise Refusal("Name two different stations.")
+    return pair
+
+
+async def q_between(ctx: Ctx, args: Args) -> list[str]:
+    a, b = station_pair(ctx, args.words)
+    keep, kinds = type_filter(ctx, args)
+    free, cargo_max = free_hold(ctx)
+    # A full hold would leave nothing to compare: plan for an empty one.
+    space = free or cargo_max
+    params = ctx.scope.route_params(
+        cargo_cu=float(space),
+        credits=ctx.c.credits,
+        from_station=a.station_id,
+        to_station=b.station_id,
+        limit=LIST_LIMIT,
+    )
+    buys, sells = await load_quotes(ctx.conn, ctx.since)
+    buys = [q for q in buys if q.station_id == a.station_id and keep(q.item_type_id)]
+    sells = [q for q in sells if q.station_id == b.station_id and keep(q.item_type_id)]
+    days = flt.as_text("max_price_age_days", ctx.max_age_days)
+    for st, quotes, what in ((a, buys, "for sale at"), (b, sells, "bought by")):
+        if not quotes:
+            return [f"No {kinds} known {what} {st.name} ({st.label}) in the last {days} days."]
+    links, sys_links = await load_links(ctx.conn), await load_system_links(ctx.conn)
+    found, skipped = routes.rank_routes(
+        buys, sells, ctx.names.items, ctx.names.stations, links, params, ctx.now, sys_links
+    )
+    hops = routes.Reach(links, params, sys_links).system_hops(a.sector_id, b.sector_id)
+    trip = f"{a.name} ({a.label}) to {b.name} ({b.label}), {sys_text(hops)}"
+    if not found:
+        if skipped["unaffordable"]:
+            return [f"{trip}: not enough credits or cargo space for any profitable goods."]
+        return [f"{trip}: no {kinds} known to make a profit."]
+    money = f", {num(ctx.c.credits)} cr" if ctx.c.credits is not None else ""
+    out = [f"{trip} ({kinds}), {hold_text(space, cargo_max)}{money}:"]
+    for n, r in enumerate(found, start=1):
+        tid = r.item.item_type_id
+        out.append(
+            f"{choice(n)} {item(r.item.name)} x{r.units}:"
+            f" buy {ctx.price(r.buy.price, tid)}{age(r.buy.observed_at, ctx.now)},"
+            f" sell {ctx.price(r.sell.price, tid)}{age(r.sell.observed_at, ctx.now)},"
+            f" {gain(signed(r.profit_per_hold), r.profit_per_hold)}"
+        )
     return out
 
 
@@ -741,6 +865,7 @@ FILTER_COMMANDS = {"filters": q_filters, "set_filter": q_set_filter}
 
 COMMANDS = {
     "routes": q_routes,
+    "between": q_between,
     "here": q_here,
     "best": q_best,
     "stock": q_stock,

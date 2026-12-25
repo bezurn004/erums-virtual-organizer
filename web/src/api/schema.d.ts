@@ -618,6 +618,8 @@ export interface components {
              * @description Set by from_station or buy_here
              */
             from_station?: number | null;
+            /** To Station */
+            to_station?: number | null;
             /** Types */
             types?: string | null;
         };
@@ -1164,7 +1166,9 @@ export interface operations {
                 allow_grayspace?: boolean | null;
                 /** @description Deprecated: true adds Serco to spaces, false drops it */
                 allow_serco?: boolean | null;
+                /** @description Only goods bought at this station */
                 from_station?: number | null;
+                /** @description Only goods sold at this station. With from_station (or buy_here): the best goods to carry between the two, whatever their space, distance or exclusion; item types and price age still count */
                 to_station?: number | null;
                 sort?: string;
                 /** @description Routes to return; with group=item, items */

@@ -7,7 +7,7 @@
     /evod dump              station, IDs, market, sellable and desired items
     /evod events on|off     print game events and their arguments to chat
     /evod events save       save the recent event log to a file
-    /evod probe             best prices, crystal prices, account (#39, #41)
+    /evod probe             station kind, best and crystal prices, account
 
   The Phase 0 cache file test and station ID scan were removed in 0.3.0:
   the cache file is now the outbox (outbox.lua), and the scan could not
@@ -377,9 +377,12 @@ end
 -- Phase 4 checks (#39, #41) ---------------------------------------------------
 
 --[[
-  /evod probe [best|crystals|account]: three questions the wiki does not
+  /evod probe [station|best|crystals|account]: questions the wiki does not
   answer, asked of the game itself.
 
+    station   is this a fixed station, a capital ship or a station with a
+              dynamic economy? What do GetStationType() and
+              IsDynamicEconomyStation() return for each (#42)?
     best      does GetBestPriceInfoOfItem return four values (best price and
               place in this system, then in the whole universe), as Trade
               Assistant 2 reads it? The wiki lists two.
@@ -440,6 +443,31 @@ local function docked_location()
 	if not ok or type(station) ~= "number" or station == 0 then return nil end
 	local sector, n = probe.DecodeStationID(station)
 	return sector * 100 + n
+end
+
+-- #42. GUESS (Trade Assistant 2): GetStationType() is nil at a fixed station
+-- and set on a capital ship; IsDynamicEconomyStation() is true at stations
+-- whose stock follows what players sell (Latos). The wiki does not say
+-- whether they take the station ID, so both ways are shown.
+local function check_station(add)
+	add("--- Station kind: capital ship or dynamic economy? ---")
+	local _, id = try(function() return GetCurrentStationID() end)
+	local function line(label, f)
+		local got, values, n = call_all(f)
+		add("  " .. label .. ": " .. (got and show_all(values, n) or ("ERROR " .. tostring(values[1]))))
+	end
+	line("GetCurrentStationID()", function() return GetCurrentStationID() end)
+	if not docked_location() then
+		add("  not docked; run this at a station or in a capital ship")
+	end
+	line("GetStationName()", function() return GetStationName() end)
+	line("GetStationName(id)", function() return GetStationName(id) end)
+	line("GetStationFaction()", function() return GetStationFaction() end)
+	line("GetStationType()", function() return GetStationType() end)
+	line("GetStationType(id)", function() return GetStationType(id) end)
+	line("IsDynamicEconomyStation()", function() return IsDynamicEconomyStation() end)
+	line("IsDynamicEconomyStation(id)", function() return IsDynamicEconomyStation(id) end)
+	line("GetNumStationMerch()", function() return GetNumStationMerch() end)
 end
 
 local function check_best(add)
@@ -739,6 +767,7 @@ function probe.chat_listener:OnEvent(event, ...)
 end
 
 probe.CHECKS = {
+	{ "station", check_station },
 	{ "best", check_best },
 	{ "crystals", check_crystals },
 	{ "account", check_account },
@@ -765,7 +794,7 @@ function probe.Check(only)
 	local known = only == nil
 	for _, check in ipairs(probe.CHECKS) do known = known or only == check[1] end
 	if not known then
-		msg("Usage: " .. EVO.Cmd("probe") .. " [best|crystals|account]")
+		msg("Usage: " .. EVO.Cmd("probe") .. " [station|best|crystals|account]")
 		return
 	end
 	local lines = probe.CollectChecks(only)

@@ -59,6 +59,8 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 - A stored `max_systems` counts from where you are (`near_sector`, or else where you were last seen; not applied while that is unknown). A `max_systems` given in the request keeps the meaning above.
 - The answer lists what was left out and why (`skipped`: `no_volume`, `space_off`, `excluded`, `too_far`, `unaffordable`).
 
+**Between two stations** (`from_station` and `to_station` both set, [#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)): the best goods to carry from the first to the second. The station filters (spaces, exclusions) and the distance limits (`max_systems`, `max_jumps`, `this_system`) are skipped; item filters and price age still apply. `buy_here` can stand in for `from_station`.
+
 **Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
 Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A) and a penalty for price drops from selling large quantities.

@@ -350,3 +350,60 @@ async def test_routes_page_matches_command(loaded, flags, params):  # noqa: F811
         for r in page["routes"]
     ]
     assert got == command_routes(lines)
+
+
+async def test_between(loaded):  # noqa: F811
+    """#53: the best goods from one station to another."""
+    lines = await ask(loaded, "between", "Ellias", "Stand", "to", "Aeron's", "Patience")
+    assert lines == [
+        "Ellias Stand (Deneb O-3) to Aeron's Patience (Deneb I-12), 0 sys (trade goods, ores),"
+        " free 48 of 60 cu, 152,252 cr:",
+        "[1] Consumer Electronics x48: buy 466 (2 h old), sell 520 (2 h old), +2,592",
+    ]
+    # "to", quotes and capitals are optional; the start of a name or a location will do.
+    for words in (
+        ["ellias", "aeron"],
+        ['"Ellias Stand"', '"Aeron\'s Patience"'],
+        ["Ellias Stand", "Aeron's Patience"],
+        ["Deneb", "O-3", "to", "aeron's"],
+        ["aeron's patience"],  # from where you are docked
+    ):
+        assert await ask(loaded, "between", *words) == lines, words
+    # A full hold is planned as if it were empty.
+    full = {**DOCKED_ELLIAS, "cargo_used": 60}
+    assert "hold 60 cu" in (await ask(loaded, "between", "ellias", "aeron", context=full))[0]
+
+
+async def test_between_errors(loaded):  # noqa: F811
+    async def one(*words, **kw):
+        lines = await ask(loaded, "between", *words, **kw)
+        assert len(lines) == 1, lines
+        return lines[0]
+
+    assert (await one()).startswith("Usage: /evot between")
+    assert (await one("ellias", "-j", "3")).startswith("Usage: /evot between")
+    assert await one("ellias", "ellias") == "Name two different stations."
+    assert 'No two stations found in "nowhere at all"' in await one("nowhere", "at", "all")
+    assert (await one("deneb", "aeron")).startswith('Several stations match "deneb":')
+    space = {**DOCKED_ELLIAS, "docked": False}
+    assert (await one("aeron", context=space)).startswith("Dock first")
+    broke = {**DOCKED_ELLIAS, "credits": 0}
+    assert "not enough credits" in await one("ellias", "aeron", context=broke)
+    assert "known" in await one("aeron", "ellias", "-t", "or")
+
+
+async def test_between_ignores_station_filters(loaded):  # noqa: F811
+    await ask(loaded, "set_filter", "exclude_stations", "+Ellias Stand")
+    assert "Consumer Electronics" in (await ask(loaded, "between", "ellias", "aeron"))[1]
+    await ask(loaded, "set_filter", "exclude_items", "+Consumer Electronics")
+    assert "Consumer" not in "\n".join(await ask(loaded, "between", "ellias", "aeron"))
+
+
+async def test_between_matches_the_page(loaded):  # noqa: F811
+    page = await page_routes(
+        loaded, cargo_cu=48, credits=152252, from_station=ELLIAS, to_station=AERON, group="item"
+    )
+    assert [(r["item_name"], r["profit_per_hold"]) for r in page["routes"]] == [
+        ("Consumer Electronics", 2592)
+    ]
+    assert (page["params"]["from_station"], page["params"]["to_station"]) == (ELLIAS, AERON)
