@@ -1,0 +1,98 @@
+ACCOUNT MESSAGE 1798028167 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 294 credits deducted from your account.
+ACCOUNT MESSAGE 1798028189 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 20100 credits deducted from your account.
+ACCOUNT MESSAGE 1798028206 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 7600 credits deducted from your account.
+ACCOUNT MESSAGE 1798028649 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 28570 credits added to your account.
+ACCOUNT MESSAGE 1798028649 CHAT_MSG_SERVER (argument 1 .msg): 28,570c added to your account.
+ACCOUNT MESSAGE 1798029094 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 9447 credits added to your account.
+ACCOUNT MESSAGE 1798029094 CHAT_MSG_SERVER (argument 1 .msg): 9,447c added to your account.
+ACCOUNT MESSAGE 1798030951 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2304 credits deducted from your account.
+ACCOUNT MESSAGE 1798031208 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 9816 credits added to your account.
+ACCOUNT MESSAGE 1798031208 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o added to your account.
+ACCOUNT MESSAGE 1798031208 CHAT_MSG_SERVER (argument 1 .msg): 9,816c + 2\128\127o added to your account.
+ACCOUNT MESSAGE 1798031749 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 4399 credits deducted from your account.
+ACCOUNT MESSAGE 1798031749 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 3\128\127o deducted from your account.
+ACCOUNT MESSAGE 1798031791 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 461 credits deducted from your account.
+ACCOUNT MESSAGE 1798031791 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o deducted from your account.
+ACCOUNT MESSAGE 1798031951 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 868 credits deducted from your account.
+ACCOUNT MESSAGE 1798031951 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o deducted from your account.
+ACCOUNT MESSAGE 1798031976 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 325 credits deducted from your account.
+ACCOUNT MESSAGE 1798031976 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o deducted from your account.
+ACCOUNT MESSAGE 1798106499 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 20000 credits added to your account.
+ACCOUNT MESSAGE 1798106499 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 3\128\127o added to your account.
+ACCOUNT MESSAGE 1798106499 CHAT_MSG_SERVER (argument 1 .msg): 20,000c + 3\128\127o added to your account.
+ACCOUNT MESSAGE 1798106859 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2 credits deducted from your account.
+ACCOUNT MESSAGE 1798106997 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 3\128\127o added to your account.
+ACCOUNT MESSAGE 1798106997 CHAT_MSG_SERVER (argument 1 .msg): 3\128\127o added to your account.
+ACCOUNT MESSAGE 1798107496 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 50000 credits added to your account.
+ACCOUNT MESSAGE 1798107496 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 4\128\127o added to your account.
+ACCOUNT MESSAGE 1798107496 CHAT_MSG_SERVER (argument 1 .msg): 50,000c + 4\128\127o added to your account.
+ACCOUNT MESSAGE 1798107496 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 560 credits deducted from your account.
+ACCOUNT MESSAGE 1798108176 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 10252 credits deducted from your account.
+ACCOUNT MESSAGE 1798108341 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 36327 credits added to your account.
+ACCOUNT MESSAGE 1798108341 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 6\128\127o added to your account.
+ACCOUNT MESSAGE 1798108341 CHAT_MSG_SERVER (argument 1 .msg): 36,327c + 6\128\127o added to your account.
+ACCOUNT MESSAGE 1798108580 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 30150 credits deducted from your account.
+ACCOUNT MESSAGE 1798108730 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 42946 credits added to your account.
+ACCOUNT MESSAGE 1798108730 CHAT_MSG_SERVER (argument 1 .msg): 42,946c added to your account.
+ACCOUNT MESSAGE 1798109558 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 10718 credits deducted from your account.
+ACCOUNT MESSAGE 1798109741 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 36384 credits added to your account.
+ACCOUNT MESSAGE 1798109741 CHAT_MSG_SERVER (argument 1 .msg): 36,384c added to your account.
+ACCOUNT MESSAGE 1798109758 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 583 credits added to your account.
+ACCOUNT MESSAGE 1798109758 CHAT_MSG_SERVER (argument 1 .msg): 583c added to your account.
+ACCOUNT MESSAGE 1798109769 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 830 credits added to your account.
+ACCOUNT MESSAGE 1798109769 CHAT_MSG_SERVER (argument 1 .msg): 830c added to your account.
+ACCOUNT MESSAGE 1798110103 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798110103 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798111086 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5 credits deducted from your account.
+ACCOUNT MESSAGE 1798111230 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798111230 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798111673 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 10\128\127o added to your account.
+ACCOUNT MESSAGE 1798111673 CHAT_MSG_SERVER (argument 1 .msg): 10\128\127o added to your account.
+ACCOUNT MESSAGE 1798112102 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798112102 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798113774 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798113774 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798114331 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798114331 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798114468 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): Great work, <me>. Thanks much. Keep an eye out for other missions we may post in Mining stations.\010\010* 70000 credits added to your account\010\010<button title="Complete this Mission" msg="" expand="NO" action="Cont"/>
+ACCOUNT MESSAGE 1798114468 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 70000 credits added to your account.
+ACCOUNT MESSAGE 1798114468 CHAT_MSG_SERVER (argument 1 .msg): 70,000c added to your account.
+ACCOUNT MESSAGE 1798114930 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 483 credits deducted from your account.
+ACCOUNT MESSAGE 1798114943 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 382 credits added to your account.
+ACCOUNT MESSAGE 1798114943 CHAT_MSG_SERVER (argument 1 .msg): 382c added to your account.
+ACCOUNT MESSAGE 1798115333 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115333 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115559 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115559 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115679 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115679 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115727 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115727 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115820 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115820 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115820 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 350 credits added to your account.
+ACCOUNT MESSAGE 1798115820 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115820 CHAT_MSG_SERVER (argument 1 .msg): 350c + 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115929 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798115929 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116085 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116085 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116233 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o added to your account.
+ACCOUNT MESSAGE 1798116233 CHAT_MSG_SERVER (argument 1 .msg): 2\128\127o added to your account.
+ACCOUNT MESSAGE 1798116389 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 350 credits added to your account.
+ACCOUNT MESSAGE 1798116389 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116389 CHAT_MSG_SERVER (argument 1 .msg): 350c + 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116646 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116646 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116761 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116761 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116918 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116918 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116988 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116988 CHAT_MSG_SERVER (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116988 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 350 credits added to your account.
+ACCOUNT MESSAGE 1798116988 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798116988 CHAT_MSG_SERVER (argument 1 .msg): 350c + 1\128\127o added to your account.
+ACCOUNT MESSAGE 1798117201 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 199 credits deducted from your account.
+ACCOUNT MESSAGE 1798117425 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 325 credits deducted from your account.
+ACCOUNT MESSAGE 1798117425 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o deducted from your account.

@@ -25,6 +25,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 - **State in the URL.** Filters and selections live in the address, so a view can be bookmarked or reopened after a restart.
 - **Live by default.** Views refresh when new data arrives over `WS /live`, without losing the user's place.
 - **Honest empty states.** When there is no data yet, say what to do in game to get it (for example "dock at a station to record its prices").
+- **Matching versions.** A warning on every page says when the plugin that connected last has another version than the back end (`plugin_version` in `/health`).
 - **Same numbers as the API.** The UI does no analysis of its own; route ranking and totals come from the API so the browser, `/docs` and in-game commands always agree.
 
 ## Views
@@ -34,7 +35,7 @@ Run a play session with the browser open beside the game, and see at a glance wh
 3. **Market board** (`#/market`): pick a system (default: the one you are docked in) to see the latest prices per station, shaded by age, as "charges you" and "pays you". Since Phase 4 each station is a section that starts collapsed, showing its number of prices and the age of the newest; Expand all and Collapse all sit above, and what is open is remembered.
 4. **Price history** (`#/history`): a chart per item and station, buy (dashed) and sell (solid) prices as steps; best-price reports are separate triangles.
 5. **Producer map** (`#/producers`): the API's classes (produces, sells, buys, pays a premium), filtered by item name and system. Since Phase 4 it is a tree: one row per item with the number of stations in each class, opening to the classes, and each class to its stations with their price ([shared-filters.md](shared-filters.md#part-2-tree-layout)). Before that it was a commodity × station grid, too wide for a window beside the game.
-6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value (since Phase 4 grouped by trade goods, ores and gear with totals, and a name search where words match in any order); trades and totals over the last day, 7 days, 30 days or everything.
+6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value (since Phase 4 grouped by trade goods, ores and gear with totals, and a name search where words match in any order); trades and totals over the last day, 7 days, 30 days or everything. The ledger's Sector column shows the station and its sector when docked, and only the sector in space.
 7. Later: a **universe map** with routes drawn on it.
 
 ## Shared filters and tree layout (Phase 4)

@@ -1,5 +1,6 @@
 import { useApi, type S } from "./api/client";
 import { FilterBar } from "./components/FilterBar";
+import { VersionWarning } from "./components/VersionWarning";
 import { useLive, type LiveStatus } from "./lib/live";
 import { buildHash, useHash } from "./lib/router";
 import { DockPanel } from "./views/DockPanel";
@@ -59,6 +60,7 @@ export function App() {
       </header>
       <FilterBar />
       <main>
+        <VersionWarning health={health.data} />
         <View />
       </main>
       <footer className="muted small">
