@@ -322,7 +322,7 @@ class BadValue(ValueError):
     """A value typed for a filter that cannot be used; the message says why."""
 
 
-def _strip_quotes(v: str) -> str:
+def strip_quotes(v: str) -> str:
     v = v.strip()
     if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
         v = v[1:-1].strip()
@@ -337,12 +337,12 @@ def _change_list(current: list[str], value: str, word=None) -> list[str]:
     if value.lower() in ("none", "clear"):
         return []
     if value[:1] in "+-" and len(value) > 1:
-        names = [word(_strip_quotes(v)) for v in value[1:].split(",") if v.strip()]
+        names = [word(strip_quotes(v)) for v in value[1:].split(",") if v.strip()]
         if value[0] == "+":
             return current + [n for n in names if n.lower() not in {c.lower() for c in current}]
         drop = {n.lower() for n in names}
         return [c for c in current if c.lower() not in drop]
-    return [word(_strip_quotes(v)) for v in value.split(",") if v.strip()]
+    return [word(strip_quotes(v)) for v in value.split(",") if v.strip()]
 
 
 def change(filters: Filters, key: str, value: str) -> Filters:
@@ -356,7 +356,7 @@ def change(filters: Filters, key: str, value: str) -> Filters:
     key = key.strip().lower()
     if key not in FILTER_NAMES:
         raise BadValue(f"{key} is not a filter. Filters: {', '.join(FILTER_NAMES)}")
-    value = _strip_quotes(value)
+    value = strip_quotes(value)
     data = filters.model_dump()
     if key in ("max_systems", "max_jumps"):
         if value.lower() in _CLEAR:

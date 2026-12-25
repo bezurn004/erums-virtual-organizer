@@ -59,7 +59,7 @@ Price changes while docked are sent as `station_snapshot` with `reason` `price_u
 
 ## Protocol v2: queries (Phase 3)
 
-v2 adds one type, `query`, for the `/evot routes`, `here`, `best` and `/evo stock`, `ledger` commands ([decision 0013](decisions/0013-in-game-query-commands.md), [in-game-commands.md](specs/in-game-commands.md)). Only queries are sent as `"v": 2`; every event above is still sent as v1, so a plugin of this version does not lose data if it talks to an older back end. The server accepts both versions; a `query` with `"v": 1` is nacked.
+v2 adds one type, `query`, for the `/evot routes`, `between` (0.9.0), `here`, `best` and `/evo stock`, `ledger` commands ([decision 0013](decisions/0013-in-game-query-commands.md), [in-game-commands.md](specs/in-game-commands.md)). Only queries are sent as `"v": 2`; every event above is still sent as v1, so a plugin of this version does not lose data if it talks to an older back end. The server accepts both versions; a `query` with `"v": 1` is nacked.
 
 | `type` | When | Payload |
 |---|---|---|

@@ -87,7 +87,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | Command | What it does |
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
-| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
+| `/evod probe` | Check what the game says about this station's kind, best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 
@@ -98,10 +98,11 @@ These show the best stations and goods for your trade routes.
 | Command | What it does |
 | --- | --- |
 | `/evot best <item>` | The cheapest sellers and best payers for one item (`/evot best silk`) |
+| `/evot between <A> to <B>` | The best goods to carry from one station to another (`/evot between kannik hold to latos m-7`); with one station, from where you are docked |
 | `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
 | `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
 
-The query commands (`/evot routes`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+The query commands (`/evot routes`, `between`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
 
 If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { mockApi, renderWithClient, ROUTE, ROUTES } from "../test/util";
 import { RoutePlanner } from "./RoutePlanner";
 
@@ -128,4 +128,53 @@ test("buy here while in space explains itself", async () => {
   window.location.hash = "#/routes?buy_here=true";
   renderWithClient(<RoutePlanner />);
   expect(await screen.findByText(/buy_here needs you docked/)).toBeInTheDocument();
+});
+
+const STATIONS = [
+  { station_id: 208641, name: "Ellias Stand", location: "Deneb O-3", items_priced: 9 },
+  { station_id: 243969, name: "Aeron's Patience", location: "Deneb I-12", items_priced: 2 },
+  { station_id: 5, name: "Kannik Hold", location: "Verasi C-4", items_priced: 0 },
+];
+const lastRoutes = (calls: string[]) => calls.filter((c) => c.startsWith("/routes")).at(-1);
+
+test("pick two stations, then swap them for the way back", async () => {
+  const calls = mockApi({ "/stations": STATIONS, "/routes": ROUTES });
+  renderWithClient(<RoutePlanner />);
+  await screen.findByText("Consumer Electronics");
+  fireEvent.click(screen.getByLabelText("Buy at the station I'm docked at"));
+  const buy = screen.getByLabelText("Buy at");
+  const sell = screen.getByLabelText("Sell at");
+  // Choosing a suggestion fills in its whole label.
+  fireEvent.change(buy, { target: { value: "Ellias Stand (Deneb O-3)" } });
+  // A name or location typed by hand counts when you leave the box.
+  fireEvent.change(sell, { target: { value: "deneb i-12" } });
+  fireEvent.blur(sell);
+  expect(sell).toHaveValue("Aeron's Patience (Deneb I-12)");
+  expect(window.location.hash).toBe("#/routes?from_station=208641&to_station=243969");
+  expect(await screen.findByText(/best goods to carry between/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(lastRoutes(calls)).toMatch(/from_station=208641&to_station=243969/),
+  );
+
+  fireEvent.click(screen.getByText("⇄ Swap"));
+  expect(buy).toHaveValue("Aeron's Patience (Deneb I-12)");
+  expect(sell).toHaveValue("Ellias Stand (Deneb O-3)");
+  await waitFor(() =>
+    expect(lastRoutes(calls)).toMatch(/from_station=243969&to_station=208641/),
+  );
+
+  // An unknown name goes back to the last choice; Any stations clears both.
+  fireEvent.change(buy, { target: { value: "Nowhere" } });
+  fireEvent.blur(buy);
+  expect(buy).toHaveValue("Aeron's Patience (Deneb I-12)");
+  fireEvent.click(screen.getByText("Any stations"));
+  expect(buy).toHaveValue("");
+  expect(window.location.hash).toBe("#/routes");
+});
+
+test("a picked station without prices says so", async () => {
+  mockApi({ "/stations": STATIONS, "/routes": { ...ROUTES, routes: [] } });
+  window.location.hash = "#/routes?from_station=208641&to_station=5";
+  renderWithClient(<RoutePlanner />);
+  expect(await screen.findByText(/No prices are recorded yet at Kannik Hold/)).toBeInTheDocument();
 });

@@ -114,6 +114,7 @@ A proper backup script is planned for Phase 5.
 | `/evo connect` | Connect to the back end now, without waiting for the next retry |
 | `/evo disconnect` | Stop sending. Recording goes on; updates wait until `/evo connect` |
 | `/evot routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-t tg,or` (trade goods, ores) |
+| `/evot between <A> to <B>` | The best goods to carry from station A to station B, for example when a mission sends you there. Use names or locations; the start is enough (`/evot between ellias to aeron`). With one station, the trip starts where you are docked. Your range, spaces and left-out stations don't count, because you named both; item types and price age do. Flag: `-t` |
 | `/evot here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
 | `/evot best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
 | `/evo stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
@@ -124,7 +125,7 @@ A proper backup script is planned for Phase 5.
 | `/evo settings` | List the plugin's own saved settings |
 | `/evo set <key> <value>` | Change a setting (table below) or a filter, for example `/evo set spaces safe` |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat. `/evod dump all` prints every item |
-| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions, for development. Each run is added to `settings/<character>/system4772notes.txt` |
+| `/evod probe` | Check what the game says about this station's kind (fixed, capital ship, dynamic economy), best prices, crystal prices and subscriptions, for development. `/evod probe station` runs only the first. Each run is added to `settings/<character>/system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
 | `/evod events save` | Save the last 1,000 events to a file |
@@ -141,7 +142,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.8.2
+EVO 0.9.0
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
@@ -203,7 +204,7 @@ Changing `capture_enabled`, `backend_host` or `backend_port` reconnects at once.
 
 ## 6. Using the web UI and the API
 
-Open **http://127.0.0.1:8000/** for the web UI; its pages are listed in the [README](../README.md#see-your-data). Put the browser beside the game: it is laid out for a window about 600 pixels wide. The dot at the top right says `live` when the page receives updates as you play: it then refreshes by itself a few seconds after you dock, trade or jump. The **Filters** line under the tabs shows your shared filters (see [section 5](#5-in-game-commands) above); click it to change them. A page's own boxes (cargo, credits, max systems, price age) change only that page, are kept in the address so you can bookmark a page with them, and "Reset to my filters" clears them. On the route planner and the dock panel, each trade good has one row showing its best route; click the row (or press Enter on it) to see the other routes for that good, and use **Expand all** or **Collapse all** above the table. To check an in-game `/evot routes` answer in the browser, tick the same boxes on the route planner ("This system only" for `-l`, "Buy at the station I'm docked at" for `-bl`, Trade goods and Ores for `-t`) and enter your free cargo space and credits, which the command takes from the game. The Market page opens one station at a time the same way, and the Stock page groups what you own into trade goods, ores and gear, with a search box (words in any order: `ore prem` finds "Premium Ferric Ore"). The Producers page works the same way: open an item to see how its stations are classed (produces, sells, pays a premium, buys), then open a class to list those stations with their price. What you opened stays open while you browse and after a reload.
+Open **http://127.0.0.1:8000/** for the web UI; its pages are listed in the [README](../README.md#see-your-data). Put the browser beside the game: it is laid out for a window about 600 pixels wide. The dot at the top right says `live` when the page receives updates as you play: it then refreshes by itself a few seconds after you dock, trade or jump. The **Filters** line under the tabs shows your shared filters (see [section 5](#5-in-game-commands) above); click it to change them. A page's own boxes (cargo, credits, max systems, price age) change only that page, are kept in the address so you can bookmark a page with them, and "Reset to my filters" clears them. On the route planner and the dock panel, each trade good has one row showing its best route; click the row (or press Enter on it) to see the other routes for that good, and use **Expand all** or **Collapse all** above the table. To see what to carry between two stations, fill in **Buy at** and **Sell at** (type part of a name and pick a suggestion); **Swap** turns the trip around for the way back, and **Any stations** clears both. To check an in-game `/evot routes` answer in the browser, tick the same boxes on the route planner ("This system only" for `-l`, "Buy at the station I'm docked at" for `-bl`, Trade goods and Ores for `-t`) and enter your free cargo space and credits, which the command takes from the game. The Market page opens one station at a time the same way, and the Stock page groups what you own into trade goods, ores and gear, with a search box (words in any order: `ore prem` finds "Premium Ferric Ore"). The Producers page works the same way: open an item to see how its stations are classed (produces, sells, pays a premium, buys), then open a class to list those stations with their price. What you opened stays open while you browse and after a reload.
 
 Open http://127.0.0.1:8000/docs: every question the API answers is listed there with a **Try it out** button. The everyday ones are in the [README](../README.md#see-your-data). Remember that `buy_price` is what a station charges you and `sell_price` is what it pays you.
 

@@ -122,6 +122,7 @@ class RouteParamsOut(BaseModel):
     allow_serco: bool = Field(description="Deprecated: Serco is in spaces")
     sort: str
     from_station: int | None = Field(None, description="Set by from_station or buy_here")
+    to_station: int | None = None
     types: str | None = None
 
 

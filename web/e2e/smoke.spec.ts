@@ -38,6 +38,18 @@ test("every page loads", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("best goods between two chosen stations, and back", async ({ page }) => {
+  await page.goto("/#/routes?max_age_days=100000");
+  await page.getByLabel("Buy at", { exact: true }).fill("Ellias Stand");
+  await page.getByLabel("Sell at", { exact: true }).fill("Aeron's Patience");
+  await page.getByLabel("Sell at", { exact: true }).press("Enter");
+  await expect(page.getByText(/best goods to carry between/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "routes" })).toContainText("Consumer Electronics");
+  await page.getByRole("button", { name: /Swap/ }).click();
+  await expect(page.getByLabel("Buy at", { exact: true })).toHaveValue(/^Aeron's Patience/);
+  await expect(page.getByText(/Nothing is known to make a profit|No prices are recorded/)).toBeVisible();
+});
+
 test("the API's own pages still work beside the app", async ({ request }) => {
   expect((await request.get("/health")).ok()).toBe(true);
   expect((await request.get("/docs")).ok()).toBe(true);

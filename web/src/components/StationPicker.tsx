@@ -1,0 +1,71 @@
+import { useId, useState } from "react";
+import type { S } from "../api/client";
+
+type Summary = S["StationSummary"];
+
+export const stationLabel = (s: Summary) => `${s.name} (${s.location})`;
+
+/** The station typed, by its full label, or by its name or location when only
+ * one station has it. */
+export function findStation(stations: Summary[], typed: string): Summary | undefined {
+  const t = typed.trim().toLowerCase();
+  if (!t) return undefined;
+  const label = stations.find((s) => stationLabel(s).toLowerCase() === t);
+  if (label) return label;
+  const same = stations.filter(
+    (s) => s.name?.toLowerCase() === t || s.location?.toLowerCase() === t,
+  );
+  return same.length === 1 ? same[0] : undefined;
+}
+
+/** A text box that suggests stations as you type; the value is a station ID. */
+export function StationPicker({
+  label,
+  stations,
+  value,
+  onChange,
+}: {
+  label: string;
+  stations: Summary[];
+  value: string | undefined;
+  onChange: (stationId: string | undefined) => void;
+}) {
+  const list = useId();
+  const chosen = stations.find((s) => String(s.station_id) === value);
+  const shown = chosen ? stationLabel(chosen) : value ? `Station ${value}` : "";
+  // What is being typed, until it names a station; otherwise the choice shows.
+  const [draft, setDraft] = useState<string>();
+
+  const type = (typed: string) => {
+    // Only a whole label is taken while typing: "Ellias" may not be finished.
+    const s = stations.find((x) => stationLabel(x) === typed);
+    setDraft(s || !typed ? undefined : typed);
+    if (s || !typed.trim()) onChange(s && String(s.station_id));
+  };
+  const settle = () => {
+    if (draft === undefined) return;
+    const s = findStation(stations, draft);
+    if (s) onChange(String(s.station_id));
+    setDraft(undefined);
+  };
+
+  return (
+    <label className="station-picker">
+      {label}
+      <input
+        type="search"
+        list={list}
+        value={draft ?? shown}
+        placeholder="any station"
+        onChange={(e) => type(e.target.value)}
+        onBlur={settle}
+        onKeyDown={(e) => e.key === "Enter" && settle()}
+      />
+      <datalist id={list}>
+        {stations.map((s) => (
+          <option key={s.station_id} value={stationLabel(s)} />
+        ))}
+      </datalist>
+    </label>
+  );
+}

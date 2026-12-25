@@ -1,7 +1,7 @@
 --[[
   EVO - in-game query commands (Phase 3, protocol v2).
 
-  /evot routes, here, best <item>, stock, ledger, /evo filters and
+  /evot routes, between, here, best <item>, stock, ledger, /evo filters and
   /evo set <filter> (0.7.0) ask the back end over
   the existing connection and print the chat lines it sends back
   (docs/specs/in-game-commands.md). The back end parses the flags and does
@@ -62,7 +62,7 @@ local function finish()
 	query.pending = nil
 end
 
--- name: routes | here | best | stock | ledger | filters | set_filter;
+-- name: routes | between | here | best | stock | ledger | filters | set_filter;
 -- args: the words after it. opts (optional): quiet = true prints nothing
 -- (not even errors) and never replaces a query still waiting;
 -- on_lines = function(lines) also gets the answer.
