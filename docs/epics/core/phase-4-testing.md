@@ -205,10 +205,9 @@ This replaces the 0.8.1 recheck. Kills, mining, missions and combat bonuses don'
 6. Only if you were going to anyway, buy something that costs crystals. **Expect:** a red minus in the Crystals column of that purchase.
 7. Type `/evod probe account` again. **Expect:** `GetCrystal()` changed by exactly what the ledger's Crystals column added since step 3.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3 and 7, `GetCrystal()` before and after:
-   - 4:
-   - 5:
-   - 6:
+Results: passed as far as possible (Blair, 2026-12-24). The rest waits for crystals to return: [#64](https://github.com/bezurn004/erums-virtual-organizer/issues/64).
+   - 1: The warning showed (plugin 0.8.0, back end 0.8.2), the wrong rows were gone, and the Crystals total was +49.
+   - 2: The probe's first line says plugin 0.8.2.
+   - 3 and 7, `GetCrystal()` before and after: 123, then 124 after a payment of 58,282 credits and 1 crystal. 123 is also what the replayed lines predict (78 + 47 earned - 2 spent).
+   - 4: Not reported for the ledger. The notes file has a payment for credits only (67,919).
+   - 5 and 6: Not possible. The game's free-access period had started, and nothing costs or pays crystals during it.
