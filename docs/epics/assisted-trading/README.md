@@ -1,6 +1,6 @@
 # Assisted trading epic
 
-- **Status:** Planned. Starts after core Phase 3. [Decision 0015](../../decisions/0015-assisted-trading.md) accepted 2026-12-15.
+- **Status:** Planned. Can start now: core Phase 3 is complete. [Decision 0015](../../decisions/0015-assisted-trading.md) accepted 2026-12-15.
 
 ## Goal
 
@@ -21,7 +21,9 @@ From [decision 0015](../../decisions/0015-assisted-trading.md):
 |---|---|
 | [A1](phase-a1.md) | Plot routes: `-n N` on the query commands sets the PDA course |
 | [A2](phase-a2.md) | Player-confirmed buy and sell at a station |
-| [A3](phase-a3.md) | Trade plans from the web UI, carried out stop by stop with confirmation |
-| [A4](phase-a4.md) | Multi-stop route planning and auto-nav |
+| [A3](phase-a3.md) | Trade plans the player builds, in the web UI or by command, carried out stop by stop with confirmation |
+| [A4](phase-a4.md) | Multi-stop routes that EVO suggests (A > B > C > A), with the next stop plotted automatically |
+
+"Auto-nav" in this epic means plotting the next stop in the PDA. The player still flies (see Rules).
 
 Commands, consignment stages and edge cases: [specs/in-game-commands.md](../../specs/in-game-commands.md#consignments-evot-choose-assisted-trading-epic). Feasibility notes for each piece: [decision 0013, review section](../../decisions/0013-in-game-query-commands.md#review-feasibility-and-implementation-claude-2026-12-15).

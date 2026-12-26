@@ -61,7 +61,7 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 
 **Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
-Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A) and a penalty for price drops from selling large quantities.
+Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A, [assisted trading A4](../epics/assisted-trading/phase-a4.md)) and a penalty for price drops from selling large quantities.
 
 ## Producer map
 

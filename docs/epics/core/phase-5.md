@@ -1,34 +1,61 @@
-# Core epic, Phase 5: Entity pages
+# Core epic, Phase 5: entity data and pages
 
-- **Epic:** [Core: entity pages](README.md)
-- **Status:** Planned
+- **Epic:** [Core: market data and analysis](README.md)
+- **Status:** Planned. Starts when [Phase 4](phase-4.md) is finished. [Phase 6](phase-6.md) (station pages) builds on it.
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
-The goal of this epic is to be able to create a view of each item in the game and have the data available in the database. Each entity will have their own static page content along with dynamic data when it makes sense. The scope of this probe is limited to items that are available in the station interface and are not universe wide or part of special missions and events.
+## Goal
 
-Example of static data: statistics for ships, weapons, trade goods
+Give every kind of thing a player meets in a station (an **entity**) its data in the database and its own page. A page has static facts, such as a ship's statistics, and live data where it helps, such as where the ship is sold and for how much.
 
-## Categories of items
-    - Trade goods
-    - Ores (standard and premium)
-    - Ships
-    - Addons (small, large, other)
-    - Character attributes (licenses, faction ratings, achievements)
-    - Mission lists
+**Scope:** what the game shows while docked. Missions and factions are captured here as the station shows them; what they lead to belongs to the Missions and Universe epics ([where each piece lives](../README.md#what-belongs-where)).
 
-## Backend and Data Ingestion
-- [ ] Bulk import: From the prototype spreadsheet, or from the VO Wiki a list of objects.
-- [ ] Database: Build object schema for each item type
-- [ ] In-game probe round: item class numbers (`GetInventoryItemClassType`/`SubType`), faction IDs and the player's standings (including UIT corporations), and the events that come with repairs, ship purchases, mission payouts and `/givemoney`. Results go in [api-findings.md](../../api-findings.md).
-- [ ] Query flags that depend on the probe: `-s` (routes that are safe for your standings), `stock -t` (item categories), ledger categories beyond trade.
+## Entities
 
-## Web UI
-- [ ] Build template page for each item type
-- [ ] Determine what dynamic page would be useful on each static page
+| Entity | Static facts | Live data | What we know today |
+|---|---|---|---|
+| Trade goods | volume, mass, description | prices, shortages | Seeded and captured |
+| Ores (standard and premium) | as trade goods | prices | Seeded and captured |
+| Ships | statistics, licences needed, description | price, crystal price, where sold | The plugin reads them on docking but does not send them |
+| Addons (small, large, other) | as ships | as ships | As ships |
+| Factions | name, description | your standing | Only a station's faction number |
+| Character | none | licences, standings, achievements | Name, credits and ship |
+| Missions | name, category, description | which stations offer them | Nothing yet |
 
-## In-game
-This epic is currently planned with no in-game integration, as the entities are displayed in the game's interface as they are interacted with.
+## Steps
 
-## Exit Criteria
-Backend has been populated, in-game probes are 100% complate for non-training station types
+Each step needs the one before it. A step can be several pull requests, one per entity.
+
+### 1. Probe the game
+
+Results go in [api-findings.md](../../api-findings.md). The calls named here appear in other plugins' documentation; we have not tested them.
+
+- [ ] Ships and addons: every field of `GetStationMerchInfo` for one of each type. Phase 0 already saw `desc`, `longdesc`, `extendeddesc`, `neededlevels`, `prereqs` and `price2`. Find out whether ship statistics are fields or only text.
+- [ ] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType`.
+- [ ] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding`.
+- [ ] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls.
+- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)).
+- [ ] The events that come with repairs, ship purchases, mission payouts and `/givemoney`.
+
+### 2. Capture and store
+
+- [ ] A spec for the entity data: tables, messages and API.
+- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)).
+- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking.
+- [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
+
+### 3. Use the new data in what exists
+
+- [ ] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out.
+- [ ] `stock -t` and `-t sc`: filter by item category.
+- [ ] Ledger categories beyond trade, starting with repairs ([#18](https://github.com/bezurn004/erums-virtual-organizer/issues/18)).
+
+### 4. Web UI pages
+
+- [ ] One page template per entity type, reached from any item name in the web UI.
+- [ ] Decide which live data belongs on each page.
+
+No new in-game commands: the game already shows these things as the player meets them.
+
+**Exit check:** after docking at one station of each nation and one in Grayspace, every ship, addon, trade good, ore and mission they offer is in the database and opens its own page, and the character's licences and standings match the game. Training stations do not count.
