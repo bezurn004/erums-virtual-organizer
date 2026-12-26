@@ -35,13 +35,13 @@ This project follows the working habits that professional software teams use. Ea
 | Label | Meaning |
 |---|---|
 | `bug`, `enhancement`, `documentation`, `question` | Kind of work |
-| `epic:core`, `epic:assisted-trading`, `epic:mining` | Which [epic](epics/README.md) it belongs to |
+| `epic:core`, `epic:assisted-trading`, `epic:mining`; one for each new epic when its first issue is opened | Which [epic](epics/README.md) it belongs to |
 | `area:plugin`, `area:backend`, `area:web-ui`, `area:ci` | Which part of the code it touches |
 | `needs-spec` | Needs a spec or decision before anyone builds it |
 | `good first issue` | Small and self-contained; good for a newcomer |
 | `dependencies` | Opened by Dependabot |
 
-**Milestones** are the phases: "Core Phase 3: web UI", "Core Phase 4: deeper analysis", and so on. An issue with no milestone is in the **backlog**: wanted, but not scheduled. When you plan a phase, move backlog issues into its milestone. The milestone page then shows progress as a percentage of closed issues.
+**Milestones** are the phases: "Core Phase 3: web UI", "Core Phase 4: web UI enhancements and deeper market data", and so on. An issue with no milestone is in the **backlog**: wanted, but not scheduled. When you plan a phase, move backlog issues into its milestone. The milestone page then shows progress as a percentage of closed issues.
 
 ## Projects board
 

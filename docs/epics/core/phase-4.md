@@ -1,7 +1,7 @@
-# Core epic, Phase 4: deeper analysis
+# Core epic, Phase 4: web UI enhancements and deeper market data
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** Planned
+- **Status:** In progress
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
@@ -27,15 +27,25 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 - [ ] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)).
 - [x] Rebrand to Erum's Virtual Organizer (EVO) with `/evo`, `/evot`, `/evom`, `/evos` and `/evod` ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46), [decision 0017](../../decisions/0017-rebrand-to-evo.md)). Done in 0.6.0; upgrade steps in the [user guide](../../user-guide.md#7-upgrade-from-vendettatrade-to-evo).
 
-Then:
+Remaining, beside the open items above:
 
+- [ ] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)). Needed by the station pages in Phase 6.
+- [ ] Record credits paid in space in the ledger ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
 - [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space (a route whose path crosses Grayspace is flagged, never left out; from [#51](https://github.com/bezurn004/erums-virtual-organizer/issues/51)).
 - [ ] Price-recovery estimates after large sales.
-- [ ] Multi-stop loop planner (A > B > C > A), building on round trips.
-- [ ] Universe map.
-- [ ] In-game probe round: item class numbers (`GetInventoryItemClassType`/`SubType`), faction IDs and the player's standings (including UIT corporations), and the events that come with repairs, ship purchases, mission payouts and `/givemoney`. Results go in [api-findings.md](../../api-findings.md).
-- [ ] Query flags that depend on the probe: `-s` (routes that are safe for your standings), `stock -t` (item categories), ledger categories beyond trade.
 
-Mining moved to its own [epic](../mining/README.md).
+## Moved out of this phase (2026-12-26)
 
-**Exit check:** routes account for jumps and risk, and a multi-stop loop can be planned in the browser.
+Phase 4 had become a list of every new idea. These items now live where they fit ([what belongs where](../README.md#what-belongs-where)):
+
+| Item | New home |
+|---|---|
+| Probe of item classes, standings and payment events, and the flags that need it (`-s`, `stock -t`, ledger categories) | [Phase 5](phase-5.md) |
+| Station page ([#61](https://github.com/bezurn004/erums-virtual-organizer/issues/61)) | [Phase 6](phase-6.md) |
+| Multi-stop loop planner (A > B > C > A) | [Assisted trading A4](../assisted-trading/phase-a4.md) |
+| Universe map | [Universe epic](../universe/README.md) |
+| Mining | [Mining epic](../mining/README.md) |
+
+New ideas go to the epic they fit, or to the backlog as an issue, not onto this list.
+
+**Exit check:** routes account for jumps and risk, and the best round trip (A > B > A) can be found in the browser and in game.
