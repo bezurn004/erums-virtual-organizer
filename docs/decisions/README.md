@@ -33,3 +33,4 @@ A decision is never edited to say something different. To change one, write a ne
 | [0015](0015-assisted-trading.md) | Allow player-confirmed navigation and trading in an assisted-trading epic | Accepted |
 | [0016](0016-shared-filters-and-tree-layout.md) | Keep shared filters in the back end; show long lists as trees | Accepted |
 | [0017](0017-rebrand-to-evo.md) | Rebrand to Erum's Virtual Organizer (EVO) with commands split by domain | Proposed |
+| [0018](0018-crystals-from-chat.md) | Record crystals from the game's payment messages (protocol v3) | Accepted |

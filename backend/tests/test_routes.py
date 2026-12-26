@@ -213,6 +213,24 @@ def test_ledger_totals():
     }
 
 
+def test_crystals_are_matched_to_their_trade():
+    at = datetime(2026, 12, 22, 10, 0, 0, tzinfo=UTC)
+    pay = markets.CrystalPayment
+    trades = [(at, -5000), (at, 84997), (at + timedelta(minutes=5), 84997)]
+    payments = [
+        pay(at + timedelta(seconds=1), 10, 84997),  # the sale
+        pay(at + timedelta(seconds=2), 1, 17774),  # a mission: no such trade
+        pay(at + timedelta(seconds=3), 2, 0),  # crystals only
+        pay(at + timedelta(minutes=2), 3, 84997),  # same credits, minutes away
+        pay(at, -3, -5000),  # a purchase
+    ]
+    matched, alone = markets.match_crystals(trades, payments)
+    assert (matched, alone) == ({1: 10, 0: -3}, [1, 2, 3])
+    # Credits that no transaction shows, unless another trade may include them.
+    assert markets.unrecorded_credits(pay(at, 4, 50000), trades, matched) == 50000
+    assert markets.unrecorded_credits(pay(at, 4, 50000), trades, {0}) == 0
+
+
 # System hops (Phase 3, for the in-game -j flag) ------------------------------
 
 # Deneb is system 4 (sectors 769-1024); system 5 starts at sector 1025 and

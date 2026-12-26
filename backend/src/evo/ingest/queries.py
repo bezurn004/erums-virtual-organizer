@@ -675,6 +675,9 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
     if t["other_credit_changes"]:
         other = t["other_credit_changes"]
         out.append(f"Other: {gain(signed(other), other)}")
+    if t["net_crystals"]:
+        crystals = t["net_crystals"]
+        out.append(f"Crystals: {gain(signed(crystals), crystals)}")
     return out
 
 

@@ -18,7 +18,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 | `/evot` | Trade | `routes`, `here`, `best`; later `choose`, `go`, `plan` |
 | `/evom` | Mining | none yet |
 | `/evos` | Missions | none yet |
-| `/evod` | Debug, for testing and troubleshooting | `dump`, `ping`, `events` |
+| `/evod` | Debug, for testing and troubleshooting | `dump`, `probe`, `ping`, `events` |
 
 `/<command> help` lists that command's words. A word typed under the wrong command is not run; the answer names the right one (`/evo routes` says `routes is under /evot: /evot routes`). The old `/vtrade` stays for one release (0.6.x): it runs the word and names its new command. The back end's usage and hint lines use the new names.
 
@@ -161,6 +161,8 @@ Last 2 days: +18,540 cr
 Trade: +21,300 (6 sales, 4 buys; best Silksteel +12,194)
 Repairs: -1,860   Ammo: -400   Other: -500
 ```
+
+Since 0.8.0 a last line, `Crystals: +11`, shows the crystals received less those spent in the period, unless that is 0.
 
 Edge case: a period with nothing recorded prints `Nothing recorded in the last 2 days.`
 

@@ -7,6 +7,12 @@ import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, dateTime, signed } from "../lib/format";
 import { useHash } from "../lib/router";
 
+/** A gain in green, a loss in red, a dash for no change. */
+function Change({ value }: { value: number }) {
+  if (value === 0) return <>—</>;
+  return <span className={value < 0 ? "neg" : "pos"}>{signed(value)}</span>;
+}
+
 const col = createColumnHelper<S["LedgerEntry"]>();
 const columns = [
   col.accessor("ts", { header: "When", cell: (c) => dateTime(c.getValue()) }),
@@ -16,17 +22,25 @@ const columns = [
   col.accessor("unit_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
   col.accessor("credits_change", {
     header: "Credits",
-    cell: (c) => <span className={c.getValue() < 0 ? "neg" : "pos"}>{signed(c.getValue())}</span>,
+    cell: (c) => <Change value={c.getValue()} />,
+  }),
+  col.accessor("crystals_change", {
+    header: "Crystals",
+    cell: (c) => <Change value={c.getValue()} />,
   }),
   col.accessor("profit", {
     header: "Profit",
     cell: (c) => signed(c.getValue()),
     sortUndefined: "last",
   }),
-  col.accessor((r) => r.station?.name, {
-    id: "station",
-    header: "Station",
-    cell: (c) => <Station s={c.row.original.station} />,
+  // The station with its sector when docked, else only the sector.
+  col.accessor((r) => r.station?.name ?? r.sector, {
+    id: "sector",
+    header: "Sector",
+    cell: (c) => {
+      const { station, sector } = c.row.original;
+      return station || !sector ? <Station s={station} /> : sector;
+    },
   }),
 ];
 
@@ -88,6 +102,14 @@ export function Ledger() {
             <div className="label">Earned</div>
             <div className="value">{credits(t.earned_from_sales)}</div>
           </div>
+          {t.net_crystals !== 0 && (
+            <div className="tile">
+              <div className="label">Crystals</div>
+              <div className={`value ${t.net_crystals < 0 ? "neg" : "pos"}`}>
+                {signed(t.net_crystals)}
+              </div>
+            </div>
+          )}
         </div>
       )}
       {t && t.sales_with_unknown_cost > 0 && (

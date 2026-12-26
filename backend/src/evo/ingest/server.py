@@ -39,6 +39,7 @@ LIVE_TYPES = {
     "inventory_snapshot",
     "best_price",
     "sector_changed",
+    "crystals",
 }
 
 

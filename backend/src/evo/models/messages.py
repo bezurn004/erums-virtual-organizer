@@ -4,6 +4,7 @@ Phase 1 types: hello, docked, station_snapshot, sector_changed.
 Phase 2 types: transaction, inventory_snapshot, best_price.
 Protocol v2 (Phase 3) adds query: a question from a /evo command,
 answered on the connection and never stored. Events stay valid as v1.
+Protocol v3 (Phase 4) adds crystals: a payment that included crystals.
 Any other type gets a nack.
 """
 
@@ -13,8 +14,9 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 
-SUPPORTED_VERSIONS = (1, 2)
+SUPPORTED_VERSIONS = (1, 2, 3)
 QUERY_MIN_VERSION = 2
+CRYSTALS_MIN_VERSION = 3
 
 
 def _list_or_empty(value: Any) -> Any:
@@ -124,10 +126,11 @@ class InventorySnapshotPayload(_Model):
 
 
 class BestPricePayload(_Model):
-    # SYSTEM_BEST_PRICE: the best price in the current system for an item
-    # in the ship. location_id is the game's sectorid * 100 + n; the plugin
+    # SYSTEM_BEST_PRICE: the best price for an item in the ship, in the current
+    # system or (scope "universe", from plugin 0.8.0) anywhere. location_id is the game's sectorid * 100 + n; the plugin
     # converts it to station_id (api-findings pattern 3).
-    price: int  # GUESS (Phase 2): for the whole stack in the ship, not one unit
+    scope: Literal["system", "universe"] = "system"
+    price: int  # for the whole stack in the ship, not one unit
     station_id: int
     quantity: int | None = None  # the stack's size, from plugin 0.4.1
     location_id: int | None = None
@@ -135,6 +138,18 @@ class BestPricePayload(_Model):
     item_type_id: int | None = None
     item_name: str | None = None
     system_id: int | None = None
+
+
+class CrystalsPayload(_Model):
+    # The game's messages "9,816c + 2<gem> added to your account." and
+    # "3<gem> deducted from your account.", from a sale, a mission, another
+    # reward or a purchase. The line does not say which. Negative = spent.
+    crystals_change: int
+    credits_change: int = 0  # the credits in the same line
+    station_id: int | None = None  # where the player was docked
+    sector_id: int | None = None
+    event: str | None = None  # the game event that carried the line
+    text: str | None = None  # the line itself; bytes that are not text as \ddd
 
 
 class _Envelope(_Model):
@@ -180,8 +195,20 @@ class BestPrice(_Envelope):
     payload: BestPricePayload
 
 
+class Crystals(_Envelope):
+    type: Literal["crystals"]
+    payload: CrystalsPayload
+
+
 Message = Annotated[
-    Hello | Docked | StationSnapshot | SectorChanged | Transaction | InventorySnapshot | BestPrice,
+    Hello
+    | Docked
+    | StationSnapshot
+    | SectorChanged
+    | Transaction
+    | InventorySnapshot
+    | BestPrice
+    | Crystals,
     Field(discriminator="type"),
 ]
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
@@ -245,6 +272,8 @@ def parse_message(data: Any) -> Message | Query:
             if data["v"] < QUERY_MIN_VERSION:
                 raise MessageError("query needs protocol v2", msg_id)
             return query_adapter.validate_python(data)
+        if data.get("type") == "crystals" and data["v"] < CRYSTALS_MIN_VERSION:
+            raise MessageError("crystals needs protocol v3", msg_id)
         return message_adapter.validate_python(data)
     except ValueError as exc:
         first = exc.errors()[0] if hasattr(exc, "errors") else None

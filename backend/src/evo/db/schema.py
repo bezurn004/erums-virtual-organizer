@@ -154,7 +154,7 @@ desired_items = Table(
 # Phase 2 (migration 0002) ---------------------------------------------------
 
 # SYSTEM_BEST_PRICE: other stations' sell prices, seen without docking
-# there. item_type_id is null when neither the plugin nor the commodity
+# there: the best in the system you were in and, since 0.8.0, in the universe. item_type_id is null when neither the plugin nor the commodity
 # list could name the item type.
 best_price_observations = Table(
     "best_price_observations",
@@ -168,6 +168,7 @@ best_price_observations = Table(
     Column("price", Integer, nullable=False),  # per unit: what that station pays (a sell_price)
     Column("quantity", Integer),  # stack size the game priced; null before plugin 0.4.1
     Column("total_price", Integer),  # the game's number, for the whole stack
+    Column("scope", Text, nullable=False, server_default="system"),  # system | universe (0006)
     Column("char", Text, nullable=False),
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_best_price_station_item_time", "station_id", "item_type_id", "observed_at"),
@@ -192,6 +193,24 @@ transactions = Table(
     Column("credits_after", BigInteger),
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_transactions_char_ts", "char", "ts"),
+)
+
+# Crystals, the game's second currency (migration 0006): one row per payment
+# or purchase that included them. They are matched to a transaction by the
+# credits in the same payment (data.ledger_data).
+crystal_changes = Table(
+    "crystal_changes",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("char", Text, nullable=False),
+    Column("ts", DateTime(timezone=True), nullable=False),
+    Column("crystals_change", Integer, nullable=False),
+    Column("credits_change", BigInteger, nullable=False),
+    Column("station_id", Integer),
+    Column("sector_id", Integer),
+    Column("text", Text),
+    Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
+    Index("ix_crystal_changes_char_ts", "char", "ts"),
 )
 
 # One row per inventory_snapshot message; its items are below. The newest
