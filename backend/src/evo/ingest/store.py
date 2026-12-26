@@ -7,7 +7,7 @@ ack is sent (docs/specs/ingest-and-database.md).
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import delete, func, select, update
@@ -19,6 +19,7 @@ from evo.db.schema import (
     best_price_observations,
     characters,
     commodities,
+    crystal_changes,
     desired_items,
     inventory_items,
     inventory_snapshots,
@@ -33,6 +34,7 @@ from evo.db.schema import (
 )
 from evo.models.messages import (
     BestPrice,
+    Crystals,
     Docked,
     Hello,
     InventorySnapshot,
@@ -92,6 +94,8 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _inventory_snapshot(conn, msg)
         case BestPrice():
             await _best_price(conn, msg)
+        case Crystals():
+            await _crystals(conn, msg)
     return True
 
 
@@ -509,7 +513,59 @@ async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
             price=price,
             quantity=p.quantity,
             total_price=p.price,
+            scope=p.scope,
             char=msg.char,
+            msg_id=msg.id,
+        )
+    )
+
+
+# Phase 4: crystals -----------------------------------------------------------
+
+
+# The gem picture in a payment line, as the plugin writes its byte.
+GEM = r"\128"
+
+
+async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
+    p = msg.payload
+    # Plugin 0.8.0 also sent credits as crystals, and a payment of both twice:
+    # "2<gem> added ..." and then "9,816c + 2<gem> added ...". The message stays
+    # in raw_events; here only the crystals count, once.
+    if p.text is not None and GEM not in p.text:
+        return
+    if p.text is not None and "c + " in p.text:
+        cc = crystal_changes
+        window = timedelta(seconds=2)
+        same = (
+            await conn.execute(
+                select(cc.c.id)
+                .where(
+                    cc.c.char == msg.char,
+                    cc.c.crystals_change == p.crystals_change,
+                    cc.c.credits_change == 0,
+                    cc.c.ts.between(_time(msg.ts) - window, _time(msg.ts) + window),
+                )
+                .order_by(cc.c.id.desc())
+                .limit(1)
+            )
+        ).scalar()
+        if same is not None:
+            await conn.execute(
+                update(cc).where(cc.c.id == same).values(credits_change=p.credits_change)
+            )
+            return
+    if p.station_id is not None:
+        await _ensure_station(conn, p.station_id)
+    await conn.execute(
+        insert(crystal_changes).values(
+            char=msg.char,
+            ts=_time(msg.ts),
+            crystals_change=p.crystals_change,
+            credits_change=p.credits_change,
+            station_id=p.station_id,
+            sector_id=p.sector_id,
+            text=p.text,
             msg_id=msg.id,
         )
     )

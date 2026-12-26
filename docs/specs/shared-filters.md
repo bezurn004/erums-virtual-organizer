@@ -21,17 +21,17 @@ This came out of the [Phase 3 tests](../epics/core/phase-3-testing.md) (Tests 4,
 | `max_systems` | Only stations within N systems of where you are. Empty: the whole known universe. | empty | `-j N` per command, Max systems box per page |
 | `max_jumps` | Only routes whose two stations are at most N recorded jumps apart. | empty | Max jumps box on the Routes page |
 | `max_price_age_days` | Ignore prices older than this. | 7 | plugin setting, Price age box |
-| `item_types` | Which kinds of goods count: `trade_goods`, `ores`, `gear` (ships, weapons, equipment). Item drops (`drops`: scrap metal, hive parts) join once the Phase 4 item-class probe can tell them apart. | `trade_goods`, `ores` | `-t tg,or`; gear filtered on the dock panel only |
+| `item_types` | Which kinds of goods count: `trade_goods`, `ores`, `gear` (ships, weapons, equipment). Item drops (`drops`: scrap metal, hive parts) join once the Phase 5 item-class probe can tell them apart. | `trade_goods`, `ores` | `-t tg,or`; gear filtered on the dock panel only |
 | `spaces` | Which spaces may hold a station you trade at: any of `Itani`, `Serco`, `UIT`, `Grayspace`. "Safe space only" is the three nation spaces without Grayspace. Systems in a space that is switched off are left out of every search. | all four | `allow_grayspace`, `allow_serco` (both off) |
 | `exclude_systems` | Systems where you do not trade, by name. Every station in them is left out. Travel through them is not blocked: most systems are joined in a line, so there is usually no way around. | none | none |
 | `exclude_stations` | Stations where you do not trade, for example one whose faction would shoot you. | none | none |
 | `exclude_items` | Goods never suggested (for example ones you cannot carry). | none | none |
 
-`spaces` replaces `allow_grayspace` and `allow_serco`. All spaces are allowed by default; each character switches off what they want. Once the plugin can read faction standings (Phase 4 probe), stations the character cannot dock at will be left out automatically, on top of these filters. The dock panel's rule from Phase 3 stays: docked in a space that is switched off, routes from here include that space, with a box to leave it out.
+`spaces` replaces `allow_grayspace` and `allow_serco`. All spaces are allowed by default; each character switches off what they want. Once the plugin can read faction standings (Phase 5 probe), stations the character cannot dock at will be left out automatically, on top of these filters. The dock panel's rule from Phase 3 stays: docked in a space that is switched off, routes from here include that space, with a box to leave it out.
 
-How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = any other item in the seed list or sold by a station as merch; `gear` = everything else in your inventory (the Phase 3 `trade_good` rule). The probe in Phase 4 replaces this with the game's own item classes.
+How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = any other item in the seed list or sold by a station as merch; `gear` = everything else in your inventory (the Phase 3 `trade_good` rule). The probe in Phase 5 replaces this with the game's own item classes.
 
-"Safe for your standings" (`-s`) is not part of this spec: it needs the standings probe and stays a Phase 4 flag on top of these filters.
+"Safe for your standings" (`-s`) is not part of this spec: it needs the standings probe and becomes a Phase 5 flag on top of these filters.
 
 ### Where they are kept
 

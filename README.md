@@ -4,7 +4,7 @@
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.6.0; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (deeper analysis) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+**Status:** v0.6.0; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (web UI enhancements and deeper market data) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
 > **Upgrading from VendettaTrade?** Version 0.6.0 renamed the project (plugin folder `plugins/EVO`, commands `/evo`, `/evot` and `/evod`, a new database volume). Follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once, so your recorded data comes with you. `/vtrade` still works for one release and tells you each command's new name.
 
@@ -54,7 +54,7 @@ The plugin sends to `127.0.0.1:47700` and the API answers on `127.0.0.1:8000`; o
    - **Windows:** `plugins` inside the game's install folder, usually `C:\Program Files\Vendetta Online\plugins`
    - **Linux:** `~/.vendetta/plugins`
    - **macOS:** right-click the Vendetta app, choose **Show Package Contents**, and create a `plugins` folder there.
-3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it.
+3. Copy the `plugins/EVO` folder from this repository into that plugins folder, so you end up with `.../plugins/EVO/main.lua` and the other `.lua` files beside it. On Windows, double-clicking `tools\update-plugin.cmd` does this for you, now and after every update.
 4. Start the game, or type `/lua ReloadInterface()` if it is already running.
 
 ## In-game usage
@@ -72,7 +72,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | `/evo status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
 | `/evo status files` | List the plugin's Lua files and whether each loaded |
 | `/evo stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
-| `/evo ledger` | Credits in and out over the last day (`-d 7` for a week, `-t` the total only) |
+| `/evo ledger` | Credits in and out, and crystals received or spent, over the last day (`-d 7` for a week, `-t` the total only) |
 | `/evo more` | The rest of a long answer (answers show 10 lines at a time) |
 | `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
@@ -87,6 +87,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | Command | What it does |
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
+| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 

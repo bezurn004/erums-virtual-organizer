@@ -17,6 +17,7 @@ from evo.analysis import markets, routes
 from evo.db.schema import (
     characters,
     commodities,
+    crystal_changes,
     inventory_items,
     inventory_snapshots,
     latest_prices,
@@ -315,32 +316,71 @@ async def ledger_data(
     trades = [
         markets.Trade(r.kind, r.quantity, r.unit_price, r.unit_cost, r.credits_change) for r in rows
     ]
+    cc = crystal_changes
+    qc = select(cc).where(cc.c.char == char)
+    if from_ is not None:
+        qc = qc.where(cc.c.ts >= from_)
+    if to is not None:
+        qc = qc.where(cc.c.ts <= to)
+    paid = (await conn.execute(qc.order_by(cc.c.ts, cc.c.id))).all()
+    changes = [(r.ts, r.credits_change) for r in rows]
+    payments = [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid]
+    crystals, alone = markets.match_crystals(changes, payments)
+    with_them = {n: markets.unrecorded_credits(payments[n], changes, crystals) for n in alone}
+    trades += [markets.Trade("other", None, None, None, c) for c in with_them.values() if c]
+    entries = [
+        {
+            "ts": _iso(r.ts),
+            "kind": r.kind,
+            "item_type_id": r.item_type_id,
+            "item_name": r.item_name or names.item_name(r.item_type_id),
+            "quantity": r.quantity,
+            "unit_price": r.unit_price,
+            "unit_cost": r.unit_cost,
+            "profit": (
+                (r.unit_price - r.unit_cost) * r.quantity
+                if r.kind == "sell"
+                and r.unit_cost is not None
+                and r.unit_price is not None
+                and r.quantity
+                else None
+            ),
+            "credits_change": r.credits_change,
+            "credits_after": r.credits_after,
+            "crystals_change": crystals.get(n, 0),
+            "station": names.station(r.station_id),
+            "sector": (names.station(r.station_id) or {}).get("location"),
+        }
+        for n, r in enumerate(rows)
+    ]
+    # Crystals from something that is not in the ledger: a kill, mining, a
+    # mission paid in space.
+    entries += [
+        {
+            "ts": _iso(paid[n].ts),
+            "kind": "crystals",
+            "item_type_id": None,
+            "item_name": None,
+            "quantity": None,
+            "unit_price": None,
+            "unit_cost": None,
+            "profit": None,
+            "credits_change": with_them[n],
+            "credits_after": None,
+            "crystals_change": paid[n].crystals_change,
+            "station": names.station(paid[n].station_id),
+            "sector": names.sector_label(paid[n].sector_id),
+        }
+        for n in alone
+    ]
+    entries.sort(key=lambda e: e["ts"])
     return {
         "char": char,
         "from": _iso(from_),
         "to": _iso(to),
-        "totals": markets.ledger_totals(trades),
-        "transactions": [
-            {
-                "ts": _iso(r.ts),
-                "kind": r.kind,
-                "item_type_id": r.item_type_id,
-                "item_name": r.item_name or names.item_name(r.item_type_id),
-                "quantity": r.quantity,
-                "unit_price": r.unit_price,
-                "unit_cost": r.unit_cost,
-                "profit": (
-                    (r.unit_price - r.unit_cost) * r.quantity
-                    if r.kind == "sell"
-                    and r.unit_cost is not None
-                    and r.unit_price is not None
-                    and r.quantity
-                    else None
-                ),
-                "credits_change": r.credits_change,
-                "credits_after": r.credits_after,
-                "station": names.station(r.station_id),
-            }
-            for r in rows
-        ],
+        "totals": {
+            **markets.ledger_totals(trades),
+            "net_crystals": sum(p.crystals_change for p in paid),
+        },
+        "transactions": entries,
     }

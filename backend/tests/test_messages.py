@@ -46,7 +46,7 @@ def test_extra_fields_are_kept():
     "data, has_id",
     [
         ([1, 2], False),
-        (envelope("hello", {"plugin_version": "x"}, v=3), True),
+        (envelope("hello", {"plugin_version": "x"}, v=4), True),
         (envelope("transaction", {}), True),
         (envelope("docked", {"station_id": 1}), True),
         (envelope("station_snapshot", {"station_id": "abc"}), True),

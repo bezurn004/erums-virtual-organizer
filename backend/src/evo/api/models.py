@@ -27,6 +27,9 @@ class Health(BaseModel):
     database: str
     schema_revision: str | None = None
     raw_events: int | None = None
+    plugin_version: str | None = Field(
+        default=None, description="Version of the plugin that connected last"
+    )
 
 
 class StationSummary(BaseModel):
@@ -203,11 +206,12 @@ class LedgerTotals(BaseModel):
     net_credits: int
     realized_profit: int
     sales_with_unknown_cost: int
+    net_crystals: int = Field(description="Crystals received less crystals spent")
 
 
 class LedgerEntry(BaseModel):
     ts: str
-    kind: str
+    kind: str = Field(description="buy, sell, other, or crystals (crystals with no matching trade)")
     item_type_id: int | None
     item_name: str | None
     quantity: int | None
@@ -216,7 +220,11 @@ class LedgerEntry(BaseModel):
     profit: int | None
     credits_change: int
     credits_after: int | None
+    crystals_change: int = Field(
+        description="Crystals received (or, negative, spent) with this change; 0 for none"
+    )
     station: StationRef | None
+    sector: str | None = Field(description='Where it happened, e.g. "Jallik D-4"')
 
 
 class LedgerResponse(BaseModel):

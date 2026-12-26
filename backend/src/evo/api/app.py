@@ -246,6 +246,14 @@ def _add_routes(app: FastAPI) -> None:
                     await conn.execute(text("SELECT version_num FROM alembic_version"))
                 ).scalar()
                 events = (await conn.execute(select(func.count()).select_from(raw_events))).scalar()
+                plugin = (
+                    await conn.execute(
+                        select(raw_events.c.plugin_version)
+                        .where(raw_events.c.type == "hello")
+                        .order_by(raw_events.c.id.desc())
+                        .limit(1)
+                    )
+                ).scalar()
         except Exception as exc:  # noqa: BLE001 - reported, not raised
             return {"status": "degraded", "version": __version__, "database": f"error: {exc}"}
         return {
@@ -254,6 +262,7 @@ def _add_routes(app: FastAPI) -> None:
             "database": "ok",
             "schema_revision": revision,
             "raw_events": events,
+            "plugin_version": plugin,
         }
 
     @app.websocket("/live")

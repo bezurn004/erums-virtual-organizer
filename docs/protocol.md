@@ -51,7 +51,7 @@ Added in plugin 0.4.0. Only the fields in **bold** are required; the plugin leav
 |---|---|---|
 | `inventory_snapshot` | Entering the game (`reason` `login`), `ENTERED_STATION` (`dock`), `/evo sync` (`sync`) | **`reason`**; **`items`**: `[{`**`inventory_id`**`, item_type_id, name, quantity, location, unit_cost}]`, everything you own, in the ship (`location` 0) and at every station (`location` = station ID). `item_type_id` comes from `GetInventoryItemType` (0.4.1). The game gives no item kind, so ships and weapons are included; an optional `type` is still accepted |
 | `transaction` | `TRANSACTION_COMPLETED`, when credits changed | **`kind`** (`buy`, `sell` or `other`), **`credits_change`**, `credits_after`, `station_id`, `inventory_id`, `item_type_id`, `item_name`, `quantity`, `unit_price`, `unit_cost` (what was paid per unit, on sales) |
-| `best_price` | `SYSTEM_BEST_PRICE`, when an item's price or station changed since the last one sent | **`price`** (the game's number, which is the price for the whole stack: [api-findings](api-findings.md#summary-of-patterns), pattern 13), `quantity` (the stack's size, from 0.4.1), **`station_id`** (converted from `location_id`), `location_id` (the game's `sectorid * 100 + n`), `inventory_id`, `item_type_id`, `item_name`, `system_id`. Ingest stores `price / quantity`; without `quantity` the price is not used for routes |
+| `best_price` | `SYSTEM_BEST_PRICE`, when an item's price or station changed since the last one sent | `scope` (from 0.8.0: `system`, or `universe` for the best price anywhere, sent as a second message when it differs; absent means `system`), **`price`** (the game's number, which is the price for the whole stack: [api-findings](api-findings.md#summary-of-patterns), pattern 13), `quantity` (the stack's size, from 0.4.1), **`station_id`** (converted from `location_id`), `location_id` (the game's `sectorid * 100 + n`), `inventory_id`, `item_type_id`, `item_name`, `system_id` (left out for `universe`). Ingest stores `price / quantity`; without `quantity` the price is not used for routes |
 
 How a `transaction` is worked out ([api-findings.md](api-findings.md#summary-of-patterns), pattern 8): the plugin keeps each stack's last quantity. `INVENTORY_ADD`, `INVENTORY_UPDATE` and `INVENTORY_REMOVE` note how a stack changed; the next `TRANSACTION_COMPLETED` compares credits with the last known amount. More goods and fewer credits is a `buy`; fewer goods and more credits is a `sell`; `quantity` is the change in the stack and `unit_price` the change in credits divided by it. A change in credits with no stack change, or with several, is sent as `other`.
 
@@ -67,6 +67,16 @@ v2 adds one type, `query`, for the `/evot routes`, `here`, `best` and `/evo stoc
 
 The query's `id` starts with `q-`. The server parses the flags itself, so a flag can change without a plugin update, and answers with `{"reply": "<id>", "lines": ["...", "..."]}`: chat lines ready to print, at most 60. Since 0.7.1 the lines may carry the game's colour codes (`\127RRGGBB`, sent in JSON as `\u007f`); a plugin prints them as they are ([in-game commands, Colours](specs/in-game-commands.md#rules-for-every-command)). The plugin shows 10 at a time (`/evo more` for the rest). A bad flag is answered with a usage line, not a nack. If the database fails, the reply is one line saying so, and the connection stays open.
 
+## Protocol v3: crystals (Phase 4)
+
+v3 adds one type, `crystals`, for payments that include the game's second currency ([decision 0018](decisions/0018-crystals-from-chat.md)). Only this type is sent as `"v": 3`; the server accepts v1, v2 and v3, and nacks a `crystals` with a lower version.
+
+| `type` | When | Payload |
+|---|---|---|
+| `crystals` | The game says `9,816c + 2<gem> added to your account.` or `3<gem> deducted from your account.` ([api-findings](api-findings.md#summary-of-patterns), pattern 16). Once per payment, never for credits alone | **`crystals_change`** (negative when spent), `credits_change` (the credits of the same payment, negative when spent, 0 for none), `station_id` (when docked), `sector_id`, `event` (the game event that carried the line), `text` (the line, with bytes that are not plain text as `\ddd`) |
+
+A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time.
+
 ## Server reply
 
 One line per message, in order: `{"ack": "<id>"}`, or `{"nack": "<id>", "error": "<reason>"}` for an invalid message, or `{"reply": "<id>", "lines": [...]}` for a query. A nacked message is dropped by the plugin, not retried; ingest logs it. If the server cannot store a message (for example the database is down), it sends no reply and closes the connection, so the plugin keeps the message and sends it again later.
@@ -81,3 +91,5 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 | 1 | 2026-12-14 | Phase 2: `inventory_snapshot`, `transaction` and `best_price` added. No bump: no server accepted them before. `price_update` and `undocked` dropped from the sketch. |
 | 1 | 2026-12-15 | Plugin 0.4.1: `best_price` gains the optional `quantity`. No bump: an added optional field, which every v1 server already accepts. |
 | 2 | 2026-12-15 | Plugin and back end 0.5.0: `query` and its `reply`. Events stay v1; the server accepts v1 and v2. |
+| 1 | 2026-12-23 | Plugin and back end 0.8.0: `best_price` gains the optional `scope`. No bump: an added optional field. |
+| 3 | 2026-12-23 | Plugin and back end 0.8.0: `crystals`. Other events stay v1 and queries v2; the server accepts all three. |

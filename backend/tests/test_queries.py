@@ -220,6 +220,19 @@ async def test_ledger(loaded):  # noqa: F811
         assert await queries.answer(conn, msg, NOW) == ["Nothing recorded in the last 2 days."]
 
 
+async def test_ledger_shows_crystals(loaded):  # noqa: F811
+    server = IngestServer(loaded, SEED_DIR)
+    reward = {
+        **query("ledger", v=3),
+        "id": "crystals-1",
+        "type": "crystals",
+        "ts": int(NOW.timestamp()) - 60,
+        "payload": {"crystals_change": 2},
+    }
+    assert await server.handle_line(json.dumps(reward).encode()) == {"ack": "crystals-1"}
+    assert (await ask(loaded, "ledger"))[-1] == "Crystals: +2"
+
+
 async def test_query_over_the_connection(loaded):  # noqa: F811
     server = IngestServer(loaded, SEED_DIR)
     reply = await server.handle_line(json.dumps(query("ledger", "-d", "100000", "-t")).encode())

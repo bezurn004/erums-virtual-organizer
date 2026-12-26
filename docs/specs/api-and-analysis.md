@@ -20,7 +20,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | Endpoint | Purpose |
 |---|---|
 | `GET /` | The web UI ([web-ui.md](web-ui.md)); `/assets/...` holds its files |
-| `GET /health` | Liveness, whether the database is reachable, schema revision, message count |
+| `GET /health` | Liveness, whether the database is reachable, schema revision, message count, and the version of the plugin that connected last (`plugin_version`) |
 | `GET /stations?confirmed=` | Station list with location label (`Deneb K-5`), system name, space, and how many items have prices. `confirmed=true`: only stations docked at |
 | `GET /stations/{id}` | One station with the latest price of every item seen there |
 | `GET /preferences?char=` | Your shared filters ([shared-filters.md](shared-filters.md)): the stored ones, or the defaults when none are saved (`stored: false`) |
@@ -32,7 +32,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /producer-map?item=&max_age_days=&max_systems=&spaces=&filters=` | Station × commodity classification (below), within your filters |
 | `GET /shortages?max_age_days=` | The "reserves running low" lists, newest first |
 | `GET /stockpile?char=&max_age_days=&max_systems=&spaces=&filters=` | Your goods by location from the newest inventory snapshot, with the sell price there and the best known sell price at a station within your filters (everything you own is listed). Each item has a `type`: `trade_goods`, `ores` or `gear` (rule in [shared-filters.md](shared-filters.md#what-can-be-filtered)) |
-| `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known |
+| `GET /ledger?char=&from=&to=` | Your trades and totals: credits spent and earned, and realized profit on sales whose cost is known. Crystals received, or spent (negative), are in `crystals_change`: on the trade they came with (same credits, within 10 seconds), or on an entry of kind `crystals`, with the credits of that payment when no transaction shows them. `sector` says where it happened, also in space; entries of kind `crystals` are there; `net_crystals` is their total |
 | `GET /state?char=` | Where you are (docked at a station, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
 | `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |
 
@@ -42,7 +42,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 
 ## Latest prices
 
-The `latest_prices` view (migration `0002`) holds, per station and item, the newest `buy_price` and the newest `sell_price`, each with its time. They are found separately, because a dock only gives a sell price for goods you own. Sell prices also come from `best_price` messages (other stations' prices, seen without docking), per unit and only from plugin 0.4.1 on (migration `0003`); at the same time a docked price wins. `sell_source` says which (`dock`, `price_update` or `best_price`).
+The `latest_prices` view (migration `0002`) holds, per station and item, the newest `buy_price` and the newest `sell_price`, each with its time. They are found separately, because a dock only gives a sell price for goods you own. Sell prices also come from `best_price` messages (other stations' prices, seen without docking: the best in the system you were in and, since 0.8.0, in the universe), per unit and only from plugin 0.4.1 on (migration `0003`); at the same time a docked price wins. `sell_source` says which (`dock`, `price_update` or `best_price`).
 
 ## Route ranking (v1)
 
@@ -61,7 +61,7 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 
 **Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
-Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A) and a penalty for price drops from selling large quantities.
+Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Phase 4. Later: multi-stop loops (A → B → C → A, [assisted trading A4](../epics/assisted-trading/phase-a4.md)) and a penalty for price drops from selling large quantities.
 
 ## Producer map
 

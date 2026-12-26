@@ -40,7 +40,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.7.1"
+EVO.version = "0.8.2"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -511,6 +511,7 @@ EVO.commands = {
 	evos = {},
 	evod = {
 		{ "dump [all]", "print station, IDs and market data to chat" },
+		{ "probe [best|crystals|account]", "check what the game says about best and crystal prices" },
 		{ "ping", "send one test line to the back end" },
 		{ "events on|all|off|save", "show game events in chat (all = with best prices), or save them to a file" },
 	},
@@ -715,6 +716,8 @@ function EVO.Run(args)
 		end
 	elseif sub == "dump" then
 		if need("probe", "probe.lua") then EVO.probe.Dump(arg2 == "all") end
+	elseif sub == "probe" then
+		if need("probe", "probe.lua") then EVO.probe.Check(arg2) end
 	elseif sub == "ping" then
 		EVO.Ping()
 	elseif sub == "events" then

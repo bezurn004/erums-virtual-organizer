@@ -1,6 +1,6 @@
 # Erum's Virtual Organizer (EVO) — Design Overview
 
-**Status:** v0.3 (December 2026): roadmap split into epics
+**Status:** v0.4 (December 2026): roadmap split into six epics
 **Owner:** Blair (`bezurn004`)
 **Repo:** https://github.com/bezurn004/erums-virtual-organizer
 
@@ -20,7 +20,7 @@ Start here. This page gives the goals, the architecture and the list of epics. D
 | [`docs/conventions.md`](conventions.md) | How work is tracked and merged: issues, labels, Conventional Commits, changelog, CI |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
 | [`docs/community-plugins.md`](community-plugins.md) | How this project compares with other Vendetta Online trade and mining plugins, and ideas taken from them |
-| [`docs/station-view.md`](station-views.md) | A representation of what a player sees when docked, with additional features provided in by the backend |
+| [`docs/specs/station-view.md`](specs/station-view.md) | The station page: what a player sees when docked, with extra information from the back end |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the checkbox in the phase document when an item is finished.
 
@@ -35,35 +35,37 @@ EVO will:
 1. **Capture** market and cargo data automatically while you play, using a Lua plugin in the game client.
 2. **Store** every observation locally in a real database, with full history.
 3. **Analyze and display** it in a browser: latest prices, profitable routes, price history, stockpiles and a trade ledger.
-4. **Assist** with user consent, will take actions for you in game to make the game easier to play, using this tool as the assistant
+4. **Assist** you in game, with your consent: plot a course, or make a trade you started or confirmed. You always fly the ship.
 
 ### Goals
 
 - No manual price entry. Docking at a station should be enough to record its market.
 - Keep every observation over time, so price trends and recovery after big sales can be measured.
 - Route suggestions that respect cargo size, available credits, jump count and risk (Grayspace, hostile space).
-- Everything runs locally on one Windows PC, using Docker Desktop. (end-goal plans are a hosted solution for multi-user support)
+- Everything runs locally on one Windows PC, using Docker Desktop. The long-term aim is a hosted version for several users.
 - A codebase that is a good learning and portfolio project: tested, containerized, documented.
 
 ### Non-goals (for now)
 
 - No cloud hosting. A proof of concept comes first, then a cloud move can be considered.
-- No multi-user or community sharing yet. This is planned for later (see [specs/community-use.md](specs/community-use.md)).
+- No multi-user or community sharing yet. This is the long-term aim, planned in the [Users epic](epics/users/README.md) (see also [specs/community-use.md](specs/community-use.md)).
 - No automated trading in the core epic. The plugin **observes and records**; it does not buy, sell or fly for the player. Plotting a course and trades the player starts or confirms belong to the separate [assisted-trading epic](epics/assisted-trading/README.md) ([decision 0015](decisions/0015-assisted-trading.md)), behind a setting that is off by default; flying stays with the player always.
 - No in-game route analysis. The plugin stays thin; analysis lives in the back end.
 
 ### Epics
 
-The work is split into epics, each with one purpose and its own phases ([decision 0014](decisions/0014-epics-and-phase-documents.md)). Trading is the main focus ([decision 0007](decisions/0007-trading-first.md)); over time the project grows into a play aid as well as a data tool. Epics may be started and phase work can run in parallel, the listing is not an order of completion checklist.
+The work is split into epics, each with one purpose and its own phases ([decision 0014](decisions/0014-epics-and-phase-documents.md), [decision 0019](decisions/0019-six-epics.md)). Trading is the main focus ([decision 0007](decisions/0007-trading-first.md)); over time the project grows into a play aid as well as a data tool. Epics and their phases can run in parallel; the table is not an order of work.
 
-1. **[Core: market data and analysis](epics/core/README.md)** (current focus): capture, back end, API, web UI and in-game query commands. **Observes only.**
-2. **[Assisted trading and routes](epics/assisted-trading/README.md)** (planned): plotted courses and player-confirmed buys and sells. **Assisted gameplay.**
-3. **[Universe](epics/universe/README.md)** (planned) chart the universe: sector maps, enemy bots, factions, stories. **Observe only**
-4. **[Missions](epics/missions/README.md)** (planned) mission gates, rewards, trees, events, and cool downs. **Assisted gameplay**
-5. **[Mining](epics/mining/README.md)** (planned) where to find ores, sector ore grades. **Assisted gameplay**
-6. **[Users](epics/users/README.md)** (planned) user profiles, characters, permissions, filters. **Configuration for shared usage**
+| Epic | What it covers | Kind |
+|---|---|---|
+| [Core: market data and analysis](epics/core/README.md) (current focus) | Capture, back end, API, web UI, in-game query commands, item and station pages | Observes only |
+| [Assisted trading and routes](epics/assisted-trading/README.md) | Plotted courses, player-confirmed buys and sells, multi-stop plans | Assisted |
+| [Universe](epics/universe/README.md) | Sector maps, enemy bots, factions, stories | Observes only |
+| [Missions](epics/missions/README.md) | Mission requirements, rewards, trees, events and cooldowns | Assisted |
+| [Mining](epics/mining/README.md) | Where to find ores, sector ore grades | Assisted |
+| [Users](epics/users/README.md) | Profiles, characters, permissions, filters | Configuration for shared use |
 
-Ideas for later epics: missions, faction standings, capital ship building. See [epics/README.md](epics/README.md).
+What "assisted" allows, where overlapping subjects belong, and the order of the next work are in [epics/README.md](epics/README.md).
 
 ---
 
@@ -176,13 +178,7 @@ This monorepo holds the whole system. It was called `vendetta-trade-plugin` unti
 
 ## 4. Roadmap
 
-The roadmap lives in the epics, one document per phase: see [epics/README.md](epics/README.md).
-
-| Epic | Phases | Now |
-|---|---|---|
-| [Core](epics/core/README.md) | [0](epics/core/phase-0.md), [1](epics/core/phase-1.md), [2](epics/core/phase-2.md), [3](epics/core/phase-3.md), [4](epics/core/phase-4.md), [5](epics/core/phase-5.md) | Phases 0–2 complete; Phase 3 (web UI) next |
-| [Assisted trading](epics/assisted-trading/README.md) | [A1](epics/assisted-trading/phase-a1.md), [A2](epics/assisted-trading/phase-a2.md), [A3](epics/assisted-trading/phase-a3.md) | Planned; starts after core Phase 3 |
-| [Mining](epics/mining/README.md) | written when work starts | Later |
+The roadmap lives in the epics, with one document per phase. [epics/README.md](epics/README.md) has each epic's status and the order of the next work.
 
 ---
 
@@ -202,7 +198,7 @@ The roadmap lives in the epics, one document per phase: see [epics/README.md](ep
 Questions about the game's API are listed in [specs/trade-data-capture.md](specs/trade-data-capture.md#open-questions) and answered in Phase 0. Project-level questions:
 
 1. ~~Front end: React + TypeScript, or Python server-rendered pages first?~~ React + TypeScript ([decision 0012](decisions/0012-react-front-end.md)).
-2. Rename the repo to reflect the whole system? *(any time)*
+2. ~~Rename the repo to reflect the whole system?~~ Done ([decision 0017](decisions/0017-rebrand-to-evo.md)).
 
 ---
 

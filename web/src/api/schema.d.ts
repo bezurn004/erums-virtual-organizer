@@ -381,6 +381,11 @@ export interface components {
             schema_revision?: string | null;
             /** Raw Events */
             raw_events?: number | null;
+            /**
+             * Plugin Version
+             * @description Version of the plugin that connected last
+             */
+            plugin_version?: string | null;
         };
         /** HistoryPoint */
         HistoryPoint: {
@@ -415,7 +420,10 @@ export interface components {
         LedgerEntry: {
             /** Ts */
             ts: string;
-            /** Kind */
+            /**
+             * Kind
+             * @description buy, sell, other, or crystals (crystals with no matching trade)
+             */
             kind: string;
             /** Item Type Id */
             item_type_id: number | null;
@@ -433,7 +441,17 @@ export interface components {
             credits_change: number;
             /** Credits After */
             credits_after: number | null;
+            /**
+             * Crystals Change
+             * @description Crystals received (or, negative, spent) with this change; 0 for none
+             */
+            crystals_change: number;
             station: components["schemas"]["StationRef"] | null;
+            /**
+             * Sector
+             * @description Where it happened, e.g. "Jallik D-4"
+             */
+            sector: string | null;
         };
         /** LedgerResponse */
         LedgerResponse: {
@@ -461,6 +479,11 @@ export interface components {
             realized_profit: number;
             /** Sales With Unknown Cost */
             sales_with_unknown_cost: number;
+            /**
+             * Net Crystals
+             * @description Crystals received less crystals spent
+             */
+            net_crystals: number;
         };
         /** Preferences */
         Preferences: {

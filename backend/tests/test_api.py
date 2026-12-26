@@ -6,18 +6,23 @@ ingest, then the API is called in process (httpx, no network).
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import sys
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 from conftest import REPO, SEED_DIR, needs_db
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select, text
 
 from evo.api.app import create_app
 from evo.db.schema import (
     best_price_observations,
+    crystal_changes,
     inventory_items,
     inventory_snapshots,
+    raw_events,
     transactions,
 )
 from evo.ingest.server import IngestServer
@@ -125,9 +130,163 @@ async def test_best_price_with_unknown_item_is_kept(engine):
         ).scalar() == 1
 
 
+def message(id_, type_, payload, v=1, ts=1797220500):
+    return json.dumps(
+        {"v": v, "id": id_, "type": type_, "ts": ts, "char": "Sample", "payload": payload}
+    ).encode()
+
+
+async def test_universe_best_price(api, loaded):
+    """#39: a price from a system you are not in, usable for routes at once."""
+    server = IngestServer(loaded, SEED_DIR)
+    best = {"price": 1200, "quantity": 2, "station_id": 277505, "item_name": "Optics"}
+    reply = await server.handle_line(
+        message("uni-1", "best_price", {**best, "scope": "universe"}, ts=1797220500)
+    )
+    assert reply == {"ack": "uni-1"}
+    async with loaded.connect() as conn:
+        row = (
+            await conn.execute(
+                select(best_price_observations).where(best_price_observations.c.msg_id == "uni-1")
+            )
+        ).one()
+    assert (row.scope, row.price, row.system_id) == ("universe", 600, 5)
+    history = await get(api, "/prices/history", item="Optics", station=277505, max_age_days=100000)
+    assert [(h["sell_price"], h["source"]) for h in history][-1] == (600, "best_price")
+    # Older plugins send no scope: this system's best.
+    await server.handle_line(message("sys-1", "best_price", best))
+    async with loaded.connect() as conn:
+        assert (
+            await conn.execute(
+                select(best_price_observations.c.scope).where(
+                    best_price_observations.c.msg_id == "sys-1"
+                )
+            )
+        ).scalar_one() == "system"
+
+
+async def test_crystals_in_the_ledger(api, loaded):
+    """#41: crystals go with the sale they came with, or on a line of their own."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    assert before["totals"]["net_crystals"] == 0
+    sale = before["transactions"][1]
+    ts = int(datetime.fromisoformat(sale["ts"]).timestamp())
+    paid = {"crystals_change": 10, "credits_change": sale["credits_change"], "station_id": 208641}
+    assert await server.handle_line(message("c-1", "crystals", paid, v=3, ts=ts + 1)) == {
+        "ack": "c-1"
+    }
+    mission = {"crystals_change": 1, "credits_change": 17774, "sector_id": 843}
+    await server.handle_line(message("c-2", "crystals", mission, v=3, ts=ts + 60))
+    after = await get(api, "/ledger")
+    assert [(t["kind"], t["crystals_change"]) for t in after["transactions"]] == [
+        ("buy", 0),
+        ("sell", 10),
+        ("crystals", 1),
+    ]
+    totals = before["totals"]
+    assert after["totals"] == {
+        **totals,
+        "net_crystals": 11,
+        "other_credit_changes": totals["other_credit_changes"] + 17774,
+        "net_credits": totals["net_credits"] + 17774,
+    }
+    # The message type came with protocol v3.
+    reply = await server.handle_line(message("c-3", "crystals", paid, v=1))
+    assert reply == {"nack": "c-3", "error": "crystals needs protocol v3"}
+
+
+# What plugin 0.8.0 sent: crystals, credits, text, second. Blair's sale and
+# mission, a reward alone, and a kill with a mission bonus in the same second.
+FROM_0_8_0 = [
+    (9447, 0, "9447 credits added to your account.", 0),
+    (9816, 0, "9816 credits added to your account.", 100),
+    (2, 0, r"2\128\127o added to your account.", 100),
+    (2, 9816, r"9,816c + 2\128\127o added to your account.", 100),
+    (1, 0, r"1\128\127o added to your account.", 200),
+    (1, 0, r"1\128\127o added to your account.", 300),
+    (350, 0, "350 credits added to your account.", 300),
+    (1, 0, r"1\128\127o added to your account.", 300),
+    (1, 350, r"350c + 1\128\127o added to your account.", 300),
+]
+PAID = [(1, 0), (1, 0), (1, 350), (2, 9816)]
+
+
+async def crystal_rows(conn) -> list[tuple[int, int]]:
+    rows = (await conn.execute(select(crystal_changes))).all()
+    return sorted((r.crystals_change, r.credits_change) for r in rows)
+
+
+async def test_ingest_corrects_crystals_from_0_8_0(loaded):
+    server = IngestServer(loaded, SEED_DIR)
+    for n, (crystals, credits, line, at) in enumerate(FROM_0_8_0):
+        payload = {"crystals_change": crystals, "credits_change": credits, "text": line}
+        reply = await server.handle_line(
+            message(f"old-{n}", "crystals", payload, v=3, ts=1797220500 + at)
+        )
+        assert reply == {"ack": f"old-{n}"}
+    async with loaded.connect() as conn:
+        assert await crystal_rows(conn) == PAID
+
+
+async def test_migration_removes_wrong_crystal_rows(loaded):
+    """0008 keeps one row per payment from what 0.8.0 stored."""
+    server = IngestServer(loaded, SEED_DIR)
+    async with loaded.begin() as conn:
+        for n, (crystals, credits, line, at) in enumerate(FROM_0_8_0):
+            # A stored message for the row to refer to; the row as 0.8.0 left it.
+            await conn.execute(
+                insert(raw_events).values(
+                    msg_id=f"old-{n}",
+                    type="crystals",
+                    char="Sample",
+                    protocol_v=3,
+                    ts=datetime.fromtimestamp(1797220500 + at, UTC),
+                    message={},
+                )
+            )
+            await conn.execute(
+                insert(crystal_changes).values(
+                    char="Sample",
+                    ts=datetime.fromtimestamp(1797220500 + at, UTC),
+                    crystals_change=crystals,
+                    credits_change=credits,
+                    text=line,
+                    msg_id=f"old-{n}",
+                )
+            )
+    # A row from 0.8.1 or later has the credits on the crystals' own line.
+    new = {
+        "crystals_change": 2,
+        "credits_change": 500,
+        "text": r"2\128\127o added to your account.",
+    }
+    await server.handle_line(message("new-1", "crystals", new, v=3, ts=1797220900))
+    path = REPO / "backend/src/evo/db/migrations/versions/0008_repair_crystal_changes_again.py"
+    spec = importlib.util.spec_from_file_location("m0008", path)
+    m0008 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0008)
+    async with loaded.begin() as conn:
+        await conn.execute(text(m0008.NOT_CRYSTALS))
+        await conn.execute(text(m0008.TOLD_TWICE))
+        assert await crystal_rows(conn) == sorted([*PAID, (2, 500)])
+
+
+async def test_crystals_in_space(api, loaded):
+    """A mission bonus in space: the sector, and credits no transaction shows."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    bonus = {"crystals_change": 1, "credits_change": 350, "sector_id": 843}
+    await server.handle_line(message("b-1", "crystals", bonus, v=3, ts=1797300000))
+    after = await get(api, "/ledger")
+    [row] = [t for t in after["transactions"] if t["kind"] == "crystals"]
+    assert (row["credits_change"], row["station"], row["sector"]) == (350, None, "Deneb K-5")
+    assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + 350
+
+
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0005"
+    assert body["status"] == "ok" and body["schema_revision"] == "0008"
     assert body["raw_events"] == 12
 
 

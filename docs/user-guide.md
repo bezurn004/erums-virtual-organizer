@@ -40,7 +40,7 @@ git checkout <branch name>
 git pull
 docker compose up -d --build
 ```
-`--build` matters: without it Docker keeps running the old code. Then copy the `plugins/EVO` folder into the game's `plugins` folder again, and type `/lua ReloadInterface()` in game. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match.
+`--build` matters: without it Docker keeps running the old code. Then double-click `tools\update-plugin.cmd` in the repository folder, and type `/lua ReloadInterface()` in game. The script copies the plugin into `C:\Program Files (x86)\Vendetta Online` (Windows asks for permission) and checks that every file arrived. If your game is somewhere else, run it from a terminal with the game's folder: `tools\update-plugin.cmd -GameFolder "D:\Games\Vendetta Online"`. On Linux and macOS, copy the `plugins/EVO` folder by hand. `/evo status` shows the plugin version, and http://127.0.0.1:8000/health shows the back-end version. The two should match; the web UI shows a warning when they don't.
 
 ## 3. Check that everything works
 
@@ -102,7 +102,7 @@ plus a screenshot of `/evo status`.
 docker compose exec db pg_dump -U evo -d evo -f /tmp/evo.sql
 docker compose cp db:/tmp/evo.sql .\evo-backup.sql
 ```
-A proper backup script is planned for Phase 5.
+A proper backup script is planned for core Phase 10.
 
 ## 5. In-game commands
 
@@ -117,13 +117,14 @@ A proper backup script is planned for Phase 5.
 | `/evot here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
 | `/evot best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
 | `/evo stock` | What you own and where, with its value. Flags: `-l N` (the N largest), `-sn [asc|desc]` (by name), `-sq [asc|desc]` (by quantity, the default) |
-| `/evo ledger` | Credits in and out over the last day. Flags: `-d N` (N days), `-t` (the total only) |
+| `/evo ledger` | Credits in and out over the last day, and crystals received less spent (read from the game's "your account" messages while the plugin runs). Flags: `-d N` (N days), `-t` (the total only) |
 | `/evo more` | The rest of the last answer: answers show 10 lines at a time |
 | `/evo sync` | Send your full inventory now. It is also sent when you enter the game and when you dock |
 | `/evo filters` | Your shared filters, one per line (see [Shared filters](#shared-filters) below) |
 | `/evo settings` | List the plugin's own saved settings |
 | `/evo set <key> <value>` | Change a setting (table below) or a filter, for example `/evo set spaces safe` |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat. `/evod dump all` prints every item |
+| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions, for development. Each run is added to `settings/<character>/system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
 | `/evod events save` | Save the last 1,000 events to a file |
@@ -140,7 +141,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.7.1
+EVO 0.8.2
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)

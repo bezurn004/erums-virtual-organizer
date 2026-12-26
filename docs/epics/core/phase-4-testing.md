@@ -117,3 +117,97 @@ Results: [x]
    5: works no issues
    6: Nothing is too hard. Perhaps in a future release we can make the thresholds adjustable and the color output for each type adjustable. For now this gives the numbers pop where as before they blended into the output
    - Follow-up: adjustable thresholds and colours filed as [#58](https://github.com/bezurn004/erums-virtual-organizer/issues/58) (backlog).
+
+## Probe: best prices and crystal prices (before building #39 and #41)
+
+[#39](https://github.com/bezurn004/erums-virtual-organizer/issues/39) and [#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41) depend on three things only the game can answer: whether it gives a universe-wide best price, which goods cost or earn crystals, and whether a plugin can read your crystal balance and tell a subscriber from a free player. The new `/evod probe` command asks all three. Nothing else has changed: the version is still 0.7.1 and the back end does not need a rebuild.
+
+Copy `plugins/EVO` from this branch into the game's `plugins` folder and `/lua ReloadInterface()`. Don't reload again until step 4 is done: step 4 compares with prices the plugin remembers from step 2.
+
+[x] 1. Load the ship with at least three kinds of trade goods, two or more units of each. Goods your home system does not make are best.
+[x] 2. Undock and type `/evod probe`. **Expect:** for each item `2 values` or `4 values`. If it is 4, there is a `system:` line and a `universe:` line, each with a price per unit and a station.
+[x] 3. Fly to a different system and type `/evod probe best`. **Expect:** the `system:` lines change. If there are `universe:` lines, they should stay the same.
+[x] 4. Dock at a station that a `universe:` line named (or a `system:` line if there are no others), before selling anything, and type `/evod probe`. **Expect:** a `CHECK:` line for that item ending in `MATCHES` or `DIFFERS`.
+[x] 5. At two or three other stations, ideally in different nations and one in Grayspace, type `/evod probe crystals`. **Expect:** a count per kind of goods. Only ships and addons should cost crystals.
+[/] 6. Dock with a trade good you know earns crystals when sold (or run `/evod probe crystals` with different goods until one shows up). **Expect:** a `SELLS FOR CRYSTALS` line for it. Then type `/evod probe account`, sell it, and type `/evod probe account` again. Note below how many units you sold and how many crystals the game says you had before and after. If nothing you own earns crystals, skip this step and say so.
+   I was able to sell some militray research supplies between stations. The Crystal results were not consistent. I tried a A > B > A > B trade for Basice Research Supplies and Airlock Maintenance Systems. No new crystals were gained for small or medium batches of transactions.
+7. Earn some crystals another way, whichever is handy: destroy a few Hive bots, finish a mission, or both. After the first `/evod probe`, the plugin listens for the game's own messages that mention crystals and adds them to the file (nothing is printed; what players say is never read). It stops when you log out or reload, so type `/evod probe account` once after each login. Type `/evod probe account` again when you are done. **Expect:** `about crystals:` with a number above 0. If it says 0 although you saw a reward in chat, take a screenshot of the reward line.
+8. Copy `settings/<character>/system4772notes.txt` from the game folder below. Every run is added to it, and it leaves out your character and account name.
+
+Results: [ ]
+   - Is this character's account subscribed (Premium or Lite) or free?
+      This is a free to play character
+   - Does the station's buy screen show a crystal price on anything? On what?
+      - For commodities, all throughout any station, all are only for credits. The Ships, Small Adddons, Large Addons, and Other ship components have crystal costs for most of the items. Low-tier items are only credits, and crystal costs increase the higher ranking the component is.
+   - Step 6: item, units sold, crystals before and after:
+      - Military Research Supplies x5 sold for gain of 10 crystals | before: 68 | after: 78
+      - Later moved 20x Military Research Supplies to the same station. | before: 78 | after: 79
+   - Step 7: how you earned crystals, and the reward line as chat showed it:
+      - Largest gain, x5 Military Research Supplies free trade in Versai E-14: Gained 10 crystals
+      - Minor gain with x20 Military Research Supplies free trade in Versai E-14: Gained 1 crystal
+      - Tried to replicated A > B trade between Versai E-14 and C-4. Smaller in-demend items between each station did not generate any crystals, in either small batch or large batch transactions.
+      - Gained 1 crystal in a procurement mission
+   - Contents of `system4772notes.txt`: attached in the project thread; the findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), patterns 14 and 15.
+
+## Universe prices and crystals (0.8.0)
+
+Built from the probe results above. The database changes, so the back end needs a rebuild this time: `docker compose up -d --build`, then copy `plugins/EVO` and `/lua ReloadInterface()`. **Expect:** http://127.0.0.1:8000/health shows `"version": "0.8.0"`, `"schema_revision": "0006"`, and `/evo status` starts with `EVO 0.8.0`.
+
+[x] 1. Type `/evod probe account`. **Expect:** no `ERROR` about `_G`; a line `list of global names:` and the names it found.
+[x] 2. Carry **two or more units** of a trade good and type `/evod probe best`. Dock at the station in its `universe:` line and type it again. **Expect:** a `CHECK:` line ending in `MATCHES`. This is the one thing the first round could not show, because every stack was a single unit.
+[x] 3. In the web UI open **History** for that item. **Expect:** the station from the `universe:` line, with that price per unit, even before you docked there.
+[x] 4. Finish a procurement mission, or sell something that pays crystals. **Expect:** a **Crystals** column and total on the Ledger page, and a last line `Crystals: +N` in `/evo ledger`. For a sale the crystals are on the sale's own row; for a mission on a row of kind `crystals`.
+[x] 5. If you were going to buy a ship or addon that costs crystals anyway, do it now (don't spend crystals just for this). The probe file then shows how the game words a cost.
+   - I purchased a full combat ship, with a battery, small and large equipment
+6. Copy `system4772notes.txt` again.
+
+Results: [x]
+   - Step 1, names found: `GetCrystal()` returned with the balance of my current crystals: 84
+   - Step 2, `MATCHES` or `DIFFERS`: Matches was confirmed
+   - Step 3: Confirmed the web UI shows the highest price. I forgot to rebuild with docker compose, so reran test with quantitative analysis equipment
+   - Step 4, crystals in game and in the ledger: The ledger does show the Crystals, but amount of credits paid by the mission is also spliiling over into the crystal column. The chat line needs to be better parsed, as there is both a credit and crystal payment for trade missions.
+   - Contents of `system4772notes.txt`: attached in the project thread; the findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), pattern 16.
+
+## Recheck: crystals in the ledger (0.8.1)
+
+Fixed after step 4: only a number right before the gem counts as crystals, a payment told by two game messages counts once, and crystals you spend are recorded as a loss. The wrong rows from 0.8.0 are removed when the back end is rebuilt.
+
+Copy `plugins/EVO` and `/lua ReloadInterface()` **first**, then `docker compose up -d --build`. **Expect:** `/evo status` starts with `EVO 0.8.1`, and http://127.0.0.1:8000/health shows `"schema_revision": "0007"`.
+
+1. Open the Ledger page. **Expect:** the rows with 9,816 and 9,447 crystals are gone, and the mission at 07:06 is one row with +9,816 credits and +2 crystals.
+2. Sell a trade good that pays only credits. **Expect:** no crystals on its row, and no extra `crystals` row.
+3. Finish a mission that pays credits and crystals. **Expect:** one row with both.
+4. Deliver part of a mining mission's ore that pays crystals. **Expect:** a `crystals` row for each `*** 1<gem> added to your account.` line in chat.
+5. Destroy a bot that pays crystals as part of a combat mission
+6. If you buy something that costs crystals anyway: **Expect:** a red minus in the Crystals column of the purchase.
+
+Results: [x]
+   - 1: confirmed, screenshot taken
+   - 2: This did not work as intended. My first trade was for consumer electronics, which was a highly lucrative job within the Jallick system. This trade ended up paying out crystals and the ledger line does show one instance of earning the 6 crystals along with 36k in revenue. However, the line below that shows that I also earned 36k crystals, which is not the desired outcome
+
+         The second trade was for 3 industrial supplies within the same system and this did not earn any crystals. Yet on the ledger it also shows a line item for gained crystals matching the 42k on the Industrial supplies
+   - 3: The mission completed at Dec 24, 04:01 AM shows a gain of 20k credits and 2 crystals. However, the line below that shows a gain of 20k crystals, similar to the bug in test 2.
+   - 4: While working on the mining mission for 200cu of Ferric ore, the crystal rewards I noticed were while I was mining, not when I docked. This leads me to believe that the act of mining randomly provides a crystal reward randomly given (and up to a undetermined cap). On the ledger the crystal shows up, but the "station" field is empty. I think we might want to change the heading from "station" to "sector". If the transaction takes place in open space then it lists the system and sector `Jallik D-4`. If the transaction is while docked, then it can list the station name plus the system+sector `Oro Mining Jallik D-4`
+   - 5: I ran a combat mission and captured the log from chat and the ledger. At every 4 drones killed the mission payed out a 350 credit bonus. In the ledger, these credits are being treated a crystals.
+   - 6: I bought an extra stingray missile launcher. In the ledger it doesn't record the crystal cost.
+
+**What happened:** the game was still running plugin 0.8.0 during this recheck (the probe's first line says so), so these are the old plugin's results. The ledger's 348,567 crystals are exactly what 0.8.0 records from this session. The findings are in [api-findings.md](../../api-findings.md#summary-of-patterns), pattern 16.
+
+## Recheck: crystals in the ledger (0.8.2)
+
+This replaces the 0.8.1 recheck. Kills, mining, missions and combat bonuses don't need repeating: every payment line from the notes file of 23 and 24 December now runs as an automated test.
+
+1. Pull the branch, then `docker compose up -d --build`. **Before** copying the plugin, dock or type `/evo sync` in game and open http://127.0.0.1:8000/. **Expect:** a warning that the game runs an older plugin. On the Ledger page the five-digit crystal rows are gone, and with "Last 7 days" the Crystals total is about **+49**.
+2. Double-click `tools\update-plugin.cmd` in the repository folder and allow it to make changes. **Expect:** `Done: the game now has EVO 0.8.2.` Type `/lua ReloadInterface()` in game, then `/evo status`. **Expect:** the first line is `EVO 0.8.2`, and the warning in the web UI is gone after a reload of the page. **If it still says an older version, stop here** and tell Claude what the script printed.
+3. Type `/evod probe account` and note the number after `GetCrystal()`. The probe now also logs every payment to `system4772notes.txt`.
+4. Sell a trade good. **Expect:** one row, with crystals only if the chat line showed a gem.
+5. Earn a crystal in space (mine, or destroy a bot). **Expect:** a `crystals` row with the sector, such as `Jallik D-4`, in the new **Sector** column.
+6. Only if you were going to anyway, buy something that costs crystals. **Expect:** a red minus in the Crystals column of that purchase.
+7. Type `/evod probe account` again. **Expect:** `GetCrystal()` changed by exactly what the ledger's Crystals column added since step 3.
+
+Results: passed as far as possible (Blair, 2026-12-24). The rest waits for crystals to return: [#64](https://github.com/bezurn004/erums-virtual-organizer/issues/64).
+   - 1: The warning showed (plugin 0.8.0, back end 0.8.2), the wrong rows were gone, and the Crystals total was +49.
+   - 2: The probe's first line says plugin 0.8.2.
+   - 3 and 7, `GetCrystal()` before and after: 123, then 124 after a payment of 58,282 credits and 1 crystal. 123 is also what the replayed lines predict (78 + 47 earned - 2 spent).
+   - 4: Not reported for the ledger. The notes file has a payment for credits only (67,919).
+   - 5 and 6: Not possible. The game's free-access period had started, and nothing costs or pays crystals during it.
