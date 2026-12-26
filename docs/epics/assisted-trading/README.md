@@ -22,7 +22,7 @@ From [decision 0015](../../decisions/0015-assisted-trading.md):
 | [A1](phase-a1.md) | Plot routes: `-n N` on the query commands sets the PDA course |
 | [A2](phase-a2.md) | Player-confirmed buy and sell at a station |
 | [A3](phase-a3.md) | Trade plans the player builds, in the web UI or by command, carried out stop by stop with confirmation |
-| [A4](phase-a4.md) | Multi-stop routes that EVO suggests (A > B > C > A), with the next stop plotted automatically |
+| [A4](phase-a4.md) | Loops through two or more stations (A > B > C > A), repeated as often as wanted, with the next stop plotted automatically |
 
 "Auto-nav" in this epic means plotting the next stop in the PDA. The player still flies (see Rules).
 

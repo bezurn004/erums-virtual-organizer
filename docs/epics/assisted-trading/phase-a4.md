@@ -1,31 +1,37 @@
-# Assisted trading, Phase A4: Multi-Route Looping
+# Assisted trading, Phase A4: multi-stop loops
 
 - **Epic:** [Assisted trading](README.md)
-- **Status:** Planned
+- **Status:** Planned. Builds on [A3](phase-a3.md) (saved plans, sending a plan to the game) and on two pieces of [core Phase 4](../core/phase-4.md): the best goods between two stations ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)) and round-trip ranking ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
 
-## From community plugins
-- [ ] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)).
+Core works out which trades are best. This phase turns them into a loop the player can plan, repeat and fly. **Auto-nav** here means plotting the next stop in the PDA after each docking; the player always flies.
 
 ## Web UI
-- [ ] Round-trip routes (A > B > A) and a swap button, the first step of the loop planner ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
-    - The first station is picked [A], usually the location of the player, but adjustable for a planned starting point
-    - The second station is picked [B], A goods preview shows the top 10 best trade deals from A > B, built from the database price history
-    - The swap button reverses the goods preview showing what is best to haul from [B] to [A]
-    - User confirms the loop and auto-navs a route
-    - There is a `repeat [n]` times button to repeat the loop for auto-nav the [n] number of times the user wishes to haul
-- [ ] Multi-stop loop planner (A > B > C > A), building on round trips.
-    - Steps A > B are the same as before. A new `+ adddition stop` button appears next to the route planner
-    - After the button is pressed a station picker is shown, sorted stations with goods with highest hault margins either A or B offer, then by the shortest distance away from either station
-    - Once the user selects a station then a trade good, the route planner places the trade good to pickup and the destination to take it to (either A or B)
-        - Likely trade loops [A > B > C > A], [A > B > C > B > A]
-    - Confirmation and number of times to repeat the loop sets the auto-nav
-- [ ] Able to add [n] number of stations to a multi-route loop
-- [ ] Save or load a loop to a character's profile
 
-## In game commands
-- [ ] Create a two station route loop, picking station A and B, confirm and set auto-nav
-- [ ] Create a multi-route loop, picking station A, B, C, confirm and set auto-nav
-- [ ] Add or modify a station to a loop
-- [ ] Save or load a loop to the character's profile
+### Two stations (A > B > A)
 
-**Exit check:** a route chosen in the browser appears in game as a plotted course with the trades offered at each stop.
+- [ ] Pick station A. It starts as the player's location and can be changed, to plan from somewhere else.
+- [ ] Pick station B. A preview shows the 10 best goods to carry from A to B, from the recorded prices.
+- [ ] A swap button turns the preview around: the best goods from B to A.
+- [ ] Confirm the loop, which starts auto-nav.
+- [ ] A "repeat" box sets how many times to fly the loop.
+
+### More stations (A > B > C > A)
+
+- [ ] A `+ add a stop` button opens a station picker. Stations with the highest margin on goods to or from A or B come first, then the nearest to either.
+- [ ] After a station and a good are picked, the planner adds the pickup and the delivery (to A or B) in the right order. Likely loops: A > B > C > A, and A > B > C > B > A.
+- [ ] Any number of stations can be added.
+- [ ] Confirming and repeating work as for two stations.
+
+### Saved loops
+
+- [ ] Save a loop to the character, and load it again.
+
+## In-game commands
+
+The exact words are settled in [in-game-commands.md](../../specs/in-game-commands.md) before building.
+
+- [ ] Create a loop from two or more stations, confirm it, and start auto-nav.
+- [ ] Add, change or remove a station in a loop.
+- [ ] Save a loop to the character, and load it again.
+
+**Exit check:** a loop of three stations, planned in the browser and set to repeat twice, is flown with the next stop plotted after each docking and the trades offered at each stop.

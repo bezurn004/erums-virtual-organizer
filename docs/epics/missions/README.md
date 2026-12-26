@@ -1,25 +1,30 @@
-# Missions epic: where and when to complete missions and what rewards they provide
+# Missions epic: where and when to do missions, and what they pay
 
 - **Status:** Planned
-- **Focus decision:** 
+- **Focus decision:** [0019](../../decisions/0019-six-epics.md)
 
 ## Goal
-Catalog the missions: What gates their appearance, where they can be acquired, what are their objectives and rewards, can they be repeated, is there a cooldown. For special events how often do they occur
 
+Catalogue the missions: what makes them appear, where to get them, their objectives and rewards, whether they can be repeated, and any cooldown. For special events, how often they happen.
 
 ## Scope
-Get details on missions in the game
+
+- Builds on the mission lists that [core Phase 5](../core/phase-5.md) captures when docking.
+- **Observes only for now.** None of the phases below acts in the game. Accepting or starting missions for the player would need its own decision record first.
+- Only the game's own text is stored, never other players' chat.
 
 ## Phases
 
+Each phase gets its own document before work on it starts.
+
 | Phase | Purpose | Status |
 |---|---|---|
-| [0](phase-s0.md) | Mission categorization | Planned |
-| [1](phase-s1.md) | Determine the limits for when a mission can be taken. Is it repeatable? | Planned |
-| [2](phase-s2.md) | Record mission playback, capture the mission log if possible through API | Planned |
-| [3](phase-s3.md) | Create mission browser in Web UI | Planned |
-| [4](phase-s4.md) | Integrate missions and trade optimizations | Planned |
-
+| S0 | Sort missions into categories | Planned; needs core Phase 5 |
+| S1 | Find out when a mission can be taken: requirements, repeats and cooldowns | Planned |
+| S2 | Record a mission as it is played, from the mission log if the API allows it | Planned |
+| S3 | Mission browser in the web UI | Planned |
+| S4 | Combine missions with trade: what to carry on the way to a mission (builds on [#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)) | Planned |
 
 ## Specs
 
+None yet.

@@ -3,7 +3,7 @@
 - **Epic:** [Assisted trading](README.md)
 - **Status:** Planned. Builds on [A1](phase-a1.md) and [A2](phase-a2.md). Choosing stops on a map needs the map from the [Universe epic](../universe/README.md); until then the stops are picked from a list.
 
-In this phase the player builds the plan. Routes that EVO works out by itself are [A4](phase-a4.md).
+This phase makes, saves and sends one plan. Repeating loops, and suggested goods and stations for each stop, are [A4](phase-a4.md).
 
 ## Back end and plugin
 

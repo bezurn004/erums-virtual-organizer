@@ -1,26 +1,33 @@
-# Universe epic: chart the universe and objects outside of the station
+# Universe epic: chart the universe outside the stations
 
-- **Status:** Planned
-- **Focus decision:** 
+- **Status:** Planned; part of U0 is done
+- **Focus decision:** [0019](../../decisions/0019-six-epics.md)
 
 ## Goal
 
-To facilitate a virtual organization tool capture details about space travel navigation: the space systems, what resides in each systems' sectors, how to traverse the universe, what NPC and player organizations exist, and Guild Studios repeatable events. This data is presented in the Web UI to enhance the features and capability of other pillars (trade navigtaion, sectors for combat missions, best mining areas)
+Record what a pilot needs to know about space: the systems, what is in each sector, how to travel between them, which NPC and player organisations exist, and Guild Software's repeating events. The web UI shows it, and other epics use it: trade navigation, sectors for combat missions, the best mining areas.
 
 ## Scope
-Focus is on objects outside of stations and what is travelling around in space. Details related to asteroids are left to the mining epic.
+
+- Everything outside the stations, and what travels between them. **Observes only.**
+- This epic records that a sector has an asteroid belt. What the asteroids contain belongs to the [mining epic](../mining/README.md).
+- [Core Phase 5](../core/phase-5.md) captures faction names and the player's standings. This epic adds their stories and territory.
 
 ## Phases
 
+Each phase gets its own document before work on it starts.
+
 | Phase | Purpose | Status |
 |---|---|---|
-| [0](phase-u0.md) | Galaxy map ingestionm, faction monitored space, system link mapping | <when was this completed?> |
-| [1](phase-u1.md) | Capture sector details: Asteroid belts, planets, bots seen, other details | Planned |
-| [2](phase-u2.md) | Build faction profiles: Backtories, controlled stations | Planned |
-| [3](phase-u3.md) | Portal storm tracking: determine sectors they appear in, duration, frequency | Planned |
-| [4](phase-u4.md) | Faction Bot Behavior: convoys to other stations, what they carry | Planned |
-| [5](phase-u5.md) | Hive Bot Behavior: collector destinations, hive precense in sectors, how to dispearse | Planned |
+| U0 | Galaxy map: system positions and links, monitored space, and a map page in the web UI | Partly done: positions and links are stored since 2026-12-18; the map page is not built, and the monitored-space reading is not confirmed in game |
+| U1 | Sector details: asteroid belts, planets, bots seen, and more | Planned |
+| U2 | Faction profiles: backstories, controlled stations | Planned |
+| U3 | Storm tracking: which sectors, how long, how often | Planned |
+| U4 | Faction bots: convoys between stations, and what they carry | Planned |
+| U5 | Hive bots: where collectors go, which sectors the hive holds, how to clear them | Planned |
 
+The map page in U0 is what [assisted trading A3](../assisted-trading/phase-a3.md) needs for picking stops on a map.
 
 ## Specs
 
+None yet.

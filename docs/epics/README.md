@@ -6,10 +6,10 @@ The project grows in **epics**: large areas of work with one purpose each. Every
 |---|---|---|---|---|
 | [Core: market data and analysis](core/README.md) | Record what the game shows in stations, keep its history, and show prices, routes, stockpiles, a ledger, and pages for items and stations. | 0 to 6, 10 | Observes only | Phase 4 in progress |
 | [Assisted trading and routes](assisted-trading/README.md) | Turn a chosen route into plotted navigation and player-confirmed buys and sells, from the game or the web UI. | A1 to A4 | Assisted | Planned |
-| [Universe](universe/README.md) | Chart the universe: sector maps, enemy bots, factions and stories. | U1 onwards | Observes only | Planned |
-| [Missions](missions/README.md) | Mission requirements, rewards, trees, events and cooldowns. | S1 onwards | Assisted | Planned |
+| [Universe](universe/README.md) | Chart the universe: sector maps, enemy bots, factions and stories. | U0 to U5 | Observes only | Planned |
+| [Missions](missions/README.md) | Mission requirements, rewards, trees, events and cooldowns. | S0 to S4 | Assisted | Planned |
 | [Mining](mining/README.md) | Where to find ores, and how good each sector is. | M1 onwards | Assisted | Planned |
-| [Users](users/README.md) | Profiles, characters, permissions and filters, for shared use. | P1 onwards | Configuration | Planned |
+| [Users](users/README.md) | Profiles, characters, permissions and filters, for shared use. | C0 to C4 | Configuration | Planned |
 
 The table is not an order of work: epics can run side by side. Trading stays the main focus ([decision 0007](../decisions/0007-trading-first.md)).
 
@@ -23,9 +23,9 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 
 | Subject | Core | Other epics |
 |---|---|---|
-| Routes | Best trades between two stations and round trips (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), multi-stop routes EVO suggests (A4) |
+| Routes | Best trades between two stations and round trips (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), repeating and multi-stop loops (A4) |
 | Missions | The list a station offers (Phase 5) | Missions: requirements, rewards, trees, events, cooldowns |
-| Factions | Names, and your standings (Phase 5) | Universe: territory and stories |
+| Factions | Names, and your standings (Phase 5) | Universe: territory and stories (U2) |
 | Map | Which systems and sectors connect (stored since Phase 4) | Universe: the map itself. Assisted trading A3 uses it to pick stops |
 | Ores | Prices and stock | Mining: where to find them |
 | Characters | Licences, standings and achievements (Phase 5); filters per character (done) | Users: profiles, permissions, several people sharing one back end |
@@ -37,11 +37,11 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 2. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
 3. **Core Phase 6:** station pages.
 
-Assisted trading A1 needs none of these and can run beside them. Universe should come before the map part of A3.
+Assisted trading A1 needs none of these and can run beside them. The map page (Universe U0) should come before the map part of A3.
 
 ## Working rules
 
 - Trading is the main focus. The other epics build on the core epic's data and API.
-- Phases are numbered within their epic: core phases are 0, 1, 2 and so on; other epics use a letter prefix (A assisted trading, U universe, S missions, M mining, P users) so they are never confused with core phases.
+- Phases are numbered within their epic: core phases are 0, 1, 2 and so on; other epics use a letter prefix (A assisted trading, U universe, S missions, M mining, C users) so they are never confused with core phases.
 - A new epic gets its README and its first phase document before any code. A new feature that does not fit an existing epic's purpose is raised with Blair, not added quietly.
 - Tick checklist items in the phase document as they are finished, and set the phase's status when its exit check passes.
