@@ -16,25 +16,49 @@ Later, routes can use the same data to find stations that supply what another st
 
 A **Station** page (`#/station?id=...`). It opens on the station you are docked at, or were docked at last, with a picker for the others. Station names on the Dock, Market, Routes and Producers pages link to it. Laid out for the 600 px window beside the game:
 
+Notation:
+    [Category] : A collection of items by category that is contained in a collapsible list
+    <Link> : An item that links to an item page
+
 ```text
 Station  [ Deneb Meditation v ]        Deneb K-5 · Itani · docked 2 h ago
 "Story text from the welcome screen..."                            [more]
 
 v Running low (10)                                      seen 2 h ago
     Good                      Pays you   Cheapest known source
-    Doppler Array                    ?   not seen for sale yet
-    Exhaust Manifold               412   Esta Outpost, 188 · 2 systems
+    <Doppler Array>                    ?   not seen for sale yet
+    <Exhaust Manifold>               412   Esta Outpost, 188 · 2 systems
 
 v Sells: trade goods and ores (24)
-    Good                   Charges you   Best known buyer
-    Optics                         750   Armand's Reward, 1,465 · 1 system
 
-> Ships (9)
-> Weapons, batteries and other components (38)
-> Missions (12)                                          seen 2 h ago
+    Good                   Charges you   cu  Best known buyer
+    <Optics>                         750   1   Armand's Reward, 1,465 · 1 system · 14 h ago
+    <Phase Array>                    1000  3   Deneb Meditation, 3,215 · 4 system · 3 d ago
+
+[x] Filter by license | [x] Filter by faction standing
+v Ships (12)
+    > [Combat] (4)
+    > [General] (5)
+    > [Haulers] (3)
+v Weapons, batteries and other components (36)
+    > [Energy Weapons] (16)
+    > [Ammo Weapons] (10)
+    > [Batteries] (5)
+    > [Mining] (8)
+    > [Misc] (2)
+---
+
+v Missions (30)                                          seen 2 h ago
+    > [Combat] (6)
+    > [Crafting] (4)
+    > [Mining] (12)
+    > [Story] (2)
+    > [Trade] (4)
+    > [Tutorial] (2)
 ```
 
 (The numbers are examples.)
+The `| | Show All` is a check box that can be pressed to show ships and their components that the character does not qualify for with their current license level
 
 - **Running low** comes first and keeps the game's order. "Cheapest known source" is the station that sells the good for the least. "Pays you" is often `?`: the game only gives that price for goods you own.
 - **Sells** lists trade goods and ores, with the station that pays most for each.

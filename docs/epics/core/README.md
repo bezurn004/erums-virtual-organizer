@@ -20,9 +20,11 @@ Record Vendetta Online market and cargo data automatically while you play, keep 
 | [0](phase-0.md) | Prove the risky assumptions (plugin only) | Complete 2026-12-14 ([tests](phase-0-testing.md)) |
 | [1](phase-1.md) | Ingest and database | Complete 2026-12-14 ([tests](phase-1-testing.md)) |
 | [2](phase-2.md) | API and core analysis | Complete 2026-12-15 ([tests](phase-2-testing.md)) |
-| [3](phase-3.md) | Web UI and in-game query commands | Next |
-| [4](phase-4.md) | Deeper analysis: jumps, risk, loops, map, standings-aware routes | Planned |
-| [5](phase-5.md) | Hardening, and preparing for other players | Later |
+| [3](phase-3.md) | Web UI and in-game query commands | ([tests](phase-3-testing.md)) |
+| [4](phase-4.md) | Web UI enhancements and deeper market data | In-Progress |
+| [5](phase-5.md) | Entity data capture (limited to those in space stations) | Planned |
+| [6](phase-6.md) | Station pages | Planned |
+| [10](phase-10.md) | Hardening, and preparing for other players | Later |
 
 ## Specs
 

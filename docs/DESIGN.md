@@ -20,6 +20,7 @@ Start here. This page gives the goals, the architecture and the list of epics. D
 | [`docs/conventions.md`](conventions.md) | How work is tracked and merged: issues, labels, Conventional Commits, changelog, CI |
 | [`docs/api-findings.md`](api-findings.md) | What each game API call really returns (written in Phase 0) |
 | [`docs/community-plugins.md`](community-plugins.md) | How this project compares with other Vendetta Online trade and mining plugins, and ideas taken from them |
+| [`docs/station-view.md`](station-views.md) | A representation of what a player sees when docked, with additional features provided in by the backend |
 
 When something changes: update the spec it affects, add a decision record if a choice was made, and tick the checkbox in the phase document when an item is finished.
 
@@ -34,13 +35,14 @@ EVO will:
 1. **Capture** market and cargo data automatically while you play, using a Lua plugin in the game client.
 2. **Store** every observation locally in a real database, with full history.
 3. **Analyze and display** it in a browser: latest prices, profitable routes, price history, stockpiles and a trade ledger.
+4. **Assist** with user consent, will take actions for you in game to make the game easier to play, using this tool as the assistant
 
 ### Goals
 
 - No manual price entry. Docking at a station should be enough to record its market.
 - Keep every observation over time, so price trends and recovery after big sales can be measured.
 - Route suggestions that respect cargo size, available credits, jump count and risk (Grayspace, hostile space).
-- Everything runs locally on one Windows PC, using Docker Desktop.
+- Everything runs locally on one Windows PC, using Docker Desktop. (end-goal plans are a hosted solution for multi-user support)
 - A codebase that is a good learning and portfolio project: tested, containerized, documented.
 
 ### Non-goals (for now)
@@ -52,11 +54,14 @@ EVO will:
 
 ### Epics
 
-The work is split into epics, each with one purpose and its own phases ([decision 0014](decisions/0014-epics-and-phase-documents.md)). Trading is the main focus ([decision 0007](decisions/0007-trading-first.md)); over time the project grows into a play aid as well as a data tool.
+The work is split into epics, each with one purpose and its own phases ([decision 0014](decisions/0014-epics-and-phase-documents.md)). Trading is the main focus ([decision 0007](decisions/0007-trading-first.md)); over time the project grows into a play aid as well as a data tool. Epics may be started and phase work can run in parallel, the listing is not an order of completion checklist.
 
-1. **[Core: market data and analysis](epics/core/README.md)** (current focus): capture, back end, API, web UI and in-game query commands. Observes only.
-2. **[Assisted trading](epics/assisted-trading/README.md)** (planned): plotted courses and player-confirmed buys and sells.
-3. **[Mining](epics/mining/README.md)** (later).
+1. **[Core: market data and analysis](epics/core/README.md)** (current focus): capture, back end, API, web UI and in-game query commands. **Observes only.**
+2. **[Assisted trading and routes](epics/assisted-trading/README.md)** (planned): plotted courses and player-confirmed buys and sells. **Assisted gameplay.**
+3. **[Universe](epics/universe/README.md)** (planned) chart the universe: sector maps, enemy bots, factions, stories. **Observe only**
+4. **[Missions](epics/missions/README.md)** (planned) mission gates, rewards, trees, events, and cool downs. **Assisted gameplay**
+5. **[Mining](epics/mining/README.md)** (planned) where to find ores, sector ore grades. **Assisted gameplay**
+6. **[Users](epics/users/README.md)** (planned) user profiles, characters, permissions, filters. **Configuration for shared usage**
 
 Ideas for later epics: missions, faction standings, capital ship building. See [epics/README.md](epics/README.md).
 
