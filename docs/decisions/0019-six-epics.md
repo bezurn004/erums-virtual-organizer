@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Decided by:** Blair (the split); the rule on assisting is Claude's proposal, for Blair to accept or change
+- **Decided by:** Blair
 
 ## Context
 
