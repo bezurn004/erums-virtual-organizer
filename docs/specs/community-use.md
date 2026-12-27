@@ -1,6 +1,6 @@
 # Spec: community use (later, not now)
 
-- **Roadmap:** Phase 5 or later
+- **Roadmap:** the [Users epic](../epics/users/README.md) and core Phase 10
 - **Status:** Notes only
 
 To consider before anything is shared or hosted:

@@ -1,6 +1,6 @@
 # Mining epic
 
-- **Status:** Later. Trading comes first ([decision 0007](../../decisions/0007-trading-first.md)).
+- **Status:** Planned. Trading comes first ([decision 0007](../../decisions/0007-trading-first.md)).
 
 ## Goal
 

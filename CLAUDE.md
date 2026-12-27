@@ -2,7 +2,7 @@
 
 Read `docs/DESIGN.md` before starting work. It holds the goals, architecture and the list of epics, and links to the rest:
 
-- `docs/epics/`: one folder per epic (core, assisted trading, mining), each with a README and one document per phase holding its checklist and test steps.
+- `docs/epics/`: one folder per epic (core, assisted trading, universe, missions, mining, users), each with a README and one document per phase holding its checklist and test steps.
 - `docs/specs/`: one spec per component. Read the spec for the area you are changing.
 - `docs/decisions/`: one record per decision. Read the relevant ones before changing a design choice; record new choices as new files (see `docs/decisions/README.md`).
 - `docs/protocol.md`: the wire protocol.
