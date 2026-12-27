@@ -43,7 +43,7 @@ Phase 4 had become a list of every new idea. These items now live where they fit
 | Multi-stop loop planner (A > B > C > A) | [Assisted trading A4](../assisted-trading/phase-a4.md) |
 | Jump-aware routes and risk flags | [Universe U2](../universe/phase-u2.md) |
 | Price-recovery estimates after large sales | [Phase 7](phase-7.md) |
-| Universe map | [Universe epic](../universe/README.md) |
+| Universe map | [Universe U0](../universe/phase-u0.md) |
 | Mining | [Mining epic](../mining/README.md) |
 
 New ideas go to the epic they fit, or to the backlog as an issue, not onto this list.
