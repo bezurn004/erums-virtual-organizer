@@ -4,9 +4,9 @@ The project grows in **epics**: large areas of work with one purpose each. Every
 
 | Epic | Purpose | Phases | Kind | Status |
 |---|---|---|---|---|
-| [Core: market data and analysis](core/README.md) | Record what the game shows in stations, keep its history, and show prices, routes, stockpiles, a ledger, and pages for items and stations. | 0 to 6, 10 | Observes only | Phase 4 in progress |
+| [Core: market data and analysis](core/README.md) | Record what the game shows in stations, keep its history, and show prices, routes, stockpiles, a ledger, and pages for items and stations. | 0 to 7, 10 | Observes only | Phase 4 in progress |
 | [Assisted trading and routes](assisted-trading/README.md) | Turn a chosen route into plotted navigation and player-confirmed buys and sells, from the game or the web UI. | A1 to A4 | Assisted | Planned |
-| [Universe](universe/README.md) | Chart the universe: sector maps, enemy bots, factions and stories. | U0 to U5 | Observes only | Planned |
+| [Universe](universe/README.md) | Chart the universe: sector maps, enemy bots, factions and stories. | U0 to U6 | Observes only | Planned |
 | [Missions](missions/README.md) | Mission requirements, rewards, trees, events and cooldowns. | S0 to S4 | Assisted | Planned |
 | [Mining](mining/README.md) | Where to find ores, and how good each sector is. | M1 onwards | Assisted | Planned |
 | [Users](users/README.md) | Profiles, characters, permissions and filters, for shared use. | C0 to C4 | Configuration | Planned |
@@ -23,9 +23,9 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 
 | Subject | Core | Other epics |
 |---|---|---|
-| Routes | Best trades between two stations and round trips (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), repeating and multi-stop loops (A4) |
+| Routes | Best trades between two stations and round trips (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), repeating and multi-stop loops (A4). Universe: jumps and risk along the way (U2) |
 | Missions | The list a station offers (Phase 5) | Missions: requirements, rewards, trees, events, cooldowns |
-| Factions | Names, and your standings (Phase 5) | Universe: territory and stories (U2) |
+| Factions | Names, and your standings (Phase 5) | Universe: territory and stories (U3) |
 | Map | Which systems and sectors connect (stored since Phase 4) | Universe: the map itself. Assisted trading A3 uses it to pick stops |
 | Ores | Prices and stock | Mining: where to find them |
 | Characters | Licences, standings and achievements (Phase 5); filters per character (done) | Users: profiles, permissions, several people sharing one back end |
@@ -37,7 +37,7 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 2. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
 3. **Core Phase 6:** station pages.
 
-Assisted trading A1 needs none of these and can run beside them. The map page (Universe U0) should come before the map part of A3.
+Core Phase 7 (price recovery) and assisted trading A1 need none of these and can run beside them. The map page (Universe U0) should come before the map part of A3.
 
 ## Working rules
 

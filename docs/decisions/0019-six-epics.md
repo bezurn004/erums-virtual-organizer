@@ -11,7 +11,7 @@ Core Phase 4 had become the place for every new idea: a universe map, missions, 
 ## Decision
 
 1. **Six epics:** Core, Assisted trading, Universe, Missions, Mining and Users. Epics can run side by side. Core captures what a docked player can see; the others build on that data ([what belongs where](../epics/README.md#what-belongs-where)).
-2. **Core phases:** Phase 4 keeps only its open market items. Phase 5 is entity data and pages, Phase 6 is station pages, and hardening moves to Phase 10.
+2. **Core phases:** Phase 4 keeps only its open market items. Phase 5 is entity data and pages, Phase 6 is station pages, Phase 7 is price recovery, and hardening moves to Phase 10.
 3. **Assisting stays limited.** Missions and Mining are meant to assist the player, but [decision 0015](0015-assisted-trading.md) allows actions in the game only for assisted trading. Each of the two observes only until it has its own decision record saying which actions it may take. The plugin never flies the ship in any epic.
 4. **Hosting for several users** is the long-term aim, planned in the Users epic. Until then everything runs on one PC.
 

@@ -31,8 +31,6 @@ Remaining, beside the open items above:
 
 - [ ] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)). Needed by the station pages in Phase 6.
 - [ ] Record credits paid in space in the ledger ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
-- [ ] Jump-aware routes from `sector_links`; risk flags from sector security and space (a route whose path crosses Grayspace is flagged, never left out; from [#51](https://github.com/bezurn004/erums-virtual-organizer/issues/51)).
-- [ ] Price-recovery estimates after large sales.
 
 ## Moved out of this phase (2026-12-26)
 
@@ -43,9 +41,11 @@ Phase 4 had become a list of every new idea. These items now live where they fit
 | Probe of item classes, standings and payment events, and the flags that need it (`-s`, `stock -t`, ledger categories) | [Phase 5](phase-5.md) |
 | Station page ([#61](https://github.com/bezurn004/erums-virtual-organizer/issues/61)) | [Phase 6](phase-6.md) |
 | Multi-stop loop planner (A > B > C > A) | [Assisted trading A4](../assisted-trading/phase-a4.md) |
+| Jump-aware routes and risk flags | [Universe U2](../universe/phase-u2.md) |
+| Price-recovery estimates after large sales | [Phase 7](phase-7.md) |
 | Universe map | [Universe epic](../universe/README.md) |
 | Mining | [Mining epic](../mining/README.md) |
 
 New ideas go to the epic they fit, or to the backlog as an issue, not onto this list.
 
-**Exit check:** routes account for jumps and risk, and the best round trip (A > B > A) can be found in the browser and in game.
+**Exit check:** the best goods between two stations and the best round trip (A > B > A) can be found in the browser and in game, each station shows its own shortages, and capital-ship prices stay out of routes.

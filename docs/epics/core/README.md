@@ -24,7 +24,7 @@ Record Vendetta Online market and cargo data automatically while you play, keep 
 | [4](phase-4.md) | Web UI enhancements and deeper market data | In progress ([tests](phase-4-testing.md)) |
 | [5](phase-5.md) | Entity data and pages: ships, addons, goods, factions, missions and character details, as seen in stations | Planned, after Phase 4 |
 | [6](phase-6.md) | Station pages ([spec](../../specs/station-view.md)) | Planned, after Phase 5 |
-| [7](phase-7.md) | Price recovery estimate after large sales | Planned, can go anytime and will need lots of testing to determine |
+| [7](phase-7.md) | Price recovery estimates after large sales | Planned. Can start at any time; needs a lot of testing |
 | [10](phase-10.md) | Hardening, and preparing for other players | Later |
 
 Phases 8 and 9 are left free, so new core work can come before hardening without renumbering it.

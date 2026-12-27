@@ -21,10 +21,11 @@ Each phase gets its own document before work on it starts.
 |---|---|---|
 | U0 | Galaxy map: system positions and links, monitored space, and a map page in the web UI | Partly done: positions and links are stored since 2026-12-18; the map page is not built, and the monitored-space reading is not confirmed in game |
 | U1 | Sector details: asteroid belts, planets, bots seen, and more | Planned |
-| U2 | Faction profiles: backstories, controlled stations | Planned |
-| U3 | Storm tracking: which sectors, how long, how often | Planned |
-| U4 | Faction bots: convoys between stations, and what they carry | Planned |
-| U5 | Hive bots: where collectors go, which sectors the hive holds, how to clear them | Planned |
+| [U2](phase-u2.md) | Safe route navigation: jump-aware routes and risk flags | Planned |
+| U3 | Faction profiles: backstories, controlled stations | Planned |
+| U4 | Storm tracking: which sectors, how long, how often | Planned |
+| U5 | Faction bots: convoys between stations, and what they carry | Planned |
+| U6 | Hive bots: where collectors go, which sectors the hive holds, how to clear them | Planned |
 
 The map page in U0 is what [assisted trading A3](../assisted-trading/phase-a3.md) needs for picking stops on a map.
 

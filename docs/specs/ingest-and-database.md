@@ -72,7 +72,7 @@ Universe map (migration `0004`):
 
 - `latest_prices` (migration `0002`): newest buy and newest sell price per station and item, each with its time; sell prices include `best_price` observations. See [api-and-analysis.md](api-and-analysis.md#latest-prices).
 - Producer map and route candidates are worked out in Python (`evo/analysis/`) over `latest_prices`, not as views, so they can be tested with fixed data.
-- Later (Phase 4): `price_recovery`, the sell-price series after each large `transaction` sale, to estimate the recovery rate.
+- Later (Phase 7): `price_recovery`, the sell-price series after each large `transaction` sale, to estimate the recovery rate.
 
 ## Reference data
 
