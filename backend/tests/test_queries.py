@@ -6,14 +6,17 @@ later" so ages are predictable.
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 from conftest import SEED_DIR, needs_db
 from test_api import loaded  # noqa: F401 - fixture
 
+from evo.analysis.routes import Station
 from evo.ingest import chat, queries
 from evo.ingest.queries import Refusal, parse_args
 from evo.ingest.server import IngestServer
@@ -366,6 +369,9 @@ async def test_between(loaded):  # noqa: F811
         ['"Ellias Stand"', '"Aeron\'s Patience"'],
         ["Ellias Stand", "Aeron's Patience"],
         ["Deneb", "O-3", "to", "aeron's"],
+        ["ELLIAS", "STAND", "TO", "AERON'S", "PATIENCE"],
+        ["ellias", "stand", "to", "aerons", "patience"],  # no apostrophe
+        ["ellias stand", "to", "deneb i12"],  # no dash
         ["aeron's patience"],  # from where you are docked
     ):
         assert await ask(loaded, "between", *words) == lines, words
@@ -407,3 +413,24 @@ async def test_between_matches_the_page(loaded):  # noqa: F811
         ("Consumer Electronics", 2592)
     ]
     assert (page["params"]["from_station"], page["params"]["to_station"]) == (ELLIAS, AERON)
+
+
+def test_every_station_is_found_in_any_case():
+    """Each pair of seed stations, however it is typed (Blair's 0.9.0 test, step 3)."""
+    with open(SEED_DIR / "stations.csv", newline="") as f:
+        known = {
+            int(r["station_id"]): Station(
+                int(r["station_id"]),
+                r["name"],
+                int(r["sector_id"]),
+                f"{r['system']} {r['sector']}",
+                None,
+            )
+            for r in csv.DictReader(f)
+        }
+    ctx = SimpleNamespace(names=SimpleNamespace(stations=known), here_station=None)
+    stations = list(known.values())
+    for a, b in zip(stations, stations[1:] + stations[:1], strict=True):
+        for typed in (f"{a.name} to {b.name}", f'"{a.name}" "{b.name}"', f"{a.label} {b.label}"):
+            for text in (typed, typed.lower(), typed.upper(), typed.replace("'", "").lower()):
+                assert queries.station_pair(ctx, text.split()) == (a, b), text

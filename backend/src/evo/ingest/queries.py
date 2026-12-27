@@ -8,6 +8,7 @@ The plugin pages long answers itself (/evo more).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -25,6 +26,7 @@ from evo.data import (
     load_system_links,
     stockpile_data,
 )
+from evo.ingest import chat
 from evo.ingest.chat import choice, gain, item, price
 from evo.models.messages import HeldItem, Query, QueryContext
 
@@ -432,18 +434,26 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
 # /evot between <station A> to <station B> ---------------------------------------
 
 
+def plain_name(text: str) -> str:
+    """A station name or location as compared: no capitals, punctuation,
+    colour codes or extra spaces, so "AERONS patience" is "Aeron's Patience"
+    and "latos m7" is "Latos M-7"."""
+    text = re.sub(r"[^\w\s]", "", chat.plain(text).casefold())
+    return " ".join(text.split())
+
+
 def match_stations(names: Names, query: str) -> tuple[bool, list[routes.Station]]:
-    """(exact, stations) for a name or a location ("Latos M-7"), case ignored:
-    an exact match, else the names and locations that start with the query."""
-    q = flt.strip_quotes(query).lower()
+    """(exact, stations) for a name or a location ("Latos M-7"), compared with
+    plain_name: an exact match, else the names and locations that start with the query."""
+    q = plain_name(query)
     if not q:
         return False, []
     known = sorted(names.stations.values(), key=lambda s: (s.name, s.label))
-    exact = [s for s in known if q in (s.name.lower(), s.label.lower())]
+    exact = [s for s in known if q in (plain_name(s.name), plain_name(s.label))]
     if exact:
         return True, exact
     return False, [
-        s for s in known if s.name.lower().startswith(q) or s.label.lower().startswith(q)
+        s for s in known if plain_name(s.name).startswith(q) or plain_name(s.label).startswith(q)
     ]
 
 

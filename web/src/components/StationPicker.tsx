@@ -5,15 +5,23 @@ type Summary = S["StationSummary"];
 
 export const stationLabel = (s: Summary) => `${s.name} (${s.location})`;
 
+/** As compared: no capitals, punctuation or extra spaces, like the command. */
+const plain = (s: string | null | undefined) =>
+  (s ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, "")
+    .trim()
+    .replace(/\s+/g, " ");
+
 /** The station typed, by its full label, or by its name or location when only
  * one station has it. */
 export function findStation(stations: Summary[], typed: string): Summary | undefined {
-  const t = typed.trim().toLowerCase();
+  const t = plain(typed);
   if (!t) return undefined;
-  const label = stations.find((s) => stationLabel(s).toLowerCase() === t);
+  const label = stations.find((s) => plain(stationLabel(s)) === t);
   if (label) return label;
   const same = stations.filter(
-    (s) => s.name?.toLowerCase() === t || s.location?.toLowerCase() === t,
+    (s) => plain(s.name) === t || plain(s.location) === t,
   );
   return same.length === 1 ? same[0] : undefined;
 }
@@ -38,7 +46,7 @@ export function StationPicker({
 
   const type = (typed: string) => {
     // Only a whole label is taken while typing: "Ellias" may not be finished.
-    const s = stations.find((x) => stationLabel(x) === typed);
+    const s = stations.find((x) => stationLabel(x).toLowerCase() === typed.toLowerCase());
     setDraft(s || !typed ? undefined : typed);
     if (s || !typed.trim()) onChange(s && String(s.station_id));
   };

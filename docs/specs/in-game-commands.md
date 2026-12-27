@@ -83,7 +83,7 @@ Edge cases:
 
 Phase 4, 0.9.0 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)). The best goods to buy at A and sell at B, best profit first: what to take along when a mission or errand sends you to B.
 
-- **Naming stations:** by name (`Kannik Hold`) or location (`Latos M-7`). Case does not matter, the start of a name is enough when only one station has it, and `to` and quotes are optional. Several matches are listed, so you can type more.
+- **Naming stations:** by name (`Kannik Hold`) or location (`Latos M-7`). Capitals, apostrophes and dashes do not matter (`latos m7`), the start of a name is enough when only one station has it, and `to` and quotes are optional. Several matches are listed, so you can type more.
 - **One station:** `/evot between <B>` goes from the station you are docked at.
 - **Filters:** item types (or `-t`), left-out goods and price age count. Range, jumps, spaces and left-out stations do not, because you named both stations.
 - **Units:** what fits in your free hold and your credits buy. With a full hold, the answer is for an empty one.

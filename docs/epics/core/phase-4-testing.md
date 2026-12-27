@@ -232,3 +232,16 @@ Results: [x]
    - 4: This works as expected
    - 5: This works as expected
    - 6, from `system4772notes.txt`:
+      - 63 dockings: most of Itani and UIT space, all of Latos, and the Trident capital ship `*IDV Sharesis` during nation war. No `ERROR` lines.
+      - `GetStationType()` is `"trident"` in the ship and `nil` at every fixed station; `IsDynamicEconomyStation()` is `true` only in Latos. That is enough to build [#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42). Details: [api-findings.md](../../api-findings.md#summary-of-patterns), patterns 17 to 19.
+
+### Recheck: station names in any case (0.9.1)
+
+Step 3 worked only with proper capitals. That did not show up in our tests, so 0.9.1 compares names more loosely (capitals, apostrophes, dashes and extra spaces no longer matter), and a test now tries every station in several spellings.
+
+Pull, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.9.1`.
+
+1. Repeat the `/evot between` from step 3 that failed, all in small letters. **Expect:** the same answer as with capitals. If it still fails, note the exact line you typed and the answer.
+
+Results: [ ]
+   - 1:

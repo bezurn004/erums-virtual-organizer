@@ -147,7 +147,7 @@ test("pick two stations, then swap them for the way back", async () => {
   // Choosing a suggestion fills in its whole label.
   fireEvent.change(buy, { target: { value: "Ellias Stand (Deneb O-3)" } });
   // A name or location typed by hand counts when you leave the box.
-  fireEvent.change(sell, { target: { value: "deneb i-12" } });
+  fireEvent.change(sell, { target: { value: "AERONS patience" } });
   fireEvent.blur(sell);
   expect(sell).toHaveValue("Aeron's Patience (Deneb I-12)");
   expect(window.location.hash).toBe("#/routes?from_station=208641&to_station=243969");
