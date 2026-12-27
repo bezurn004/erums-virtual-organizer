@@ -27,6 +27,9 @@ def _list_or_empty(value: Any) -> Any:
     return value
 
 
+# Docked at a fixed station or in a capital ship; missing before plugin 0.10.0.
+DockKind = Literal["station", "capship"]
+
 LuaList = BeforeValidator(_list_or_empty)
 
 
@@ -54,6 +57,10 @@ class DockedPayload(_Model):
     system_id: int
     faction: int | None = None
     station_type: int | str | None = None
+    # From plugin 0.10.0 (#42). A capship's station_id follows no formula.
+    dock_kind: DockKind | None = None
+    ship_type: str | None = None  # GetStationType, e.g. "trident"
+    dynamic_economy: bool | None = None
     credits: int | None = None
     ship: str | None = None
     cargo_max: int | None = None
@@ -81,6 +88,7 @@ class SellableItem(_Model):
 
 class StationSnapshotPayload(_Model):
     station_id: int
+    dock_kind: DockKind | None = None
     reason: Literal["dock", "price_update"] = "dock"
     merch: Annotated[list[MerchItem], LuaList] = Field(default_factory=list)
     sellable: Annotated[list[SellableItem], LuaList] = Field(default_factory=list)
@@ -107,7 +115,8 @@ class TransactionPayload(_Model):
     quantity: int | None = None
     unit_price: int | None = None
     unit_cost: int | None = None  # what the player paid per unit, for sales
-    station_id: int | None = None
+    station_id: int | None = None  # left out in a capital ship
+    sector_id: int | None = None  # from plugin 0.10.0
 
 
 class InventoryItem(_Model):
@@ -226,7 +235,8 @@ class QueryContext(_Model):
     """Where the player is and what they carry, as the plugin sees it now."""
 
     docked: bool = False
-    station_id: int | None = None
+    station_id: int | None = None  # left out in a capital ship
+    dock_kind: DockKind | None = None  # from plugin 0.10.0
     sector_id: int | None = None
     credits: int | None = None
     cargo_max: int | None = None

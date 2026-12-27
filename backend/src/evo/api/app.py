@@ -23,7 +23,7 @@ from pydantic import ValidationError
 from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
 
-from evo import __version__, config
+from evo import __version__, config, ids
 from evo import filters as flt
 from evo.analysis import markets, routes
 from evo.api import models
@@ -49,6 +49,7 @@ from evo.db.schema import (
     price_observations,
     raw_events,
     stations,
+    systems,
     transactions,
 )
 
@@ -113,8 +114,16 @@ def _url(engine: AsyncEngine) -> str:
     return engine.url.render_as_string(hide_password=False)
 
 
+async def _sector_exists(conn: AsyncConnection, sector_id: int | None) -> bool:
+    if sector_id is None:
+        return False
+    system = ids.split_sector_id(sector_id)[0]
+    q = select(systems.c.system_id).where(systems.c.system_id == system)
+    return (await conn.execute(q)).first() is not None
+
+
 async def _whereabouts(conn: AsyncConnection, char: str | None):
-    """Newest dock and sector change, whether you are docked, and your sector."""
+    """Newest dock, whether you are docked, your sector and since when."""
     docked = await last_event(conn, char, "docked")
     moved = await last_event(conn, char, "sector_changed")
     dp = docked.message["payload"] if docked else {}
@@ -122,11 +131,14 @@ async def _whereabouts(conn: AsyncConnection, char: str | None):
     is_docked = docked is not None and (
         moved is None or (moved.ts, moved.id) < (docked.ts, docked.id)
     )
-    if is_docked or moved is None:
+    # Plugins before 0.10.0 worked a capital ship's sector out from its ID, which
+    # gives a sector that does not exist: use the last jump instead.
+    sector_known = "to_sector_id" not in mp or await _sector_exists(conn, dp.get("sector_id"))
+    if (is_docked and sector_known) or moved is None:
         sector_id, sector_since = dp.get("sector_id"), docked.ts if docked else None
     else:
         sector_id, sector_since = mp.get("to_sector_id"), moved.ts
-    return docked, moved, is_docked, sector_id, sector_since
+    return docked, is_docked, sector_id, sector_since
 
 
 async def _conn(request: Request) -> AsyncIterator[AsyncConnection]:
@@ -201,7 +213,7 @@ async def _station_ok(
     max_systems from where you are (when that is known)."""
     reach = None
     if scope.filters.max_systems is not None:
-        here = (await _whereabouts(conn, scope.char))[3]
+        here = (await _whereabouts(conn, scope.char))[2]
         if here is not None:
             params = routes.RouteParams(
                 cargo_cu=1, max_systems=scope.filters.max_systems, near_sector=here
@@ -275,8 +287,19 @@ def _add_routes(app: FastAPI) -> None:
         """Where you are, your credits and what your ship carries, from the newest events."""
         char = await default_char(conn, char)
         names = await Names(conn).load()
-        docked, _, is_docked, sector_id, sector_since = await _whereabouts(conn, char)
+        docked, is_docked, sector_id, sector_since = await _whereabouts(conn, char)
         dp = docked.message["payload"] if docked else {}
+        at, kind = dp.get("station_id"), dp.get("dock_kind")
+        station = names.station(at)
+        dock_kind = None if at is None else "station"
+        if at is not None and names.is_capship(at, kind):
+            dock_kind = "capship"
+            station = {
+                "station_id": None,
+                # Without dock_kind the name was made up from the ID.
+                "name": dp.get("station_name") if kind else "Capital ship",
+                "location": names.sector_label(sector_id) if is_docked else None,
+            }
 
         credits, credits_at = dp.get("credits"), docked.ts if docked else None
         trade = (
@@ -323,8 +346,9 @@ def _add_routes(app: FastAPI) -> None:
         return {
             "char": char,
             "docked": is_docked,
-            "station": names.station(dp.get("station_id")),
-            "station_space": names.space(dp.get("station_id")),
+            "dock_kind": dock_kind,
+            "station": station,
+            "station_space": names.space(at) if dock_kind == "station" else None,
             "docked_at": _iso(docked.ts) if docked else None,
             "sector_id": sector_id,
             "sector": names.sector_label(sector_id),
@@ -423,6 +447,7 @@ def _add_routes(app: FastAPI) -> None:
                     "confirmed_at": _iso(r.confirmed_at),
                     "last_docked_at": _iso(r.last_docked_at),
                     "items_priced": counts.get(r.station_id, 0),
+                    "dynamic_economy": s.dynamic,
                 }
             )
         return out
@@ -700,7 +725,7 @@ def _add_routes(app: FastAPI) -> None:
         names = await Names(conn).load()
         now = _now()
         if this_system or buy_here:
-            docked, _, is_docked, here_sector, _ = await _whereabouts(conn, char)
+            docked, is_docked, here_sector, _ = await _whereabouts(conn, char)
             if this_system:
                 if here_sector is None:
                     raise HTTPException(422, "this_system needs your position: dock or jump once")
@@ -708,7 +733,12 @@ def _add_routes(app: FastAPI) -> None:
             if buy_here:
                 if not is_docked:
                     raise HTTPException(422, "buy_here needs you docked at a station")
-                from_station = docked.message["payload"].get("station_id")
+                dp = docked.message["payload"]
+                from_station = dp.get("station_id")
+                if from_station is not None and names.is_capship(from_station, dp.get("dock_kind")):
+                    raise HTTPException(
+                        422, "buy_here: you are docked in a capital ship, which has no prices"
+                    )
         stored, updated_at = await flt.load(conn, char)
         space_list = _spaces(spaces)
         if allow_grayspace is not None or allow_serco is not None:
@@ -741,7 +771,7 @@ def _add_routes(app: FastAPI) -> None:
         max_systems = scope.filters.max_systems
         if "max_systems" not in scope.from_request and max_systems is not None:
             if near_sector is None:
-                near_sector = (await _whereabouts(conn, char))[3]
+                near_sector = (await _whereabouts(conn, char))[2]
             if near_sector is None:
                 max_systems = None  # where you are is not known yet
         links = await load_links(conn)
@@ -763,7 +793,7 @@ def _add_routes(app: FastAPI) -> None:
         if group == "item":
             here = near_sector
             if here is None:
-                here = (await _whereabouts(conn, char))[3]
+                here = (await _whereabouts(conn, char))[2]
             groups = routes.group_by_item(ranked, links, sort, here, sys_links)[:limit]
             ranked = [g.best for g in groups]
         return {

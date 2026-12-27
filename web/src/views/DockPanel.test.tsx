@@ -5,6 +5,7 @@ import { DockPanel } from "./DockPanel";
 const STATE = {
   char: "Sample",
   docked: true,
+  dock_kind: "station",
   station: STATION,
   docked_at: new Date().toISOString(),
   sector_id: 815,
@@ -141,4 +142,41 @@ test("docked in a space your filters allow: no switch", async () => {
   renderWithClient(<DockPanel />);
   expect(await screen.findByText("Consumer Electronics")).toBeInTheDocument();
   expect(screen.queryByLabelText(/Include Grayspace space/)).not.toBeInTheDocument();
+});
+
+test("docked in a capital ship: says so, and shows no station prices", async () => {
+  const calls = mockApi({
+    "/state": {
+      ...STATE,
+      dock_kind: "capship",
+      station: {
+        station_id: null,
+        name: "*IDV Sample",
+        location: "Deneb A-9",
+        dynamic_economy: false,
+      },
+      station_space: null,
+    },
+    "/stockpile": { items: [], totals: {} },
+    "/routes": ROUTES,
+  });
+  renderWithClient(<DockPanel />);
+  expect(await screen.findByText("*IDV Sample")).toBeInTheDocument();
+  expect(screen.getByText("· capital ship")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Your cargo" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Best trades" })).toBeInTheDocument();
+  expect(screen.queryByText("Pays here")).not.toBeInTheDocument();
+  expect(screen.queryByText("here")).not.toBeInTheDocument();
+  expect(calls.some((c) => c.startsWith("/stations/"))).toBe(false);
+  expect(calls.some((c) => c.includes("from_station"))).toBe(false);
+});
+
+test("a dynamic-economy station has a D badge", async () => {
+  mockApi({
+    "/state": { ...STATE, station: { ...STATION, dynamic_economy: true } },
+    "/stockpile": { items: [], totals: {} },
+    "/routes": ROUTES,
+  });
+  renderWithClient(<DockPanel />);
+  expect(await screen.findByTitle(/Dynamic economy/)).toHaveTextContent("D");
 });

@@ -445,7 +445,7 @@ local function docked_location()
 	return sector * 100 + n
 end
 
--- #42. GUESS (Trade Assistant 2): GetStationType() is nil at a fixed station
+-- #42, confirmed 2026-12-27 (api-findings 17 and 18): GetStationType() is nil at a fixed station
 -- and set on a capital ship; IsDynamicEconomyStation() is true at stations
 -- whose stock follows what players sell (Latos). The wiki does not say
 -- whether they take the station ID, so both ways are shown.

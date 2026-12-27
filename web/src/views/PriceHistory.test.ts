@@ -1,6 +1,6 @@
 import { historySeries } from "./PriceHistory";
 
-const st = (name: string) => ({ station_id: 1, name, location: "Deneb K-5" });
+const st = (name: string) => ({ station_id: 1, name, location: "Deneb K-5", dynamic_economy: false });
 
 test("docked prices and best-price reports are separate series", () => {
   const series = historySeries([

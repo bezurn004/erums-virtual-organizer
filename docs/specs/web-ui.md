@@ -45,7 +45,8 @@ One set of filters (range, item types, valid space, excluded systems) shared wit
 ## API additions
 
 - `WS /live`: sends a short event (`{"type", "char", "id", "ts"}`) when ingest stores a docking, station snapshot, transaction, inventory snapshot, best price or sector change, so the UI knows what to refresh. Ingest sends `NOTIFY evo_live` in the same transaction as the data; one `LISTEN` connection per API process passes it on to every browser. On connecting, the browser gets `{"type": "hello"}`, then `{"type": "listening"}` once the API is listening (the page shows `live`). The page refreshes every query on each event; without the socket it falls back to a refresh every minute.
-- `/state`: the current character, station, ship cargo and credits, for the live dock panel. "Docked" means the newest `docked` message is newer than the newest `sector_changed`; there is no undock message, so after undocking without a jump the panel still shows the station.
+- `/state`: the current character, station, ship cargo and credits, for the live dock panel. "Docked" means the newest `docked` message is newer than the newest `sector_changed`; there is no undock message, so after undocking without a jump the panel still shows the station. In a capital ship (0.10.0) the panel names the ship and where it is, hides the station's prices, and shows trades from anywhere.
+- An orange **D** badge after a station's name marks a dynamic economy (`dynamic_economy`, 0.10.0): stock and prices there change with what players sell.
 - `/items`: commodities with a known item type, and how many stations have a fresh price for each (the item picker).
 - `/stations` gains `system_name`; `/routes` gains `max_systems`, `near_sector` and a `systems` count per route.
 - Every endpoint has a typed response model, so the OpenAPI schema (and the generated TypeScript types) describe the JSON exactly.

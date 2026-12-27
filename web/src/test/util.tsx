@@ -28,7 +28,12 @@ export function renderWithClient(ui: ReactNode) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-export const STATION = { station_id: 208641, name: "Ellias Stand", location: "Deneb O-3" };
+export const STATION = {
+  station_id: 208641,
+  name: "Ellias Stand",
+  location: "Deneb O-3",
+  dynamic_economy: false,
+};
 export const ROUTE = {
   item_type_id: 2700000003,
   item_name: "Consumer Electronics",

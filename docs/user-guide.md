@@ -142,7 +142,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.9.1
+EVO 0.10.0
   Lua files loaded [5]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)

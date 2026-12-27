@@ -107,6 +107,7 @@ stations = Table(
     Column("seed_name", Text),  # the seed list's name, kept if the game's differs
     Column("confirmed_at", DateTime(timezone=True)),  # first dock
     Column("last_docked_at", DateTime(timezone=True)),
+    Column("dynamic_economy", Boolean),  # migration 0009; null until docked with 0.10.0
 )
 
 commodities = Table(
@@ -191,6 +192,7 @@ transactions = Table(
     Column("unit_cost", Integer),  # price paid per unit, known for sales
     Column("credits_change", BigInteger, nullable=False),
     Column("credits_after", BigInteger),
+    Column("sector_id", Integer),  # migration 0009; where you were, also in a capital ship
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_transactions_char_ts", "char", "ts"),
 )

@@ -1,6 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useApi, type S } from "../api/client";
+import { DynamicBadge } from "../components/Station";
 import { Age, Price } from "../components/Age";
 import { DataTable } from "../components/DataTable";
 import { ResetToMyFilters } from "../components/FilterBar";
@@ -160,6 +161,7 @@ export function MarketBoard() {
                 </span>
                 {s.name} <span className="loc">{s.location}</span>
               </button>{" "}
+              {s.dynamic_economy && <><DynamicBadge />{" "}</>}
               <span className="muted small">
                 {rows.length} price{rows.length === 1 ? "" : "s"}
                 {newest && (
@@ -181,6 +183,9 @@ export function MarketBoard() {
                     "Never docked here"
                   )}
                   {s.station_type ? ` · ${s.station_type}` : ""}
+                  {s.dynamic_economy
+                    ? " · Dynamic economy: stock and prices change with what players sell"
+                    : ""}
                 </p>
                 {rows.length > 0 ? (
                   <DataTable data={rows} columns={columns} label={`prices at ${s.name}`} />

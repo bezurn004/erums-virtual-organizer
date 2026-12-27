@@ -213,19 +213,29 @@ class Ctx:
 
     @property
     def here_station(self) -> int | None:
-        return self.c.station_id if self.c.docked else None
+        """The fixed station you are docked at; None in space and in a capital ship."""
+        return self.c.station_id if self.c.docked and not self.at_capship else None
+
+    @property
+    def at_capship(self) -> bool:
+        if not self.c.docked:
+            return False
+        if self.c.station_id is None:
+            return self.c.dock_kind == "capship"
+        return self.names.is_capship(self.c.station_id, self.c.dock_kind)
 
     @property
     def here_sector(self) -> int | None:
-        if self.c.docked and self.c.station_id:
-            return ids.sector_of_station(self.c.station_id)
+        if self.here_station:
+            return ids.sector_of_station(self.here_station)
         return self.c.sector_id
 
     def station_name(self, station_id: int | None, with_location: bool = False) -> str:
         st = self.names.stations.get(station_id) if station_id is not None else None
         if st is None:
             return f"Station {station_id}"
-        return f"{st.name} ({st.label})" if with_location else st.name
+        name = chat.station(st.name, st.dynamic)
+        return f"{name} ({st.label})" if with_location else name
 
     def type_of(self, item_type_id: int) -> str:
         return self.names.command_type(item_type_id)
@@ -332,6 +342,8 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
     if args.words:
         raise Refusal(USAGE["routes"])
     buy_local = bool(args.flags.get("buy_local"))
+    if buy_local and ctx.at_capship:
+        raise Refusal("You are docked in a capital ship: -bl needs a station's market.")
     if buy_local and not ctx.here_station:
         raise Refusal("Dock first: -bl uses this station's market.")
     keep, kinds = type_filter(ctx, args)
@@ -367,7 +379,7 @@ async def q_routes(ctx: Ctx, args: Args) -> list[str]:
             cu = r.units * (r.item.volume_cu or 0)
             vol = r.item.volume_cu
             text = (
-                f"{item(r.item.name)}: buy {r.buy_station.name}"
+                f"{item(r.item.name)}: buy {ctx.station_name(r.buy_station.station_id)}"
                 f" {price(num(r.buy.price), r.buy.price, vol)}"
                 f"{age(r.buy.observed_at, ctx.now)} -> {sell_station}"
                 f" {price(num(r.sell.price), r.sell.price, vol)}"
@@ -479,6 +491,10 @@ def station_pair(ctx: Ctx, words: list[str]) -> tuple[routes.Station, routes.Sta
     if one:
         to = pick(one, text)
         here = ctx.names.stations.get(ctx.here_station) if ctx.here_station else None
+        if ctx.at_capship:
+            raise Refusal(
+                "You are docked in a capital ship, so name both stations: /evot between <A> to <B>"
+            )
         if here is None:
             raise Refusal(
                 "Dock first to go from where you are, or name both: /evot between <A> to <B>"
@@ -535,7 +551,10 @@ async def q_between(ctx: Ctx, args: Args) -> list[str]:
         buys, sells, ctx.names.items, ctx.names.stations, links, params, ctx.now, sys_links
     )
     hops = routes.Reach(links, params, sys_links).system_hops(a.sector_id, b.sector_id)
-    trip = f"{a.name} ({a.label}) to {b.name} ({b.label}), {sys_text(hops)}"
+    trip = (
+        f"{ctx.station_name(a.station_id, True)} to {ctx.station_name(b.station_id, True)},"
+        f" {sys_text(hops)}"
+    )
     if not found:
         if skipped["unaffordable"]:
             return [f"{trip}: not enough credits or cargo space for any profitable goods."]
@@ -560,7 +579,7 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
     if args.words:
         raise Refusal(USAGE["here"])
     station = ctx.here_station
-    if not station:
+    if not station and not ctx.at_capship:
         raise Refusal("Dock first: /evot here shows what this station pays.")
     keep, _ = type_filter(ctx, args) if args.flags.get("types") else (lambda _i: True, "")
     held = await ship_cargo(ctx)
@@ -589,7 +608,10 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
         for h in cargo
         if h.item_type_id in ctx.names.items
     )
-    out = [f"{ctx.station_name(station)} pays for your cargo ({num(used)} cu):"]
+    if station:
+        out = [f"{ctx.station_name(station)} pays for your cargo ({num(used)} cu):"]
+    else:
+        out = [f"Capital ship: no prices kept here. Best for your cargo ({num(used)} cu):"]
     for n, h in enumerate(cargo, start=1):
         qty = h.quantity or 0
         name = h.name or ctx.names.item_name(h.item_type_id) or f"Item {h.item_type_id}"
@@ -606,7 +628,7 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
         if here_q:
             text = f"here {ctx.price(here_q.price, h.item_type_id)} = {num(here_q.price * qty)}"
         else:
-            text = "here: not bought"
+            text = "here: not bought" if station else ""
         here_price = here_q.price if here_q else 0
         if best_q and best_q.price > here_price:
             hops = (
@@ -623,7 +645,7 @@ async def q_here(ctx: Ctx, args: Args) -> list[str]:
             text += " | best here"
         else:
             text += f" | no other buyer known in {scope}"
-        out.append(f"{choice(n)} {item(name)} x{qty}: {text}")
+        out.append(f"{choice(n)} {item(name)} x{qty}: {text.removeprefix(' | ')}")
     if gear:
         out.append(gear_line)
     return out

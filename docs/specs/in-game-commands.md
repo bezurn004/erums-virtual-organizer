@@ -30,6 +30,8 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 - **Prices show their age.** A price older than 1 hour shows its age, for example `(5 h old)`. Prices older than the `max_price_age_days` filter (7 by default) are not used (see [Settings](#settings)).
 - **Flags.** Each flag has a short and a long form (`-j 3` or `--jumps 3`). Flags can come in any order. An unknown flag, or a missing or invalid value, prints the command's usage line and does nothing else.
 - **Not docked.** Commands that start "from here" use the station you are docked at, or, in space, the sector you are in. `here` needs you to be docked and says so if you are not.
+- **In a capital ship** (0.10.0). It has no market EVO keeps, so `here` lists the best places for your cargo instead, `routes -bl` says it needs a station, and `between` asks for both stations.
+- **Dynamic economy** (0.10.0). An orange `D` after a station's name means its stock and prices change with what players sell, as in Latos.
 - **Colours** ([#40](https://github.com/bezurn004/erums-virtual-organizer/issues/40), 0.7.1). Every line the plugin prints starts in white, so it never takes the colour of the chat line before it (channel 100 text is dark blue and hard to read). Lines from the plugin itself start with a light blue `[EVO]` tag. The back end colours parts of its answers with the game's `\127RRGGBB` codes, switching back to white after each one; the plugin prints them as they come:
 
   | What | Colour |

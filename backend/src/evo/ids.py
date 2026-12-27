@@ -49,6 +49,12 @@ def sector_of_station(station: int) -> int:
     return station // 256
 
 
+def system_of_station(station: int) -> int:
+    """The system a station ID points at. A capital ship's ID follows no formula
+    and points at a system that does not exist (api-findings pattern 17)."""
+    return split_sector_id(sector_of_station(station))[0]
+
+
 def station_of_location(location: int) -> int:
     """Best-price location (sector_id * 100 + n) to station ID (sector_id * 256 + n)."""
     return station_id(location // 100, location % 100)

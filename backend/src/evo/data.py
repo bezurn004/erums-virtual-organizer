@@ -59,7 +59,12 @@ class Names:
                 r.sector_id
             )
             self.stations[r.station_id] = routes.Station(
-                r.station_id, r.name, r.sector_id, label, sys_space.get(r.system_id)
+                r.station_id,
+                r.name,
+                r.sector_id,
+                label,
+                sys_space.get(r.system_id),
+                bool(r.dynamic_economy),
             )
         for r in (
             await self.conn.execute(
@@ -106,8 +111,28 @@ class Names:
             return None
         s = self.stations.get(station_id)
         if s is None:
-            return {"station_id": station_id, "name": None, "location": None}
-        return {"station_id": s.station_id, "name": s.name, "location": s.label}
+            # Goods stored in a capital ship carry its ID as their location.
+            name = "Capital ship" if self.is_capship(station_id) else None
+            return {"station_id": station_id, "name": name, "location": None}
+        return {
+            "station_id": s.station_id,
+            "name": s.name,
+            "location": s.label,
+            "dynamic_economy": s.dynamic,
+        }
+
+    def is_capship(self, station_id: int, dock_kind: str | None = None) -> bool:
+        """Whether an ID the game gave for a dock is a capital ship's (issue #42).
+
+        The plugin says so since 0.10.0. Without its word, an ID that points at
+        a system that does not exist is no station's (api-findings pattern 17).
+        """
+        if dock_kind is not None:
+            return dock_kind == "capship"
+        return (
+            station_id not in self.stations
+            and ids.system_of_station(station_id) not in self.system_names
+        )
 
     def sector_label(self, sector_id: int | None) -> str | None:
         if sector_id is None:
@@ -349,7 +374,8 @@ async def ledger_data(
             "credits_after": r.credits_after,
             "crystals_change": crystals.get(n, 0),
             "station": names.station(r.station_id),
-            "sector": (names.station(r.station_id) or {}).get("location"),
+            "sector": (names.station(r.station_id) or {}).get("location")
+            or names.sector_label(r.sector_id),
         }
         for n, r in enumerate(rows)
     ]

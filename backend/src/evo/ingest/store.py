@@ -170,6 +170,23 @@ async def _hello(conn: AsyncConnection, msg: Hello, seed_dir: Path) -> None:
 # docked ------------------------------------------------------------------
 
 
+async def _is_station(conn: AsyncConnection, station_id: int, dock_kind: str | None = None) -> bool:
+    """False for a capital ship, which must not become a station (issue #42).
+
+    The plugin says so since 0.10.0. Without its word the ID tells: a capital
+    ship's points at a system that does not exist (api-findings pattern 17).
+    """
+    if dock_kind is not None:
+        return dock_kind == "station"
+    return (
+        await conn.execute(
+            select(systems.c.system_id).where(
+                systems.c.system_id == ids.system_of_station(station_id)
+            )
+        )
+    ).first() is not None
+
+
 async def _touch_sector(conn: AsyncConnection, sector_id: int, at: datetime, **extra) -> None:
     system_id, _, _ = ids.split_sector_id(sector_id)
     values = {
@@ -192,6 +209,13 @@ async def _docked(conn: AsyncConnection, msg: Docked) -> None:
     """Confirm the station against the seed list (decision 0009)."""
     p = msg.payload
     at = _time(msg.ts)
+    if not await _is_station(conn, p.station_id, p.dock_kind):
+        # Nothing to confirm: the ship moves and its ID is no station's. Where
+        # you are docked is read from the message itself (data.whereabouts).
+        # Plugins before 0.10.0 worked the sector out from the ID, wrongly.
+        if p.dock_kind is not None:
+            await _touch_sector(conn, p.sector_id, at)
+        return
     await _touch_sector(conn, p.sector_id, at)
     if ids.sector_of_station(p.station_id) != p.sector_id:
         log.warning(
@@ -206,6 +230,8 @@ async def _docked(conn: AsyncConnection, msg: Docked) -> None:
     ).first()
     if row is not None:
         values = {"faction_id": p.faction, "last_docked_at": at}
+        if p.dynamic_economy is not None:
+            values["dynamic_economy"] = p.dynamic_economy
         if row.confirmed_at is None:
             values["confirmed_at"] = at
         if row.name != p.station_name:
@@ -240,6 +266,7 @@ async def _docked(conn: AsyncConnection, msg: Docked) -> None:
         "faction_id": p.faction,
         "confirmed_at": at,
         "last_docked_at": at,
+        "dynamic_economy": p.dynamic_economy,
     }
     if seed_row is None:
         log.warning(
@@ -285,6 +312,14 @@ async def _ensure_station(conn: AsyncConnection, station_id: int) -> None:
     )
 
 
+async def _fixed_station(conn: AsyncConnection, station_id: int | None) -> int | None:
+    """The station of a payment, added if needed; None for a capital ship."""
+    if station_id is None or not await _is_station(conn, station_id):
+        return None
+    await _ensure_station(conn, station_id)
+    return station_id
+
+
 async def _ensure_commodity(conn: AsyncConnection, item_type_id: int, name: str, extra: dict):
     """Link an item type ID to its commodity row, adding the row if needed."""
     existing = (
@@ -328,6 +363,8 @@ async def _ensure_commodity(conn: AsyncConnection, item_type_id: int, name: str,
 async def _station_snapshot(conn: AsyncConnection, msg: StationSnapshot) -> None:
     p = msg.payload
     at = _time(msg.ts)
+    if not await _is_station(conn, p.station_id, p.dock_kind):
+        return  # a capital ship's prices are kept in raw_events only
     await _ensure_station(conn, p.station_id)
 
     prices: dict[int, dict] = {}
@@ -433,14 +470,14 @@ async def _item_type_by_name(conn: AsyncConnection, name: str | None) -> int | N
 async def _transaction(conn: AsyncConnection, msg: Transaction) -> None:
     p = msg.payload
     item_type_id = p.item_type_id or await _item_type_by_name(conn, p.item_name)
-    if p.station_id is not None:
-        await _ensure_station(conn, p.station_id)
+    station_id = await _fixed_station(conn, p.station_id)
     await conn.execute(
         insert(transactions).values(
             char=msg.char,
             ts=_time(msg.ts),
             kind=p.kind,
-            station_id=p.station_id,
+            station_id=station_id,
+            sector_id=p.sector_id,
             inventory_id=p.inventory_id,
             item_type_id=item_type_id,
             item_name=p.item_name,
@@ -496,6 +533,9 @@ async def _best_price(conn: AsyncConnection, msg: BestPrice) -> None:
     p = msg.payload
     if p.location_id is not None and ids.station_of_location(p.location_id) != p.station_id:
         log.warning("best price location %s does not match station %s", p.location_id, p.station_id)
+    if not await _is_station(conn, p.station_id):
+        log.warning("best price at %s, which is no station; not used", p.station_id)
+        return
     await _ensure_station(conn, p.station_id)
     item_type_id = p.item_type_id or await _item_type_by_name(conn, p.item_name)
     system_id = p.system_id or ids.split_sector_id(ids.sector_of_station(p.station_id))[0]
@@ -555,15 +595,14 @@ async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
                 update(cc).where(cc.c.id == same).values(credits_change=p.credits_change)
             )
             return
-    if p.station_id is not None:
-        await _ensure_station(conn, p.station_id)
+    station_id = await _fixed_station(conn, p.station_id)
     await conn.execute(
         insert(crystal_changes).values(
             char=msg.char,
             ts=_time(msg.ts),
             crystals_change=p.crystals_change,
             credits_change=p.credits_change,
-            station_id=p.station_id,
+            station_id=station_id,
             sector_id=p.sector_id,
             text=p.text,
             msg_id=msg.id,
