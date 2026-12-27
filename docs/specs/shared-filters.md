@@ -78,6 +78,8 @@ A shared `TreeTable` component in `web/src/components/`: a table whose rows can 
 
 ### Routes page filters to match the commands ([#17](https://github.com/bezurn004/erums-virtual-organizer/issues/17))
 
+**Two chosen stations** ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53), 0.9.0): the Routes page has **Buy at** and **Sell at** boxes and a **Swap** button. With both filled in, `max_systems`, `max_jumps`, `spaces`, `exclude_systems` and `exclude_stations` do not apply, because the player named the stations; `item_types`, `exclude_items` and `max_price_age_days` do. With only one filled in, every filter still applies, to that station too. `/evot between` gives the same answer in game.
+
 The Routes page gains three boxes, equal to the in-game flags: "This system only" (`-l`), "Buy at the station I'm docked at" (`-bl`, uses `from_station`) and the item types (`-t`, from the shared filters). With the same values, page and command list the same routes in the same order. Built as `/routes` parameters `this_system`, `buy_here` (the station you are docked at, from your newest dock) and `types` (in-game codes `tg`, `or`, `sc`; the page offers `tg` and `or` until ship components arrive with the probe). The command fills cargo and credits from the game (free hold, credits on hand); on the page they are the Cargo and Credits boxes, so set those to compare. `tests/test_queries.py` checks that the two agree on the sample data. Until the shared filters exist, no type ticked on the page means every type, while the command defaults to trade goods.
 
 ## Acceptance checks

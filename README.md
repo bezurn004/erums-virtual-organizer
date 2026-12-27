@@ -4,7 +4,7 @@
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.6.0; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (web UI enhancements and deeper market data) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+**Status:** v0.9.1; core Phase 3 (web UI and in-game commands) is complete and Phase 4 (web UI enhancements and deeper market data) is in progress. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
 > **Upgrading from VendettaTrade?** Version 0.6.0 renamed the project (plugin folder `plugins/EVO`, commands `/evo`, `/evot` and `/evod`, a new database volume). Follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once, so your recorded data comes with you. `/vtrade` still works for one release and tells you each command's new name.
 
@@ -87,7 +87,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | Command | What it does |
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
-| `/evod probe` | Check what the game says about best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
+| `/evod probe` | Check what the game says about this station's kind, best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 
@@ -98,10 +98,11 @@ These show the best stations and goods for your trade routes.
 | Command | What it does |
 | --- | --- |
 | `/evot best <item>` | The cheapest sellers and best payers for one item (`/evot best silk`) |
+| `/evot between <A> to <B>` | The best goods to carry from one station to another (`/evot between kannik hold to latos m-7`); with one station, from where you are docked |
 | `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
 | `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
 
-The query commands (`/evot routes`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
+The query commands (`/evot routes`, `between`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
 
 If the back end is not running, the plugin keeps what it recorded and sends it when the back end is back, even after you restart the game. You see one chat line when the back end cannot be reached and one when it is back. The waiting updates are saved in `settings/<character>/system4770notes.txt`; if more than 5,000 pile up, the oldest are dropped and you are told once.
 

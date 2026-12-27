@@ -35,7 +35,7 @@ This project follows the working habits that professional software teams use. Ea
 | Label | Meaning |
 |---|---|
 | `bug`, `enhancement`, `documentation`, `question` | Kind of work |
-| `epic:core`, `epic:assisted-trading`, `epic:mining`; one for each new epic when its first issue is opened | Which [epic](epics/README.md) it belongs to |
+| `epic:core`, `epic:assisted-trading`, `epic:universe`, `epic:missions`, `epic:mining`, `epic:users` | Which [epic](epics/README.md) it belongs to |
 | `area:plugin`, `area:backend`, `area:web-ui`, `area:ci` | Which part of the code it touches |
 | `needs-spec` | Needs a spec or decision before anyone builds it |
 | `good first issue` | Small and self-contained; good for a newcomer |

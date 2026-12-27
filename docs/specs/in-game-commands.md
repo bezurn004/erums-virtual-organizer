@@ -15,7 +15,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 | Command | Domain | Words |
 |---|---|---|
 | `/evo` | Core: the window, status, settings, connection, and what you own | `help`, `status`, `stock`, `ledger`, `more`, `sync`, `connect`, `disconnect`, `settings`, `set` |
-| `/evot` | Trade | `routes`, `here`, `best`; later `choose`, `go`, `plan` |
+| `/evot` | Trade | `routes`, `between`, `here`, `best`; later `choose`, `go`, `plan` |
 | `/evom` | Mining | none yet |
 | `/evos` | Missions | none yet |
 | `/evod` | Debug, for testing and troubleshooting | `dump`, `probe`, `ping`, `events` |
@@ -78,6 +78,23 @@ Edge cases:
 - **Hold is full of other cargo:** routes are worked out for the free space, and the header says `free 6 of 24 cu`.
 - **No credits:** only routes for goods you own are shown, with a line `Not enough credits to buy; showing goods you own`.
 - **Prices for the sell station are older than the limit:** that route is not shown; the last line says how many were skipped and why, as `/routes` does today.
+
+### `/evot between <station A> to <station B>`
+
+Phase 4, 0.9.0 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)). The best goods to buy at A and sell at B, best profit first: what to take along when a mission or errand sends you to B.
+
+- **Naming stations:** by name (`Kannik Hold`) or location (`Latos M-7`). Capitals, apostrophes and dashes do not matter (`latos m7`), the start of a name is enough when only one station has it, and `to` and quotes are optional. Several matches are listed, so you can type more.
+- **One station:** `/evot between <B>` goes from the station you are docked at.
+- **Filters:** item types (or `-t`), left-out goods and price age count. Range, jumps, spaces and left-out stations do not, because you named both stations.
+- **Units:** what fits in your free hold and your credits buy. With a full hold, the answer is for an empty one.
+
+```
+/evot between ellias to aeron
+Ellias Stand (Deneb O-3) to Aeron's Patience (Deneb I-12), 0 sys (trade goods, ores), free 48 of 60 cu, 152,252 cr:
+[1] Consumer Electronics x48: buy 466 (2 h old), sell 520 (2 h old), +2,592
+```
+
+Edge cases: no recent prices at one of the two says which one; no profitable goods, or too few credits, says so in one line.
 
 ### `/evot here`
 
@@ -174,7 +191,7 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
 - **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means neither the universe map nor your recorded jumps join the two systems.
 - **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the universe map's system links and the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
-- **Phase 4 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come in Phase 4, instead of the usage line. They moved to Phase 5 on 2026-12-26; the printed text changes with the next code change there.
+- **Phase 5 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /evo sync to update` when the inventory is older than an hour.
 - **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 5.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
@@ -278,4 +295,4 @@ Blair's answers (2026-12-15), now part of the spec above:
 2. `-j` accepts 0 and above.
 3. Trade margin and every other adjustable value go in the settings panel ([Settings](#settings)).
 4. A new `choose` asks for `/evot go` before replacing the active consignment.
-5. Several consignments in a row (a loop) belong to Phase A3's plans: at each stop, docking offers the next leg, and the plugin plots and trades it only after you confirm.
+5. Several consignments in a row (a loop) belong to assisted trading's plans (A3; repeated loops in A4): at each stop, docking offers the next leg, and the plugin plots and trades it only after you confirm.

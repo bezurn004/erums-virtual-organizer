@@ -99,7 +99,7 @@ It should be run at two stations of different factions.
 
 ## Using it for routes
 
-"Cheapest known source" already pairs a station that is short of a good with one that sells it. Best goods between two stations ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)), round trips ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)) and the multi-stop planner ([A4](../epics/assisted-trading/phase-a4.md)) can build on it by marking goods the destination is short of, and by offering a return cargo from what the destination sells and the start is short of.
+"Cheapest known source" already pairs a station that is short of a good with one that sells it. Best goods between two stations ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)), and the round trips ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)) and multi-stop loops of [assisted trading A4](../epics/assisted-trading/phase-a4.md) can build on it by marking goods the destination is short of, and by offering a return cargo from what the destination sells and the start is short of.
 
 A place on the shortage list is a hint, not a price. Ranking stays by profit until recorded sales show that listed goods pay more.
 

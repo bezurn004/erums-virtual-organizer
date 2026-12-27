@@ -645,8 +645,17 @@ def _add_routes(app: FastAPI) -> None:
         allow_serco: Annotated[
             bool | None, Query(description="Deprecated: true adds Serco to spaces, false drops it")
         ] = None,
-        from_station: int | None = None,
-        to_station: int | None = None,
+        from_station: Annotated[
+            int | None, Query(description="Only goods bought at this station")
+        ] = None,
+        to_station: Annotated[
+            int | None,
+            Query(
+                description="Only goods sold at this station. With from_station (or buy_here): "
+                "the best goods to carry between the two, whatever their space, distance or "
+                "exclusion; item types and price age still count"
+            ),
+        ] = None,
         sort: Annotated[str, Query(pattern="^(hold|unit|cu|jump)$")] = "hold",
         limit: Annotated[
             int, Query(ge=1, le=500, description="Routes to return; with group=item, items")
@@ -769,6 +778,7 @@ def _add_routes(app: FastAPI) -> None:
                 "allow_serco": "Serco" in scope.filters.spaces,
                 "sort": sort,
                 "from_station": from_station,
+                "to_station": to_station,
                 "types": types,
             },
             "routes": [r.as_dict() for r in ranked],

@@ -65,10 +65,16 @@ class RouteParams:
     # space is always allowed.
     spaces: frozenset[str] | None = None
     exclude_stations: frozenset[int] = frozenset()
+    # Buy only here / sell only there. With both given the player has picked
+    # the trip, so spaces, exclusions and distance limits do not apply (#53).
     from_station: int | None = None
     to_station: int | None = None
     sort: str = "hold"  # hold | unit | cu | jump
     limit: int = 20
+
+    @property
+    def is_pair(self) -> bool:
+        return self.from_station is not None and self.to_station is not None
 
 
 @dataclass
@@ -241,6 +247,8 @@ def rank_routes(
         st = stations.get(q.station_id)
         if st is None:
             return False
+        if params.is_pair:
+            return True
         why = _why_not(st, params)
         if why is not None:
             skipped[why] += 1
@@ -296,12 +304,13 @@ def rank_routes(
                     continue
                 bst, sst = stations[b.station_id], stations[s.station_id]
                 n = jumps(bst, sst)
-                if params.max_jumps is not None and (n is None or n > params.max_jumps):
+                limit_jumps = params.max_jumps is not None and not params.is_pair
+                if limit_jumps and (n is None or n > params.max_jumps):
                     skipped["too_far"] += 1
                     continue
                 hops = system_hops(bst.sector_id, sst.sector_id)
                 between = params.max_systems is not None and params.near_sector is None
-                if between and (hops is None or hops > params.max_systems):
+                if between and not params.is_pair and (hops is None or hops > params.max_systems):
                     skipped["too_far"] += 1
                     continue
                 routes.append(Route(item, b, s, bst, sst, units, n, now, hops))

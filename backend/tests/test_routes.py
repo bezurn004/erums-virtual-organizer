@@ -336,3 +336,18 @@ def test_group_ties_go_to_nearest_buy_then_nearest_sell():
     assert pairs(815) == [(3, 2), (1, 3), (1, 2)]
     # Nowhere known: only the distance between the two stations counts.
     assert pairs(None) == [(1, 3), (3, 2), (1, 2)]
+
+
+def test_a_picked_pair_ignores_station_filters():
+    """#53: both stations named, so only what they trade matters."""
+    limits = dict(
+        spaces=SAFE, exclude_stations=frozenset({3}), max_jumps=0, max_systems=0, near_sector=815
+    )
+    # Grayspace ore at 10, sold at the excluded Corvus Outpost for 80: 60 x 70.
+    routes, skipped = rank(from_station=4, to_station=3, **limits)
+    assert [(r.item.name, r.profit_per_hold) for r in routes] == [("Ferric Ore", 4200)]
+    assert not any(skipped.values())
+    # One named station keeps the filters.
+    assert rank(from_station=4, **limits)[0] == []
+    # Nothing Ellias Stand sells is wanted in Pelatus.
+    assert rank(from_station=2, to_station=4)[0] == []

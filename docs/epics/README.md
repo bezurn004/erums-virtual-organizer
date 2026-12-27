@@ -23,7 +23,7 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 
 | Subject | Core | Other epics |
 |---|---|---|
-| Routes | Best trades between two stations and round trips (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), repeating and multi-stop loops (A4). Universe: jumps and risk along the way (U2) |
+| Routes | Best trades, and the best goods between two stations (Phase 4) | Assisted trading: plotting (A1), plans the player builds (A3), round trips and multi-stop loops (A4). Universe: jumps and risk along the way (U2) |
 | Missions | The list a station offers (Phase 5) | Missions: requirements, rewards, trees, events, cooldowns |
 | Factions | Names, and your standings (Phase 5) | Universe: territory and stories (U3) |
 | Map | Which systems and sectors connect (stored since Phase 4) | Universe: the map itself (U0). Assisted trading A3 uses it to pick stops |
@@ -33,7 +33,7 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 
 ## Order of the next work
 
-1. **Core Phase 4:** finish the open items.
+1. **Core Phase 4:** finish the open items: fixed stations and capital ships ([#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42)), shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)) and credits paid in space ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
 2. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
 3. **Core Phase 6:** station pages.
 

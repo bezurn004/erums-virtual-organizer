@@ -211,3 +211,37 @@ Results: passed as far as possible (Blair, 2026-12-24). The rest waits for cryst
    - 3 and 7, `GetCrystal()` before and after: 123, then 124 after a payment of 58,282 credits and 1 crystal. 123 is also what the replayed lines predict (78 + 47 earned - 2 spent).
    - 4: Not reported for the ledger. The notes file has a payment for credits only (67,919).
    - 5 and 6: Not possible. The game's free-access period had started, and nothing costs or pays crystals during it.
+
+## Two stations, and a probe for capital ships (0.9.0)
+
+For [#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53) (best goods between two stations), plus a probe that prepares [#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42) (tell capital ships and dynamic-economy stations from fixed ones). No database change.
+
+Get this pull request's branch, rebuild with `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.9.0`, and the web UI shows no version warning.
+
+1. In the web UI open **Routes**. In **Buy at**, type part of the name of a station you have docked at and pick it from the suggestions; do the same in **Sell at**. **Expect:** only trades from the first to the second, one row per good, best first.
+2. Press **Swap**. **Expect:** the two stations change places and the list shows the way back (it can be empty, with a line that says why).
+3. In game, `/evot between <first> to <second>` with the same two stations. **Expect:** the same goods in the same order. The profits match when the page's Cargo and Credits boxes hold your free cargo space and credits.
+4. Docked, `/evot between <another station>` with one station only. **Expect:** the goods to take there from where you are.
+5. With quotes: `/evot between "<first>" "<second>"`. **Expect:** the same answer as in step 3.
+6. Type `/evod probe station` docked at an ordinary station, then at a station in Latos, then, if you can, docked in a capital ship. **Expect:** about ten lines each time, added to `settings/<character>/system4772notes.txt`. Copy the new part of that file below. An `ERROR` line is a useful answer too.
+
+Results: [x]
+   - 1: The system works as expected, if no goods are profitable, then it states to pick a differnt station or swap
+   - 2: Swap works as expected
+   - 3: This works only with the proper casing, I would like this to be case insensitive. It does work with system name and sector row / column irrespective of case
+   - 4: This works as expected
+   - 5: This works as expected
+   - 6, from `system4772notes.txt`:
+      - 63 dockings: most of Itani and UIT space, all of Latos, and the Trident capital ship `*IDV Sharesis` during nation war. No `ERROR` lines.
+      - `GetStationType()` is `"trident"` in the ship and `nil` at every fixed station; `IsDynamicEconomyStation()` is `true` only in Latos. That is enough to build [#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42). Details: [api-findings.md](../../api-findings.md#summary-of-patterns), patterns 17 to 19.
+
+### Recheck: station names in any case (0.9.1)
+
+Step 3 worked only with proper capitals. That did not show up in our tests, so 0.9.1 compares names more loosely (capitals, apostrophes, dashes and extra spaces no longer matter), and a test now tries every station in several spellings.
+
+Pull, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.9.1`.
+
+1. Repeat the `/evot between` from step 3 that failed, all in small letters. **Expect:** the same answer as with capitals. If it still fails, note the exact line you typed and the answer.
+
+Results: [ ]
+   - 1:
