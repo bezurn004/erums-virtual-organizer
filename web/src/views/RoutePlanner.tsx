@@ -113,7 +113,7 @@ export function RouteTree({
   );
 }
 
-/** The in-game -t codes the page offers (sc, ship components, comes with the Phase 4 probe). */
+/** The in-game -t codes the page offers (sc, ship components, comes with the Phase 5 probe). */
 const TYPES = [
   ["tg", "Trade goods"],
   ["or", "Ores"],

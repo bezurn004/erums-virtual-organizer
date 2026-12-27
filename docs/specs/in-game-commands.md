@@ -191,7 +191,7 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
 - **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means neither the universe map nor your recorded jumps join the two systems.
 - **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the universe map's system links and the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
-- **Phase 4 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come in Phase 4, instead of the usage line. They moved to Phase 5 on 2026-12-26; the printed text changes with the next code change there.
+- **Phase 5 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /evo sync to update` when the inventory is older than an hour.
 - **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 5.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
@@ -295,4 +295,4 @@ Blair's answers (2026-12-15), now part of the spec above:
 2. `-j` accepts 0 and above.
 3. Trade margin and every other adjustable value go in the settings panel ([Settings](#settings)).
 4. A new `choose` asks for `/evot go` before replacing the active consignment.
-5. Several consignments in a row (a loop) belong to Phase A3's plans: at each stop, docking offers the next leg, and the plugin plots and trades it only after you confirm.
+5. Several consignments in a row (a loop) belong to assisted trading's plans (A3; repeated loops in A4): at each stop, docking offers the next leg, and the plugin plots and trades it only after you confirm.

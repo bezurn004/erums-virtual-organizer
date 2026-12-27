@@ -93,9 +93,9 @@ def test_flags():
     for bad in (["-x"], ["-j"], ["-j", "two"], ["-t", "xx"], ["-j", "-1"]):
         with pytest.raises(Refusal, match="Usage: /evot routes"):
             parse_args("routes", bad)
-    with pytest.raises(Refusal, match="Phase 4"):
+    with pytest.raises(Refusal, match="Phase 5"):
         parse_args("routes", ["-s"])
-    with pytest.raises(Refusal, match="Phase 4"):
+    with pytest.raises(Refusal, match="Phase 5"):
         parse_args("routes", ["-t", "tg,sc"])
 
 

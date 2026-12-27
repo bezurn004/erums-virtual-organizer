@@ -90,7 +90,7 @@ class Names:
         """trade_goods, ores or gear (docs/specs/shared-filters.md, item_types).
 
         Ores: the seed class Ores. Trade goods: any other seed item or station
-        merch. Gear: everything else (ships, weapons, equipment). The Phase 4
+        merch. Gear: everything else (ships, weapons, equipment). The Phase 5
         item-class probe will replace this with the game's own classes.
         """
         if self.item_class.get(item_type_id) == "Ores":

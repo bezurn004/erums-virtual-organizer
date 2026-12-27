@@ -45,10 +45,10 @@ USAGE = {
 }
 
 LATER = {
-    "-s": "-s needs your faction standings, which the plugin learns to read in Phase 4.",
-    "sc": "-t sc (ship components) comes in Phase 4.",
-    "stock -t": "Filtering stock by type (-t) comes in Phase 4, with the item-class probe.",
-    "-f": "Ledger categories (-f) come in Phase 4; today only trades are told apart.",
+    "-s": "-s needs your faction standings, which the plugin learns to read in Phase 5.",
+    "sc": "-t sc (ship components) comes in Phase 5.",
+    "stock -t": "Filtering stock by type (-t) comes in Phase 5, with the item-class probe.",
+    "-f": "Ledger categories (-f) come in Phase 5; today only trades are told apart.",
 }
 
 
@@ -63,7 +63,7 @@ class Refusal(Exception):
 class Flag:
     names: tuple[str, ...]
     kind: str  # "switch" | "int" | "types" | "order"
-    later: str | None = None  # a Phase 4 flag: say so instead of running
+    later: str | None = None  # a flag of a later phase: say so instead of running
 
 
 FLAGS: dict[str, list[tuple[str, Flag]]] = {

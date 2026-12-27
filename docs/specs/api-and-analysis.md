@@ -2,7 +2,7 @@
 
 - **Epic:** trade data capture ([decision 0007](../decisions/0007-trading-first.md))
 - **Components:** `backend/src/evo/api`, `backend/src/evo/analysis`
-- **Roadmap:** Phase 2, with deeper analysis in Phase 4
+- **Roadmap:** core Phases 2 to 4; round trips and loops in assisted trading A4, jumps and risk in Universe U2, price recovery in core Phase 7
 - **Status:** Phase 2 built (back end 0.4.1); tested in game 2026-12-15 ([phase-2-testing.md](../epics/core/phase-2-testing.md)). Phase 3 round 1 (0.5.0) adds `/items`, `/state`, `WS /live`, system hops on `/routes`, typed responses and serving the web UI at `/`.
 
 ## Goal
@@ -63,7 +63,7 @@ The `latest_prices` view (migration `0002`) holds, per station and item, the new
 
 **Grouped by item** (`group=item`, Phase 4, [shared-filters.md](shared-filters.md#pages)): the answer gains `items: [{item_type_id, item_name, best, routes}]`, and `routes` holds each item's best route. Items are ranked by their best route (by `sort`). Within an item, routes go by profit, then by how close the buy station is to you (systems, then jumps, from `near_sector` or else where you were last seen), then by how close the sell station is to the buy station (systems, then jumps); an unknown distance counts as farthest. `limit` then counts items, and each item keeps all its routes (up to 5 × 5 station pairs).
 
-Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Universe U2. Later: multi-stop loops (A → B → C → A, [assisted trading A4](../epics/assisted-trading/phase-a4.md)) and a penalty for price drops from selling large quantities.
+Profit per minute needs travel times, which are not recorded; it comes with jump-aware routes in Universe U2. Later: round trips (A → B → A) and multi-stop loops (A → B → C → A, [assisted trading A4](../epics/assisted-trading/phase-a4.md)) and a penalty for price drops from selling large quantities.
 
 ## Producer map
 

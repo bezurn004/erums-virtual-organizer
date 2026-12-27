@@ -1,7 +1,7 @@
-# Assisted trading, Phase A4: multi-stop loops
+# Assisted trading, Phase A4: round trips and multi-stop loops
 
 - **Epic:** [Assisted trading](README.md)
-- **Status:** Planned. Builds on [A3](phase-a3.md) (saved plans, sending a plan to the game) and on two pieces of [core Phase 4](../core/phase-4.md): the best goods between two stations ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)) and round-trip ranking ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
+- **Status:** Planned. Builds on [A3](phase-a3.md) (saved plans, sending a plan to the game) and on the best goods between two stations ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)) from [core Phase 4](../core/phase-4.md). Round trips ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)) moved here from core Phase 4 on 2026-12-26.
 
 Core works out which trades are best. This phase turns them into a loop the player can plan, repeat and fly. **Auto-nav** here means plotting the next stop in the PDA after each docking; the player always flies.
 
@@ -9,6 +9,9 @@ Core works out which trades are best. This phase turns them into a loop the play
 
 ### Two stations (A > B > A)
 
+The Routes page already has station boxes, the goods from A to B and a swap button ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53), 0.9.0). Reuse them here.
+
+- [ ] API: rank round trips ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)). For each pair of stations, the best goods from A to B together with the best goods back, by total profit. This needs only recorded prices, so it can be built before A3.
 - [ ] Pick station A. It starts as the player's location and can be changed, to plan from somewhere else.
 - [ ] Pick station B. A preview shows the 10 best goods to carry from A to B, from the recorded prices.
 - [ ] A swap button turns the preview around: the best goods from B to A.

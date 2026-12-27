@@ -23,7 +23,6 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 - [x] In-game command output starts in white, with colour highlights and prices coloured by credits per cu ([#40](https://github.com/bezurn004/erums-virtual-organizer/issues/40); 0.7.1, tests in [phase-4-testing.md](phase-4-testing.md#colours-in-command-output-071)).
 - [x] Crystals earned from sales and rewards, in the ledger ([#41](https://github.com/bezurn004/erums-virtual-organizer/issues/41); 0.8.0, [decision 0018](../../decisions/0018-crystals-from-chat.md)). The planned filter for trades costing crystals was dropped: no trade good does.
 - [ ] Tell fixed stations from capital ships and dynamic-economy stations; keep capital-ship prices out of routes ([#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42)). The probe for it, `/evod probe station`, is in 0.9.0.
-- [ ] Round-trip routes (A > B > A) and a swap button, the first step of the loop planner ([#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)).
 - [x] Compare two stations: the best goods to carry from station A to station B (for example a mission destination), like Trade Assistant 2 ([#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)). Buy at / Sell at boxes with a Swap button on the Routes page, and `/evot between` (0.9.0; tests in [phase-4-testing.md](phase-4-testing.md#two-stations-and-a-probe-for-capital-ships-090)).
 - [x] Rebrand to Erum's Virtual Organizer (EVO) with `/evo`, `/evot`, `/evom`, `/evos` and `/evod` ([#46](https://github.com/bezurn004/erums-virtual-organizer/issues/46), [decision 0017](../../decisions/0017-rebrand-to-evo.md)). Done in 0.6.0; upgrade steps in the [user guide](../../user-guide.md#7-upgrade-from-vendettatrade-to-evo).
 
@@ -40,6 +39,7 @@ Phase 4 had become a list of every new idea. These items now live where they fit
 |---|---|
 | Probe of item classes, standings and payment events, and the flags that need it (`-s`, `stock -t`, ledger categories) | [Phase 5](phase-5.md) |
 | Station page ([#61](https://github.com/bezurn004/erums-virtual-organizer/issues/61)) | [Phase 6](phase-6.md) |
+| Round trips (A > B > A, [#43](https://github.com/bezurn004/erums-virtual-organizer/issues/43)). The swap button stays: it came with [#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53) | [Assisted trading A4](../assisted-trading/phase-a4.md) |
 | Multi-stop loop planner (A > B > C > A) | [Assisted trading A4](../assisted-trading/phase-a4.md) |
 | Jump-aware routes and risk flags | [Universe U2](../universe/phase-u2.md) |
 | Price-recovery estimates after large sales | [Phase 7](phase-7.md) |
@@ -48,4 +48,4 @@ Phase 4 had become a list of every new idea. These items now live where they fit
 
 New ideas go to the epic they fit, or to the backlog as an issue, not onto this list.
 
-**Exit check:** the best goods between two stations and the best round trip (A > B > A) can be found in the browser and in game, each station shows its own shortages, and capital-ship prices stay out of routes.
+**Exit check:** the best goods between two stations can be found in the browser and in game, each station shows its own shortages, credits paid in space reach the ledger, and capital-ship prices stay out of routes.
