@@ -153,7 +153,7 @@ Credits in and out over a period, by category.
 | `-f <categories>`, `--filter` | Leave these categories out, for example `-f repairs,donations` | None | 4 |
 | `-t`, `--time` | Totals only: gain or loss over the period, no list | Off | 3 |
 
-Categories: **trade** (buying and selling goods; available now), **ships** (buying and selling ships and their fitted equipment), **repairs**, **ammo** (reloads), **missions** (rewards), **donations** (credits given or received with `/givemoney`, guild bank), **other** (any change the plugin cannot place). Every category beyond trade waits for the Phase 4 probe that shows which game events tell them apart.
+Categories: **trade** (buying and selling goods; available now), **ships** (buying and selling ships and their fitted equipment), **repairs**, **ammo** (reloads), **missions** (rewards), **donations** (credits given or received with `/givemoney`, guild bank), **other** (any change the plugin cannot place). Every category beyond trade waits for the core Phase 5 probe that shows which game events tell them apart.
 
 ```
 /evo ledger -d 2
@@ -174,9 +174,9 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
 - **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means neither the universe map nor your recorded jumps join the two systems.
 - **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the universe map's system links and the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
-- **Phase 4 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come in Phase 4, instead of the usage line.
+- **Phase 4 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come in Phase 4, instead of the usage line. They moved to Phase 5 on 2026-12-26; the printed text changes with the next code change there.
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /evo sync to update` when the inventory is older than an hour.
-- **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 4.
+- **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 5.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
 - **Ship and equipment:** `here` lists trade goods only and ends with `Left out: 5 ship and equipment items (/evot here -a shows them).` An item counts as a trade good when it is in the seed list or a station sells it as merch; ships, weapons and equipment only ever appear in a station's sellable list. Added after the Phase 3 in-game tests.
 - **Long answers:** the back end sends up to 60 lines; the plugin shows 10 at a time.

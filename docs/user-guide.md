@@ -102,7 +102,7 @@ plus a screenshot of `/evo status`.
 docker compose exec db pg_dump -U evo -d evo -f /tmp/evo.sql
 docker compose cp db:/tmp/evo.sql .\evo-backup.sql
 ```
-A proper backup script is planned for Phase 5.
+A proper backup script is planned for core Phase 10.
 
 ## 5. In-game commands
 

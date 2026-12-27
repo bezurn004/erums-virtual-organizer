@@ -8,7 +8,7 @@ A Google Sheets prototype was built and used for about 800 price observations ac
 - **Station type predicts what a station produces.** In the sample, research stations (Omata Meditation, Ramarak Monitoring, Oan Research, Tellus Research) sold Optics, Gyroscopes, Amplification Modules, Superconductors and Synthetic Gems cheaply. The "producer map" (which station makes what) is therefore a key derived dataset.
 - **Common raw ores have nearly flat prices** across stations (Aquean, Carbonic), so they are poor trade goods.
 - **Selling drives a station's price down**, and it recovers over time. The rate is unknown; measuring it is a goal.
-- **The "reserves running low" list in a station's welcome message was nearly identical at every Itani station sampled** (Doppler Array, Military Research Supplies, Surveillance Equipment and Xang Xi Advanced Robotics appeared at all 14). It may be a nation-wide list rather than per station. To be confirmed with plugin data.
+- **The "reserves running low" list in a station's welcome message was nearly identical at every Itani station sampled** (Doppler Array, Military Research Supplies, Surveillance Equipment and Xang Xi Advanced Robotics appeared at all 14). Plugin data later showed clearly different lists elsewhere, so it very likely belongs to the station ([api-findings](api-findings.md#summary-of-patterns), pattern 10).
 - Example good routes for a 26 cu hold, from single observations:
   - Amplification Module, 155 → 569, about 10,800 profit per hold
   - Silksteel, 296 → 794, about 12,900 per hold

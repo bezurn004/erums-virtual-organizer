@@ -60,7 +60,7 @@ Round 1 and round 2 results are in [api-findings.md](../api-findings.md#summary-
 - **Sellable items** include goods stored at the station (`location` = station ID) as well as cargo (`location` 0), so one dock gives sell prices for all of them.
 - **Trades:** `TRANSACTION_COMPLETED` carries only a counter. A `transaction` message is built from the inventory event just before it plus the change in `GetMoney()`: `INVENTORY_ADD` for a new stack, `INVENTORY_UPDATE` when a stack's quantity changes, `INVENTORY_REMOVE` when the last unit is sold. The plugin keeps each item's last quantity to work out how many changed hands. `TRANSACTION_COMPLETED` also fires when nothing was traded, so only a change in credits counts as a trade. Confirmed in round 2: credits changed by exactly quantity × price.
 - **Best prices** arrive as a burst for every cargo item about once a minute. Send a `best_price` message only when a price or location changes. Round 2 confirmed the prices match the other station's own prices; equal prices at two stations can switch the reported location.
-- **Desired items** are names only and are the same at every station, Itani and UIT alike. Send them once per change, not per station; match them to commodities by name.
+- **Desired items** are names only and very likely differ by station ([api-findings](../api-findings.md#summary-of-patterns), pattern 10, corrected 2026-12-22). They are sent with every `station_snapshot`; match them to commodities by name.
 - **Docking:** the market is ready when `ENTERED_STATION` fires; no delay is needed.
 - **Connecting:** with no back end running, `Connect` reports nothing; the client needs its own timeout (5 s works). Close sockets with `Disconnect()`.
 - `STATION_UPDATE_PRICE` has no arguments; re-read the market when it fires.
@@ -200,7 +200,7 @@ How to run the Phase 0 tests in game: [phase-0-testing.md](../epics/core/phase-0
 
 Answered in round 1: merch includes commodities with per-unit prices; sellable items include station storage; `TRANSACTION_COMPLETED` carries only a counter; `SYSTEM_BEST_PRICE` is the best-price event; the cache file holds at least 4 MB; `dofile` works.
 
-Answered in round 2: `itemtype` links inventory items to merch item types and `unitcost` is the price paid; credits change by quantity × price, and a partial sale fires `INVENTORY_UPDATE`; the desired-items list is universe-wide; best prices for other stations are accurate; sockets close with `Disconnect()`; the cache file holds at least 8 MB; `GetStationName` names every ID, so it cannot list stations.
+Answered in round 2: `itemtype` links inventory items to merch item types and `unitcost` is the price paid; credits change by quantity × price, and a partial sale fires `INVENTORY_UPDATE`; the desired-items list looked universe-wide (corrected 2026-12-22: very likely per station); best prices for other stations are accurate; sockets close with `Disconnect()`; the cache file holds at least 8 MB; `GetStationName` names every ID, so it cannot list stations.
 
 Still open (for Phase 1, no new in-game round needed):
 

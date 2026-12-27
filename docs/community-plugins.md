@@ -17,13 +17,13 @@ Researched 2026-12-18. Sources: the Trade Assistant 2.1.1 download (main.lua, CH
 |---|---|---|
 | Catalog | Records item prices and stats; shows the estimated value of a targeted stack | Origin of the target-value idea |
 | bestsell / buyall | Finds the best profit per cu in your cargo; buys one of every trade item | Small helpers; buyall automates buying |
-| Max Profit | Adds a button to the sell dialog that finds the quantity giving the most profit | Ties into price-recovery work in Phase 4 |
+| Max Profit | Adds a button to the sell dialog that finds the quantity giving the most profit | Ties into price-recovery work in core Phase 7 |
 | AutoSell, Plod | AutoSell sells listed items on docking; Plod plots courses and buys and unloads cargo between two stations ("everything but the flying") | Shows the game allows trade automation; our assisted-trading epic sits close to Plod, behind `assist_enabled` |
 | TGFT_Utilities | `/lowprice`, `/highprice`, `/stations`, `/search`; sends sector, player and price data to the TGFT guild's server (not anonymous; a "secured" copy turns that off) | The only shared price database found; a privacy warning for our community-use spec |
 | Asteroid Spotter | Online asteroid database, downloads per sector, shows composition when targeted | Model for a shared mining database |
 | Prospector 3, MDI RoidDB, M.A.I.D., SmartJett, AutoJett | Asteroid scanning and databases, heat monitoring, auto-jettison, mining statistics | The mining epic's competition |
 | NavHome, MDI TargetList POI tab, TRI Hyperjump | Plot courses from a button or list | Prior art for assisted-trading A1 |
-| Botwatcher | Records respawning bots in unmonitored sectors | Data for route risk flags (Phase 4) |
+| Botwatcher | Records respawning bots in unmonitored sectors | Data for route risk flags (Universe U2) |
 | Rent | Station storage rent and weekly estimate | A cost the ledger could include |
 | TheRedSpy's `/invent` (forum, 2020) | Dumps station merch to a text file for spreadsheets | Same starting point as Blair's old Google Sheet |
 
