@@ -225,10 +225,10 @@ Get this pull request's branch, rebuild with `docker compose up -d --build`, dou
 5. With quotes: `/evot between "<first>" "<second>"`. **Expect:** the same answer as in step 3.
 6. Type `/evod probe station` docked at an ordinary station, then at a station in Latos, then, if you can, docked in a capital ship. **Expect:** about ten lines each time, added to `settings/<character>/system4772notes.txt`. Copy the new part of that file below. An `ERROR` line is a useful answer too.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
+Results: [x]
+   - 1: The system works as expected, if no goods are profitable, then it states to pick a differnt station or swap
+   - 2: Swap works as expected
+   - 3: This works only with the proper casing, I would like this to be case insensitive. It does work with system name and sector row / column irrespective of case
+   - 4: This works as expected
+   - 5: This works as expected
    - 6, from `system4772notes.txt`:
