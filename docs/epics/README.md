@@ -37,7 +37,7 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 2. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
 3. **Core Phase 6:** station pages.
 
-Core Phase 7 (price recovery) and assisted trading A1 need none of these and can run beside them. The map page ([Universe U0](universe/phase-u0.md)) should come before the map part of A3.
+Core Phase 7 (price recovery), core Phase 8 (ledger accuracy) and assisted trading A1 need none of these and can run beside them. The map page ([Universe U0](universe/phase-u0.md)) should come before the map part of A3.
 
 ## Working rules
 

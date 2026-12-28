@@ -36,7 +36,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 - [ ] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding`.
 - [ ] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls.
 - [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)).
-- [ ] The events that come with repairs, ship purchases, mission payouts and `/givemoney`.
+- [ ] The events that come with ship purchases, mission payouts and `/givemoney`. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 2. Capture and store
 
@@ -49,7 +49,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 - [ ] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out.
 - [ ] `stock -t` and `-t sc`: filter by item category.
-- [ ] Ledger categories beyond trade, starting with repairs ([#18](https://github.com/bezurn004/erums-virtual-organizer/issues/18)). Automatic repairs on docking are done (`ship repair`, 0.11.1); repairs you start yourself are still `other`.
+- [ ] Ledger categories for ship purchases, missions and donations. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 4. Web UI pages
 

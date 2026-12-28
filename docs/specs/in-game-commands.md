@@ -172,7 +172,7 @@ Credits in and out over a period, by category.
 | `-f <categories>`, `--filter` | Leave these categories out, for example `-f repairs,donations` | None | 4 |
 | `-t`, `--time` | Totals only: gain or loss over the period, no list | Off | 3 |
 
-Categories: **trade** (buying and selling goods; available now), **ships** (buying and selling ships and their fitted equipment), **repairs**, **ammo** (reloads), **missions** (rewards), **donations** (credits given or received with `/givemoney`, guild bank), **other** (any change the plugin cannot place). Every category beyond trade waits for the core Phase 5 probe that shows which game events tell them apart.
+Categories: **trade** (buying and selling goods; available now), **ships** (buying and selling ships and their fitted equipment), **repairs**, **ammo** (reloads), **missions** (rewards), **donations** (credits given or received with `/givemoney`, guild bank), **other** (any change the plugin cannot place). Repairs and ammo, with a line for unexplained differences, come in [core Phase 8](../epics/core/phase-8.md); the others wait for the core Phase 5 probe that shows which game events tell them apart.
 
 ```
 /evo ledger -d 2
