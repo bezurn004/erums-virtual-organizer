@@ -302,8 +302,12 @@ Get this pull request's branch, rebuild with `docker compose up -d --build`, dou
 3. Finish a mission that pays at a station, if you can. **Expect:** its credits appear on one line only, of kind `other`, `payment` or `crystals`.
 4. On the Ledger page choose **Everything** and note Net credits and your credits in game. Play for a while and compare. **Expect:** both changed by the same amount.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
+Results: [x]
+   - 1: This works as expected
+   - 2: This works as expected, see test 3 screenshot
+   - 3: This partially worked. However, since I have auto-repair ship dock enabled, the 50,000 credit payment for the trade mission did not register correctly. Since the payment and the repair happen immediately when I dock, the ledger shows I only earned 49,052, which is minue the 948 I paid for in ship repairs. We should try to untangle the transactions that occur automatically on docking, potentially reading other sources of data or parsing the chat log. We need to catagorize the repair costs (-948) as `ship repair`, as right now it is classified as `payment`, when the mission payment (+49,052) is classified as other.
+
+      I took another mission in the station and this one was a small tutorial that paid 10,000. It is classified in the ledger properly
+   - 4: The ledger and my credit balance are not in sync. I think the most likely cause for this is the payments I received yesterday when taking part in a border skirmish. These battles you get paid anytime an enemy you have damanged is destroyed. The payment amount is adjusted by the amount of damage you did tot he target. These payment amounts do not show up in the chat, but instead in a small green splash of text that lasts for less than 10 seconds.
+
+   The likely way to track these payments, unless the green splash of text can be captured by API, is to compare the credit balance after a mission update (in the mission log part of the UI). The green text reward is always accompanied by a new entry in the mission log. However, the mission log does not show the awarded credits or license experience, so a delta of the values before mission log before and after the update would need to be done. This work likely needs to be tied into the mission epic, as it bridges into that epic's domain.
