@@ -395,28 +395,52 @@ async def _station_snapshot(conn: AsyncConnection, msg: StationSnapshot) -> None
             ],
         )
 
-    await _desired(conn, msg, p.desired, at)
+    await _desired(conn, msg, at)
 
 
-async def _desired(conn: AsyncConnection, msg: Message, names: list[str], at: datetime) -> None:
-    """Store the shortage list only when it differs from the last one stored."""
+async def _desired(conn: AsyncConnection, msg: StationSnapshot, at: datetime) -> None:
+    """Store a station's shortage list when it differs from its last one.
+
+    The same list again only moves its last_seen_at. An empty list is skipped:
+    it can also mean that the game had not loaded the list yet.
+    """
+    names, station_id = msg.payload.desired, msg.payload.station_id
     if not names:
         return
-    last_at = (await conn.execute(select(func.max(desired_items.c.observed_at)))).scalar()
-    if last_at is not None:
-        last = (
+    di = desired_items
+    newest = (
+        select(di.c.msg_id)
+        .where(di.c.station_id == station_id)
+        .order_by(di.c.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    last = (
+        await conn.execute(
+            select(di.c.item_name, di.c.last_seen_at, di.c.msg_id)
+            .where(di.c.msg_id == newest)
+            .order_by(di.c.rank)
+        )
+    ).all()
+    if last:
+        if at < last[0].last_seen_at:
+            return  # late, from the outbox: a newer list is already stored
+        if [r.item_name for r in last] == names:
             await conn.execute(
-                select(desired_items.c.item_name)
-                .where(desired_items.c.observed_at == last_at)
-                .order_by(desired_items.c.rank)
+                update(di).where(di.c.msg_id == last[0].msg_id).values(last_seen_at=at)
             )
-        ).scalars()
-        if list(last) == names or last_at > at:
             return
     await conn.execute(
-        insert(desired_items),
+        insert(di),
         [
-            {"observed_at": at, "rank": i, "item_name": name, "msg_id": msg.id}
+            {
+                "station_id": station_id,
+                "observed_at": at,
+                "last_seen_at": at,
+                "rank": i,
+                "item_name": name,
+                "msg_id": msg.id,
+            }
             for i, name in enumerate(names, start=1)
         ],
     )

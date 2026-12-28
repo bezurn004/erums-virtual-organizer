@@ -88,8 +88,8 @@ async def test_sample_session_fills_the_tables(engine):
         ).one()
         assert meditation.confirmed_at is not None and meditation.faction_id == 1
         assert meditation.station_type == "Research"
-    # The desired list was the same at both stations: stored once.
-    assert await count(engine, desired_items) == 3
+    # The desired list was the same at both stations: stored for each.
+    assert await count(engine, desired_items) == 6
     assert await count(engine, sector_links) == 2
 
 

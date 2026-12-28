@@ -262,3 +262,18 @@ Results: [ ]
    - 2:
    - 3:
    - 4:
+
+## Shortage lists per station (0.10.1)
+
+For [#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60). The database changes (migration `0010`), by itself, when `ingest` starts. It fills in the lists of every station you docked at before.
+
+Get this pull request's branch, rebuild with `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.10.1`, and the web UI shows no version warning.
+
+1. Before docking anywhere, open <http://127.0.0.1:8000/shortages?max_age_days=30>. **Expect:** one entry for each station you docked at in that time, with its name and its goods, and not the same goods everywhere.
+2. Dock at a station and reload the page. **Expect:** that station comes first, and its goods match the "reserves running low" list on the welcome screen, in the same order.
+3. Do the same at a station in another system, best one whose list looked different in step 1. **Expect:** it now comes first with its own list, and the station from step 2 still has the list it had.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:

@@ -176,8 +176,10 @@ class ProducerRow(BaseModel):
 
 
 class ShortageList(BaseModel):
-    observed_at: str
-    items: list[str]
+    station: StationRef
+    observed_at: str = Field(description="When this list was first seen")
+    last_seen_at: str = Field(description="When the station last showed it")
+    items: list[str] = Field(description="Item names, in the order of the welcome screen")
 
 
 class StockItem(BaseModel):
