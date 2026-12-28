@@ -140,6 +140,7 @@ erums-virtual-organizer/
 │       ├── net.lua            # back-end client: buffering, acks, reconnect; /evod ping
 │       ├── capture.lua        # event handlers → messages
 │       ├── probe.lua          # debug probes: dump, events
+│       ├── probe_entities.lua # debug probes for Phase 5: ships, factions, licences, missions
 │       └── query.lua          # in-game query commands (/evot routes, /evo stock, ...)
 ├── plugins/tests/             # pytest + lupa: runs the plugin in Lua 5.1 with stand-ins for the game API
 ├── backend/

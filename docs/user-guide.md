@@ -85,7 +85,7 @@ docker compose exec db psql -U evo -d evo -c "select type, count(*) from raw_eve
 | `/routes` says `cargo_cu is needed` | No dock with a known cargo size is recorded yet | Dock once, or add `?cargo_cu=60` to the address |
 | `/routes` lists nothing | Not enough fresh prices: a route needs one station selling an item and another paying more for it, within `max_age_days` (7 by default) | Dock at more stations, carry some goods (a dock only shows what a station pays for goods you own), or add `&max_age_days=30` |
 | Every command answers twice, or `/vtrade` does not say "is now" | The old `VendettaTrade` folder is still in the game's `plugins` folder, so both plugins run | Delete the `VendettaTrade` folder from the game's `plugins` folder and type `/lua ReloadInterface()` |
-| The plugin's files did not load | A copy problem in the plugins folder | `/evo status files` lists each file. All of `main.lua`, `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` must be in `plugins/EVO` |
+| The plugin's files did not load | A copy problem in the plugins folder | `/evo status files` lists each file. All of `main.lua`, `json.lua`, `outbox.lua`, `net.lua`, `capture.lua`, `probe.lua`, `probe_entities.lua` and `query.lua` must be in `plugins/EVO` |
 | Docker Desktop will not start | WSL 2 problem | Restart Windows, then Docker Desktop. In PowerShell, `wsl --status` should show version 2 |
 
 When asking for help, these give the most information:
@@ -126,6 +126,7 @@ A proper backup script is planned for core Phase 10.
 | `/evo set <key> <value>` | Change a setting (table below) or a filter, for example `/evo set spaces safe` |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat. `/evod dump all` prints every item |
 | `/evod probe` | Check what the game says about this station's kind (fixed, capital ship, dynamic economy), best prices, crystal prices and subscriptions, for development. `/evod probe station` runs only the first. Each run is added to `settings/<character>/system4772notes.txt` |
+| `/evod probe entities` | Check what the game says about ships, equipment, factions, licences, achievements and missions, for development. Chat shows a summary; the details go to `settings/<character>/system4773notes.txt`. Until you log out or reload, purchases, missions and payments are recorded there too. `items`, `factions`, `licences` or `missions` instead of `entities` runs one check |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` | Show game events in chat. `all` adds the best-price events, which come about once a minute per cargo item |
 | `/evod events save` | Save the last 1,000 events to a file |
@@ -143,7 +144,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 
 ```
 EVO 0.11.1
-  Lua files loaded [5]: verbose check file status with '/evo status files'
+  Lua files loaded [7]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
   capture: on, debug (dump on dock): off, events display: off, event records 40
@@ -152,7 +153,7 @@ EVO 0.11.1
 
 | Line | Meaning |
 |---|---|
-| `Lua files loaded [5]` | All five extra files loaded. `FAILED [n]` means some did not: see `/evo status files` |
+| `Lua files loaded [7]` | All seven extra files loaded. `FAILED [n]` means some did not: see `/evo status files` |
 | `connection:` | `connected`, `connecting`, `waiting to retry` (back end not reachable; the last error follows) or `off` (capture off, or after `/evo disconnect`) |
 | `acks` | Messages the back end confirmed it stored, and how long ago the last one was |
 | `refused` | Messages the back end rejected. A `last refused:` line follows with the reason |

@@ -29,7 +29,7 @@ Each step needs the one before it. A step can be several pull requests, one per 
 
 ### 1. Probe the game
 
-Results go in [api-findings.md](../../api-findings.md). The calls named here appear in other plugins' documentation; we have not tested them.
+Results go in [api-findings.md](../../api-findings.md). The calls named here appear in other plugins' documentation; we have not tested them. The probe is `/evod probe entities`; items are ticked when its results are in ([test steps](phase-5-testing.md)).
 
 - [ ] Ships and addons: every field of `GetStationMerchInfo` for one of each type. Phase 0 already saw `desc`, `longdesc`, `extendeddesc`, `neededlevels`, `prereqs` and `price2`. Find out whether ship statistics are fields or only text.
 - [ ] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType`.

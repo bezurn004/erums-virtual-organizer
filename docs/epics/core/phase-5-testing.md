@@ -1,0 +1,26 @@
+# Phase 5 tests
+
+Write what you see under each test (tick the box, add notes or screenshots).
+
+## Probe: what the game knows about ships, factions, licences and missions
+
+Step 1 of [Phase 5](phase-5.md). `/evod probe entities` asks the game and writes the answers to a file; nothing is sent to the back end. It only reads: it never buys, pays or accepts a mission.
+
+**Before you start:** get this pull request's branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. Docker does not need a rebuild, and the version number stays the same. **Expect:** `/evo status files` lists `probe_entities.lua: loaded`.
+
+1. Dock at a station that sells ships and equipment and offers missions. Type `/evod probe entities`. **Expect:** one summary line each for `items`, `factions`, `licences` and `missions`, the file name, and a line saying that purchases, missions and payments are recorded from now on.
+2. Compare the `licences` line with your character screen, in the order combat, light weapons, heavy weapons, trade, mining. Note any difference here.
+3. Fly to a station of **another faction** and dock. Wait about ten seconds, then type `/evod probe entities` again. This shows whether missions differ by station and when their list arrives.
+4. Do these in any order, without reloading or logging out. Skip what doesn't suit you.
+   - Buy a cheap ship, then sell it.
+   - Accept a short mission and finish it.
+   - Send a few credits to someone with `/givemoney`, or let someone send you some.
+   - Take part in a border skirmish until you are paid at least once ([#71](https://github.com/bezurn004/erums-virtual-organizer/issues/71)).
+5. Take a screenshot of the faction standings on your character screen, with your name cropped out. The probe reads the same standings as raw numbers, so this shows how they translate.
+6. Upload `settings/<character>/system4773notes.txt` and the screenshot to the project chat. **Do not commit the file:** the probe leaves out your name, character IDs and other players' names, but this repository is public and the file should be read through first.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:

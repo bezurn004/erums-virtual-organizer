@@ -25,6 +25,7 @@
     net.lua      back-end client, and the /evod ping test
     capture.lua  game events -> protocol messages
     probe.lua    debug probes (/evod dump, events)
+    probe_entities.lua  debug probes for Phase 5 (/evod probe entities)
     query.lua    /evot routes, between, here, best; /evo stock, ledger, more
 
   API notes (checked against the Vendetta Lua wiki and existing plugins):
@@ -474,6 +475,7 @@ load_file("outbox.lua")
 load_file("net.lua")
 load_file("capture.lua")
 load_file("probe.lua")
+load_file("probe_entities.lua")
 load_file("query.lua")
 
 local function need(module, file)
@@ -513,6 +515,7 @@ EVO.commands = {
 	evod = {
 		{ "dump [all]", "print station, IDs and market data to chat" },
 		{ "probe [station|best|crystals|account]", "check what the game says about this station, best and crystal prices" },
+		{ "probe entities", "check ships, equipment, factions, licences and missions, then record purchases and payments" },
 		{ "ping", "send one test line to the back end" },
 		{ "events on|all|off|save", "show game events in chat (all = with best prices), or save them to a file" },
 	},
@@ -873,6 +876,9 @@ if EVO.capture then
 end
 if EVO.probe then
 	EVO.probe.RegisterEvents()
+end
+if EVO.probe_entities then
+	EVO.probe_entities.RegisterEvents()
 end
 -- After /lua ReloadInterface() the player is already in game.
 pcall(EVO.StartCapture)
