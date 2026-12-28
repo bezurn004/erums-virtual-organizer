@@ -243,8 +243,8 @@ Pull, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/
 
 1. Repeat the `/evot between` from step 3 that failed, all in small letters. **Expect:** the same answer as with capitals. If it still fails, note the exact line you typed and the answer.
 
-Results: [ ]
-   - 1:
+Results: [x]
+   - 1: This works now, previously this command was throwing an error. Perhaps I had a typo. `/evot between danieck mining to eo's path`
 
 ## Capital ships and dynamic-economy stations (0.10.0)
 
@@ -257,8 +257,8 @@ Get this pull request's branch, rebuild with `docker compose up -d --build`, dou
 3. Dock at any ordinary station. **Expect:** the dock panel works as before.
 4. If you get the chance to dock in a capital ship, open the dock panel. **Expect:** it names the ship with "capital ship" after it and the sector you are in, and has no "Pays here" column. Then type `/evot here`. **Expect:** it says you are in a capital ship and lists the best places for your cargo. This one can wait for the next nation war; it does not hold up the merge.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
+Results: [x]
+   - 1: This works as expected
+   - 2: I did not see the "D" market or any help symbol on the market page for the Latos system. I verified backend is running on 0.10.0
+   - 3: This works as expected
+   - 4: Web UI: Dock panel as expected: `/evot here` command shows expected output
