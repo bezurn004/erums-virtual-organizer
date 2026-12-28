@@ -262,3 +262,16 @@ Results: [x]
    - 2: I did not see the "D" market or any help symbol on the market page for the Latos system. I verified backend is running on 0.10.0
    - 3: This works as expected
    - 4: Web UI: Dock panel as expected: `/evot here` command shows expected output
+
+**Why the D was missing (step 2):** the update looked for the Latos stations by the IDs in our seed list, which has the wrong number for that system (29; the game says 23). 0.10.1 finds them by the system's name. The plugin had not marked them either, because nobody had docked there since 0.10.0.
+
+### Recheck: the D on Latos stations (0.10.1)
+
+`git pull`, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.10.1`.
+
+1. On the **Market** page choose Latos. No flying needed. **Expect:** Epsilon Hold, Latos Mining and Remley Orbital have an orange **D** after their sector. Pointing at it explains what it means.
+2. In game, `/evot best Premium Carbonic Ore` (or any good Latos sells cheaply). **Expect:** an orange `D` after a Latos station's name when one is in the answer.
+
+Results: [ ]
+   - 1:
+   - 2:

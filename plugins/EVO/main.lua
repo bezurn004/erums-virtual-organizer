@@ -40,7 +40,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.10.0"
+EVO.version = "0.10.1"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
