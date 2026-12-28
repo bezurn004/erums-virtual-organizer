@@ -311,3 +311,14 @@ Results: [x]
    - 4: The ledger and my credit balance are not in sync. I think the most likely cause for this is the payments I received yesterday when taking part in a border skirmish. These battles you get paid anytime an enemy you have damanged is destroyed. The payment amount is adjusted by the amount of damage you did tot he target. These payment amounts do not show up in the chat, but instead in a small green splash of text that lasts for less than 10 seconds.
 
    The likely way to track these payments, unless the green splash of text can be captured by API, is to compare the credit balance after a mission update (in the mission log part of the UI). The green text reward is always accompanied by a new entry in the mission log. However, the mission log does not show the awarded credits or license experience, so a delta of the values before mission log before and after the update would need to be done. This work likely needs to be tied into the mission epic, as it bridges into that epic's domain.
+
+### Recheck: a mission paid while the ship is repaired (0.11.1)
+
+`git pull`, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.11.1`.
+
+1. On the Ledger page look at Dec 28, 06:02. No flying needed. **Expect:** `payment` +50,000 and `ship repair` -948, and no `other` +49,052. The -989 at 06:53 is `ship repair` too, and Net credits is 948 higher than it would have been.
+2. Dock with a damaged ship and auto-repair on. **Expect:** one `ship repair` line with the amount the game took.
+
+Results: [ ]
+   - 1:
+   - 2:

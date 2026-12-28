@@ -49,7 +49,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 - [ ] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out.
 - [ ] `stock -t` and `-t sc`: filter by item category.
-- [ ] Ledger categories beyond trade, starting with repairs ([#18](https://github.com/bezurn004/erums-virtual-organizer/issues/18)).
+- [ ] Ledger categories beyond trade, starting with repairs ([#18](https://github.com/bezurn004/erums-virtual-organizer/issues/18)). Automatic repairs on docking are done (`ship repair`, 0.11.1); repairs you start yourself are still `other`.
 
 ### 4. Web UI pages
 

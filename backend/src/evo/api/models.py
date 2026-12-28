@@ -220,7 +220,7 @@ class LedgerTotals(BaseModel):
 class LedgerEntry(BaseModel):
     ts: str
     kind: str = Field(
-        description="buy, sell or other; crystals or payment (credits "
+        description="buy, sell, ship repair (spent on docking) or other; crystals or payment (credits "
         "alone) when the game showed no transaction for it"
     )
     item_type_id: int | None

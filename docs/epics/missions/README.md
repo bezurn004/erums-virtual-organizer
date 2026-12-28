@@ -21,7 +21,7 @@ Each phase gets its own document before work on it starts.
 |---|---|---|
 | S0 | Sort missions into categories | Planned; needs core Phase 5 |
 | S1 | Find out when a mission can be taken: requirements, repeats and cooldowns | Planned |
-| S2 | Record a mission as it is played, from the mission log if the API allows it | Planned |
+| S2 | Record a mission as it is played, from the mission log if the API allows it, with rewards the chat does not announce ([#71](https://github.com/bezurn004/erums-virtual-organizer/issues/71)) | Planned |
 | S3 | Mission browser in the web UI | Planned |
 | S4 | Combine missions with trade: what to carry on the way to a mission (builds on [#53](https://github.com/bezurn004/erums-virtual-organizer/issues/53)) | Planned |
 

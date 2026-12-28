@@ -324,6 +324,23 @@ async def stockpile_data(
     }
 
 
+async def dock_times(
+    conn: AsyncConnection, char: str | None, from_: datetime | None, to: datetime | None
+) -> list[datetime]:
+    """When the character docked, oldest first, a little beyond the time range."""
+    raw = raw_events
+    q = select(raw.c.ts).where(raw.c.type == "docked", raw.c.char == char)
+    if from_ is not None:
+        q = q.where(raw.c.ts >= from_ - markets.DOCK_WINDOW)
+    if to is not None:
+        q = q.where(raw.c.ts <= to + markets.DOCK_WINDOW)
+    return list((await conn.execute(q.order_by(raw.c.ts))).scalars())
+
+
+# The ledger kind of credits spent on repairs.
+REPAIR = "ship repair"
+
+
 async def ledger_data(
     conn: AsyncConnection, char: str | None, from_: datetime | None, to: datetime | None
 ) -> dict:
@@ -351,13 +368,34 @@ async def ledger_data(
     changes = [(r.ts, r.credits_change) for r in rows]
     payments = [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid]
     crystals, alone = markets.match_crystals(changes, payments)
-    missing = markets.unrecorded_credits([payments[n] for n in alone], changes, crystals)
+    # A transaction that is several payments added together: show those instead.
+    mixed = [
+        (n, r.ts, r.credits_change)
+        for n, r in enumerate(rows)
+        if r.kind == "other" and n not in crystals
+    ]
+    split = markets.split_mixed(mixed, payments, alone)
+    parts = {n for some in split.values() for n in some}
+    alone = [n for n in alone if n not in parts]
+    docks = await dock_times(conn, char, from_, to)
+    missing = markets.unrecorded_credits(
+        [payments[n] for n in alone], changes, crystals.keys() | split.keys()
+    )
     with_them = dict(zip(alone, missing, strict=True))
+    with_them |= {n: payments[n].credits for n in parts}
+    trades = [t for n, t in enumerate(trades) if n not in split]
     trades += [markets.Trade("other", None, None, None, c) for c in with_them.values() if c]
     entries = [
         {
             "ts": _iso(r.ts),
-            "kind": r.kind,
+            "kind": (
+                REPAIR
+                if r.kind == "other"
+                and r.inventory_id is None
+                and not crystals.get(n)
+                and markets.is_repair(r.ts, r.credits_change, docks)
+                else r.kind
+            ),
             "item_type_id": r.item_type_id,
             "item_name": r.item_name or names.item_name(r.item_type_id),
             "quantity": r.quantity,
@@ -379,12 +417,19 @@ async def ledger_data(
             or names.sector_label(r.sector_id),
         }
         for n, r in enumerate(rows)
+        if n not in split
     ]
     # Payments that no transaction shows: a kill, mining, a mission paid in space.
     entries += [
         {
             "ts": _iso(paid[n].ts),
-            "kind": "crystals" if paid[n].crystals_change else "payment",
+            "kind": (
+                "crystals"
+                if paid[n].crystals_change
+                else REPAIR
+                if markets.is_repair(paid[n].ts, with_them[n], docks)
+                else "payment"
+            ),
             "item_type_id": None,
             "item_name": None,
             "quantity": None,
@@ -397,7 +442,7 @@ async def ledger_data(
             "station": names.station(paid[n].station_id),
             "sector": names.sector_label(paid[n].sector_id),
         }
-        for n in alone
+        for n in with_them
         if paid[n].crystals_change or with_them[n]
     ]
     entries.sort(key=lambda e: e["ts"])

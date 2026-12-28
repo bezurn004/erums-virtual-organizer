@@ -422,7 +422,7 @@ export interface components {
             ts: string;
             /**
              * Kind
-             * @description buy, sell or other; crystals or payment (credits alone) when the game showed no transaction for it
+             * @description buy, sell, ship repair (spent on docking) or other; crystals or payment (credits alone) when the game showed no transaction for it
              */
             kind: string;
             /** Item Type Id */

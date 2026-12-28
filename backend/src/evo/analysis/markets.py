@@ -6,6 +6,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Container, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import combinations
 from statistics import median
 
 # A station counts as cheap when its price is at most this share of the
@@ -74,6 +75,10 @@ class CrystalPayment:
 # The game's payment line and the trade it belongs to arrive together; the
 # seconds allow for either coming first.
 PAYMENT_WINDOW = timedelta(seconds=10)
+# Automatic repairs are paid within this time of docking.
+DOCK_WINDOW = timedelta(seconds=5)
+# At most this many payments are tried as parts of one transaction.
+MOST_MIXED = 8
 
 
 def match_crystals(
@@ -105,6 +110,50 @@ def match_crystals(
 def _near(times: Sequence[datetime], ts: datetime) -> range:
     """The indexes of the sorted times within PAYMENT_WINDOW of ts."""
     return range(bisect_left(times, ts - PAYMENT_WINDOW), bisect_right(times, ts + PAYMENT_WINDOW))
+
+
+def split_mixed(
+    mixed: Iterable[tuple[int, datetime, int]], payments: Sequence[CrystalPayment], alone: list[int]
+) -> dict[int, list[int]]:
+    """Find the transactions that are several payments added together.
+
+    On docking a mission can pay and the ship can be repaired at once; the game
+    then shows one transaction with the difference. mixed holds (trade index,
+    time, change in credits) of transactions that are no trade and match no
+    payment; alone the indexes of the payments that match no trade. Returns the
+    payments by trade index. Their messages give the full amounts.
+    """
+    free = list(alone)
+    split: dict[int, list[int]] = {}
+    for i, ts, change in mixed:
+        near = [
+            n for n in free if payments[n].credits and abs(payments[n].ts - ts) <= PAYMENT_WINDOW
+        ]
+        near = sorted(near, key=lambda n: abs(payments[n].ts - ts))[:MOST_MIXED]
+        parts = next(
+            (
+                list(some)
+                for size in range(2, len(near) + 1)
+                for some in combinations(near, size)
+                if sum(payments[n].credits for n in some) == change
+            ),
+            None,
+        )
+        if parts:
+            split[i] = parts
+            free = [n for n in free if n not in parts]
+    return split
+
+
+def is_repair(ts: datetime, credits: int, docks: Sequence[datetime]) -> bool:
+    """Whether credits were spent on repairs, by themselves, on docking.
+
+    The game does not say what a payment is for. Anything spent within seconds
+    of docking that bought nothing is the automatic repair (or ammo refill).
+    docks holds the times you docked, oldest first.
+    """
+    i = bisect_left(docks, ts - DOCK_WINDOW)
+    return credits < 0 and i < len(docks) and docks[i] <= ts + DOCK_WINDOW
 
 
 def unrecorded_credits(

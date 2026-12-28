@@ -307,6 +307,38 @@ async def test_credits_alone(api, loaded):
     assert after["totals"]["net_crystals"] == 0
 
 
+async def test_mission_paid_while_the_ship_is_repaired(api, loaded):
+    """Blair, 2026-12-28: +50,000 and -948 on docking gave one transaction."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    at = 1797300000
+    here = {"station_id": 208641, "sector_id": 815}
+    events = [
+        ("docked", 1, at, {**here, "station_name": "Test", "system_id": 4}),
+        ("crystals", 3, at, {**here, "crystals_change": 0, "credits_change": 50000}),
+        ("crystals", 3, at, {**here, "crystals_change": 0, "credits_change": -948}),
+        ("transaction", 1, at + 1, {**here, "kind": "other", "credits_change": 49052}),
+        # A later docking where the repair has its own transaction, then a ship.
+        ("docked", 1, at + 900, {**here, "station_name": "Test", "system_id": 4}),
+        ("transaction", 1, at + 901, {**here, "kind": "other", "credits_change": -989}),
+        ("crystals", 3, at + 901, {**here, "crystals_change": 0, "credits_change": -989}),
+        ("transaction", 1, at + 960, {**here, "kind": "other", "credits_change": -7499}),
+    ]
+    for n, (type_, v, ts, payload) in enumerate(events):
+        reply = await server.handle_line(message(f"m-{n}", type_, payload, v=v, ts=ts))
+        assert reply == {"ack": f"m-{n}"}
+    after = await get(api, "/ledger")
+    new = after["transactions"][len(before["transactions"]) :]
+    assert [(t["kind"], t["credits_change"]) for t in new] == [
+        ("payment", 50000),
+        ("ship repair", -948),
+        ("ship repair", -989),
+        ("other", -7499),
+    ]
+    gained = 50000 - 948 - 989 - 7499
+    assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + gained
+
+
 async def test_health(api):
     body = await get(api, "/health")
     assert body["status"] == "ok" and body["schema_revision"] == "0011"
