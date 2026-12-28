@@ -319,6 +319,6 @@ Results: [x]
 1. On the Ledger page look at Dec 28, 06:02. No flying needed. **Expect:** `payment` +50,000 and `ship repair` -948, and no `other` +49,052. The -989 at 06:53 is `ship repair` too, and Net credits is 948 higher than it would have been.
 2. Dock with a damaged ship and auto-repair on. **Expect:** one `ship repair` line with the amount the game took.
 
-Results: [ ]
-   - 1:
-   - 2:
+Results: [x]
+   - 1: This works as expected
+   - 2: This works as expected
