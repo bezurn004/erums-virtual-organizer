@@ -1,7 +1,7 @@
 # Core epic, Phase 3: web UI
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** In progress. Round 1 (web UI) and round 2 (in-game query commands) built in 0.5.0, awaiting Blair's tests in [phase-3-testing.md](phase-3-testing.md).
+- **Status:** Complete 2026-12-17 ([tests](phase-3-testing.md)).
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 

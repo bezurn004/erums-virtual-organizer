@@ -4,7 +4,7 @@ The project grows in **epics**: large areas of work with one purpose each. Every
 
 | Epic | Purpose | Phases | Kind | Status |
 |---|---|---|---|---|
-| [Core: market data and analysis](core/README.md) | Record what the game shows in stations, keep its history, and show prices, routes, stockpiles, a ledger, and pages for items and stations. | 0 to 7, 10 | Observes only | Phase 4 in progress |
+| [Core: market data and analysis](core/README.md) | Record what the game shows in stations, keep its history, and show prices, routes, stockpiles, a ledger, and pages for items and stations. | 0 to 8, 10 | Observes only | Phase 4 complete, Phase 5 next |
 | [Assisted trading and routes](assisted-trading/README.md) | Turn a chosen route into plotted navigation and player-confirmed buys and sells, from the game or the web UI. | A1 to A4 | Assisted | Planned |
 | [Universe](universe/README.md) | Chart the universe: sector maps, enemy bots, factions and stories. | U0 to U6 | Observes only | Planned; part of U0 is done |
 | [Missions](missions/README.md) | Mission requirements, rewards, trees, events and cooldowns. | S0 to S4 | Assisted | Planned |
@@ -33,11 +33,10 @@ Some subjects touch several epics. The rule: the core epic captures what a docke
 
 ## Order of the next work
 
-1. **Core Phase 4:** finish the open items: fixed stations and capital ships ([#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42)), shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)) and credits paid in space ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
-2. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
-3. **Core Phase 6:** station pages.
+1. **Core Phase 5:** probe and capture ships, addons, missions, character details and factions.
+2. **Core Phase 6:** station pages.
 
-Core Phase 7 (price recovery), core Phase 8 (ledger accuracy) and assisted trading A1 need none of these and can run beside them. The map page ([Universe U0](universe/phase-u0.md)) should come before the map part of A3.
+Core Phase 7 (price recovery) and assisted trading A1 need none of these and can run beside them. Core Phase 8 (ledger accuracy) comes after Phase 5. The map page ([Universe U0](universe/phase-u0.md)) should come before the map part of A3.
 
 ## Working rules
 

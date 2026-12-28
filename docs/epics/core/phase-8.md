@@ -1,7 +1,7 @@
 # Core epic, Phase 8: ledger accuracy
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** Planned. Needs only [Phase 4](phase-4.md), so it can run before or beside Phases 5 to 7.
+- **Status:** Planned. Needs only [Phase 4](phase-4.md), but comes after Phase 5, which matters more (Blair, 2026-12-28).
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 

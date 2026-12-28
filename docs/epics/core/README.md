@@ -1,6 +1,6 @@
 # Core epic: market data and analysis
 
-- **Status:** Phases 0–3 complete; Phase 4 in progress.
+- **Status:** Phases 0–4 complete; Phase 5 is next.
 - **Focus decision:** [0007](../../decisions/0007-trading-first.md) (trading first)
 
 ## Goal
@@ -21,11 +21,11 @@ Record Vendetta Online market and cargo data automatically while you play, keep 
 | [1](phase-1.md) | Ingest and database | Complete 2026-12-14 ([tests](phase-1-testing.md)) |
 | [2](phase-2.md) | API and core analysis | Complete 2026-12-15 ([tests](phase-2-testing.md)) |
 | [3](phase-3.md) | Web UI and in-game query commands | Complete 2026-12-17 ([tests](phase-3-testing.md)) |
-| [4](phase-4.md) | Web UI enhancements and deeper market data | In progress ([tests](phase-4-testing.md)) |
-| [5](phase-5.md) | Entity data and pages: ships, addons, goods, factions, missions and character details, as seen in stations | Planned, after Phase 4 |
+| [4](phase-4.md) | Web UI enhancements and deeper market data | Complete 2026-12-28 ([tests](phase-4-testing.md)) |
+| [5](phase-5.md) | Entity data and pages: ships, addons, goods, factions, missions and character details, as seen in stations | Next |
 | [6](phase-6.md) | Station pages ([spec](../../specs/station-view.md)) | Planned, after Phase 5 |
 | [7](phase-7.md) | Price recovery estimates after large sales | Planned. Can start at any time; needs a lot of testing |
-| [8](phase-8.md) | Ledger accuracy: match the credits in game, and tell repairs and ammo refills apart | Planned. Needs only Phase 4 |
+| [8](phase-8.md) | Ledger accuracy: match the credits in game, and tell repairs and ammo refills apart | Planned, after Phase 5 |
 | [10](phase-10.md) | Hardening, and preparing for other players | Later |
 
 Phase 9 is left free, so new core work can come before hardening without renumbering it.

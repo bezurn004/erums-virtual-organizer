@@ -1,7 +1,7 @@
 # Core epic, Phase 5: entity data and pages
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** Planned. Starts when [Phase 4](phase-4.md) is finished. [Phase 6](phase-6.md) (station pages) builds on it.
+- **Status:** Next. [Phase 4](phase-4.md) is finished. [Phase 6](phase-6.md) (station pages) builds on it.
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 

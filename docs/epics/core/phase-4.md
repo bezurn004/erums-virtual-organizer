@@ -1,7 +1,7 @@
 # Core epic, Phase 4: web UI enhancements and deeper market data
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** In progress
+- **Status:** Complete 2026-12-28 (EVO 0.11.1; [tests](phase-4-testing.md)). The crystal checks that wait for the end of the game's free-access period are in [#64](https://github.com/bezurn004/erums-virtual-organizer/issues/64).
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
