@@ -1,21 +1,21 @@
 """The station of each shortage list, and when it was last seen.
 
-Before 0.10.1 the "reserves running low" lists were stored without their
+Before 0.10.2 the "reserves running low" lists were stored without their
 station (issue #60). raw_events kept every list with its station, so the table
 is emptied and filled again from there: one list per change at each station.
 Capital ships are left out, as in ingest; migration 0009 removed them from
 stations.
 
-Revision ID: 0010
-Revises: 0009
+Revision ID: 0011
+Revises: 0010
 Create Date: 2026-12-28 01:00:00
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0010"
-down_revision = "0009"
+revision = "0011"
+down_revision = "0010"
 branch_labels = None
 depends_on = None
 

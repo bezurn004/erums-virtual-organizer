@@ -66,6 +66,14 @@ async def send(engine, *messages):
         assert "ack" in reply, reply
 
 
+def migration(name):
+    path = REPO / "backend/src/evo/db/migrations/versions" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 async def count(conn, table, *where):
     return (await conn.execute(select(func.count()).select_from(table).where(*where))).scalar()
 
@@ -181,10 +189,7 @@ async def test_dynamic_economy(api, loaded):  # noqa: F811
 
 async def test_migration_removes_ships_stored_as_stations(api, loaded):  # noqa: F811
     """0009, on rows as 0.9.1 left them."""
-    path = REPO / "backend/src/evo/db/migrations/versions/0009_capital_ships.py"
-    spec = importlib.util.spec_from_file_location("m0009", path)
-    m0009 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m0009)
+    m0009 = migration("0009_capital_ships")
     await send(loaded, ("sector_changed", JUMP), ("docked", OLD_DOCKED))
     at = select(func.now()).scalar_subquery()
     async with loaded.begin() as conn:
@@ -223,7 +228,6 @@ async def test_migration_removes_ships_stored_as_stations(api, loaded):  # noqa:
         await conn.execute(text(m0009.NOT_STATIONS))
         for statement in m0009.CLEAN_UP:
             await conn.execute(text(statement))
-        await conn.execute(text(m0009.KNOWN_DYNAMIC))
 
         assert (await count(conn, stations), await count(conn, price_observations)) == good
         assert (await count(conn, best_price_observations), await count(conn, sectors)) == kept
@@ -232,4 +236,24 @@ async def test_migration_removes_ships_stored_as_stations(api, loaded):  # noqa:
         ).one()
         assert (trade.station_id, trade.sector_id) == (None, SHIP_SECTOR)
         assert await count(conn, crystal_changes, crystal_changes.c.station_id.is_not(None)) == 0
-        assert await count(conn, stations, stations.c.dynamic_economy.is_(True)) == 3
+
+
+@pytest.mark.parametrize("corrected", [False, True], ids=["seed IDs", "the game's IDs"])
+async def test_migration_marks_latos(loaded, corrected):  # noqa: F811
+    """0010, also after hello has moved Latos to the game's system ID, 23."""
+    m0010 = migration("0010_latos_dynamic_economy")
+    if corrected:
+        names = [{"system_id": 23, "name": "Latos"}]
+        await send(loaded, ("hello", {"plugin_version": "0.10.1", "systems": names}))
+    async with loaded.begin() as conn:
+        await conn.execute(
+            text("UPDATE stations SET dynamic_economy = true WHERE station_id = 1839873")
+        )
+        await conn.execute(text(m0010.WRONGLY_MARKED))
+        await conn.execute(text(m0010.KNOWN_DYNAMIC))
+        marked = (
+            await conn.execute(select(stations).where(stations.c.dynamic_economy.is_(True)))
+        ).all()
+    assert {s.name for s in marked} == {"Epsilon Hold", "Latos Mining", "Remley Orbital"}
+    if corrected:  # as the 0.9.0 probe read them in game
+        assert {s.station_id for s in marked} == {1446657, 1449473, 1502721}

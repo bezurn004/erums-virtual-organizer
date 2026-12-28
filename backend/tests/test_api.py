@@ -286,7 +286,7 @@ async def test_crystals_in_space(api, loaded):
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0010"
+    assert body["status"] == "ok" and body["schema_revision"] == "0011"
     assert body["raw_events"] == 12
 
 

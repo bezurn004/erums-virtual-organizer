@@ -58,12 +58,6 @@ CLEAN_UP = [
     """,
 ]
 
-# The three stations in Latos, where the 0.9.0 probe said so (api-findings
-# pattern 18). Any other is marked when you dock there.
-KNOWN_DYNAMIC = """
-UPDATE stations SET dynamic_economy = true WHERE station_id IN (1839873, 1842689, 1895937)
-"""
-
 
 def upgrade() -> None:
     op.add_column("stations", sa.Column("dynamic_economy", sa.Boolean(), nullable=True))
@@ -72,7 +66,6 @@ def upgrade() -> None:
     for statement in CLEAN_UP:
         op.execute(statement)
     op.execute("DROP TABLE not_stations")
-    op.execute(KNOWN_DYNAMIC)
 
 
 def downgrade() -> None:

@@ -16,6 +16,7 @@ pytestmark = needs_db
 ELLIAS, MEDITATION = 208641, 215809  # both in the sample session
 SHIP = 31064906  # a capital ship's ID, see test_capital_ships.py
 SAMPLE_LIST = ["Water", "Food Rations", "Consumer Electronics"]
+LATOS_MINING = 1449473  # by the game's system ID, 23; the seed list says 29
 TS = 1797300000
 
 
@@ -73,25 +74,36 @@ async def test_one_station_at_any_age(api):  # noqa: F811
 
 
 async def test_migration_refills_from_raw_events(api, loaded):  # noqa: F811
-    """0010 gives the same rows as ingest does."""
-    path = REPO / "backend/src/evo/db/migrations/versions/0010_shortages_per_station.py"
-    spec = importlib.util.spec_from_file_location("m0010", path)
-    m0010 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m0010)
+    """0011 gives the same rows as ingest does, also in a system the seed list misnumbers."""
+    path = REPO / "backend/src/evo/db/migrations/versions/0011_shortages_per_station.py"
+    spec = importlib.util.spec_from_file_location("m0011", path)
+    m0011 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0011)
 
+    hello = {"plugin_version": "0.10.2", "systems": [{"system_id": 23, "name": "Latos"}]}
+    await IngestServer(loaded, SEED_DIR).handle_line(message("sl-hello", "hello", hello, ts=TS))
     a, b = ["Water", "Optics"], ["Optics", "Water"]
     for n, (station, names) in enumerate(
         [(ELLIAS, a), (MEDITATION, a), (ELLIAS, a), (ELLIAS, b), (ELLIAS, {}), (ELLIAS, a)]
     ):
         await snapshot(loaded, n, station, names)
+    await snapshot(loaded, 6, LATOS_MINING, b)
     await snapshot(loaded, 10, SHIP, a, dock_kind="capship")
     await snapshot(loaded, 11, SHIP, a)  # from an older plugin
 
     before = await stored(loaded)
-    assert {r[5] for r in before if r[5].startswith("sl-")} == {"sl-0", "sl-1", "sl-3", "sl-5"}
+    assert {r[5] for r in before if r[5].startswith("sl-")} == {
+        "sl-0",
+        "sl-1",
+        "sl-3",
+        "sl-5",
+        "sl-6",
+    }
     async with loaded.begin() as conn:
         await conn.execute(delete(desired_items))
-        await conn.execute(text(m0010.REFILL))
+        await conn.execute(text(m0011.REFILL))
     assert await stored(loaded) == before
     body = await get(api, "/shortages", station=ELLIAS)
     assert body[0]["items"] == a
+    body = await get(api, "/shortages", station=LATOS_MINING)
+    assert [(e["station"]["name"], e["items"]) for e in body] == [("Latos Mining", b)]

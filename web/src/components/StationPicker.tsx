@@ -65,6 +65,8 @@ export function StationPicker({
         list={list}
         value={draft ?? shown}
         placeholder="any station"
+        // A name typed before the list has arrived would match nothing.
+        disabled={stations.length === 0}
         onChange={(e) => type(e.target.value)}
         onBlur={settle}
         onKeyDown={(e) => e.key === "Enter" && settle()}

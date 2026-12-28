@@ -150,7 +150,7 @@ desired_items = Table(
     Column("rank", Integer, nullable=False),
     Column("item_name", Text, nullable=False),
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
-    # Migration 0010.
+    # Migration 0011.
     Column("station_id", Integer, ForeignKey("stations.station_id"), nullable=False),
     Column("last_seen_at", DateTime(timezone=True), nullable=False),
     Index("ix_desired_items_station", "station_id", "id"),
