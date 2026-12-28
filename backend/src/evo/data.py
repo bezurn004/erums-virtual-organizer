@@ -351,7 +351,8 @@ async def ledger_data(
     changes = [(r.ts, r.credits_change) for r in rows]
     payments = [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid]
     crystals, alone = markets.match_crystals(changes, payments)
-    with_them = {n: markets.unrecorded_credits(payments[n], changes, crystals) for n in alone}
+    missing = markets.unrecorded_credits([payments[n] for n in alone], changes, crystals)
+    with_them = dict(zip(alone, missing, strict=True))
     trades += [markets.Trade("other", None, None, None, c) for c in with_them.values() if c]
     entries = [
         {
@@ -379,12 +380,11 @@ async def ledger_data(
         }
         for n, r in enumerate(rows)
     ]
-    # Crystals from something that is not in the ledger: a kill, mining, a
-    # mission paid in space.
+    # Payments that no transaction shows: a kill, mining, a mission paid in space.
     entries += [
         {
             "ts": _iso(paid[n].ts),
-            "kind": "crystals",
+            "kind": "crystals" if paid[n].crystals_change else "payment",
             "item_type_id": None,
             "item_name": None,
             "quantity": None,
@@ -398,6 +398,7 @@ async def ledger_data(
             "sector": names.sector_label(paid[n].sector_id),
         }
         for n in alone
+        if paid[n].crystals_change or with_them[n]
     ]
     entries.sort(key=lambda e: e["ts"])
     return {

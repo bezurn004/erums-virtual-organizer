@@ -96,3 +96,55 @@ ACCOUNT MESSAGE 1798116988 CHAT_MSG_SERVER (argument 1 .msg): 350c + 1\128\127o 
 ACCOUNT MESSAGE 1798117201 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 199 credits deducted from your account.
 ACCOUNT MESSAGE 1798117425 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 325 credits deducted from your account.
 ACCOUNT MESSAGE 1798117425 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2\128\127o deducted from your account.
+ACCOUNT MESSAGE 1798170733 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 8399 credits deducted from your account.
+ACCOUNT MESSAGE 1798170774 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 434 credits deducted from your account.
+ACCOUNT MESSAGE 1798170801 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 325 credits deducted from your account.
+ACCOUNT MESSAGE 1798170816 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 461 credits deducted from your account.
+ACCOUNT MESSAGE 1798173624 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1474 credits deducted from your account.
+ACCOUNT MESSAGE 1798173704 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2191 credits deducted from your account.
+ACCOUNT MESSAGE 1798173720 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2569 credits added to your account.
+ACCOUNT MESSAGE 1798173720 CHAT_MSG_SERVER (argument 1 .msg): 2,569c added to your account.
+ACCOUNT MESSAGE 1798345697 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 4 credits deducted from your account.
+ACCOUNT MESSAGE 1798346153 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 9 credits deducted from your account.
+ACCOUNT MESSAGE 1798347066 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 8 credits deducted from your account.
+ACCOUNT MESSAGE 1798370811 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 6 credits deducted from your account.
+ACCOUNT MESSAGE 1798375072 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 208 credits deducted from your account.
+ACCOUNT MESSAGE 1798375482 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 6 credits deducted from your account.
+ACCOUNT MESSAGE 1798375660 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 7499 credits deducted from your account.
+ACCOUNT MESSAGE 1798375699 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2680 credits deducted from your account.
+ACCOUNT MESSAGE 1798375699 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2680 credits deducted from your account.
+ACCOUNT MESSAGE 1798375710 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 2191 credits deducted from your account.
+ACCOUNT MESSAGE 1798376295 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 6487 credits deducted from your account.
+ACCOUNT MESSAGE 1798376620 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5000 credits added to your account.
+ACCOUNT MESSAGE 1798376620 CHAT_MSG_SERVER (argument 1 .msg): 5,000c added to your account.
+ACCOUNT MESSAGE 1798376891 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 362 credits added to your account.
+ACCOUNT MESSAGE 1798376891 CHAT_MSG_SERVER (argument 1 .msg): 362c added to your account.
+ACCOUNT MESSAGE 1798377567 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1645 credits added to your account.
+ACCOUNT MESSAGE 1798377567 CHAT_MSG_SERVER (argument 1 .msg): 1,645c added to your account.
+ACCOUNT MESSAGE 1798377764 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5000 credits added to your account.
+ACCOUNT MESSAGE 1798377764 CHAT_MSG_SERVER (argument 1 .msg): 5,000c added to your account.
+ACCOUNT MESSAGE 1798377929 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 341 credits added to your account.
+ACCOUNT MESSAGE 1798377929 CHAT_MSG_SERVER (argument 1 .msg): 341c added to your account.
+ACCOUNT MESSAGE 1798378342 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 726 credits added to your account.
+ACCOUNT MESSAGE 1798378342 CHAT_MSG_SERVER (argument 1 .msg): 726c added to your account.
+ACCOUNT MESSAGE 1798378654 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 614 credits added to your account.
+ACCOUNT MESSAGE 1798378654 CHAT_MSG_SERVER (argument 1 .msg): 614c added to your account.
+ACCOUNT MESSAGE 1798378914 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1067 credits added to your account.
+ACCOUNT MESSAGE 1798378914 CHAT_MSG_SERVER (argument 1 .msg): 1,067c added to your account.
+ACCOUNT MESSAGE 1798379260 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 341 credits added to your account.
+ACCOUNT MESSAGE 1798379260 CHAT_MSG_SERVER (argument 1 .msg): 341c added to your account.
+ACCOUNT MESSAGE 1798380123 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1940 credits added to your account.
+ACCOUNT MESSAGE 1798380123 CHAT_MSG_SERVER (argument 1 .msg): 1,940c added to your account.
+ACCOUNT MESSAGE 1798380394 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5000 credits added to your account.
+ACCOUNT MESSAGE 1798380394 CHAT_MSG_SERVER (argument 1 .msg): 5,000c added to your account.
+ACCOUNT MESSAGE 1798380607 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1027 credits added to your account.
+ACCOUNT MESSAGE 1798380607 CHAT_MSG_SERVER (argument 1 .msg): 1,027c added to your account.
+ACCOUNT MESSAGE 1798380659 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 577 credits added to your account.
+ACCOUNT MESSAGE 1798380659 CHAT_MSG_SERVER (argument 1 .msg): 577c added to your account.
+ACCOUNT MESSAGE 1798381293 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5000 credits added to your account.
+ACCOUNT MESSAGE 1798381293 CHAT_MSG_SERVER (argument 1 .msg): 5,000c added to your account.
+ACCOUNT MESSAGE 1798381559 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 1697 credits added to your account.
+ACCOUNT MESSAGE 1798381559 CHAT_MSG_SERVER (argument 1 .msg): 1,697c added to your account.
+ACCOUNT MESSAGE 1798381867 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5000 credits added to your account.
+ACCOUNT MESSAGE 1798381867 CHAT_MSG_SERVER (argument 1 .msg): 5,000c added to your account.
+ACCOUNT MESSAGE 1798382185 CHAT_MSG_SECTORD_MISSION (argument 1 .msg): 5854 credits deducted from your account.

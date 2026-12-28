@@ -16,6 +16,8 @@ The plugin listens to the events for the game's own messages (never player chat)
 
 The crystal route filter and crystal prices for trade goods are dropped from #41. Crystal costs of ships and equipment, and naming the source of each reward, are later work.
 
+**Update 2026-12-28 ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63), 0.11.0):** the same message now also carries payments of credits alone, with `crystals_change` 0, because the game reports no transaction for credits paid in space. The ledger adds a line of kind `payment` only when no transaction accounts for them.
+
 ## Alternatives considered
 
 - **Only compare the balance before and after:** `GetCrystal()` returns the player's crystals (found in the second test round). It cannot say where crystals came from: bots and missions announce theirs only in chat, so the chat line is always needed. The balance is a check on the amounts and the way to see spending.

@@ -596,7 +596,10 @@ async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
     # Plugin 0.8.0 also sent credits as crystals, and a payment of both twice:
     # "2<gem> added ..." and then "9,816c + 2<gem> added ...". The message stays
     # in raw_events; here only the crystals count, once.
-    if p.text is not None and GEM not in p.text:
+    # A credits-only payment from 0.11.0 has no crystals and is kept (#63).
+    if p.crystals_change and p.text is not None and GEM not in p.text:
+        return
+    if not p.crystals_change and not p.credits_change:
         return
     if p.text is not None and "c + " in p.text:
         cc = crystal_changes

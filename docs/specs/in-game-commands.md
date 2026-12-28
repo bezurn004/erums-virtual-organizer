@@ -181,7 +181,7 @@ Trade: +21,300 (6 sales, 4 buys; best Silksteel +12,194)
 Repairs: -1,860   Ammo: -400   Other: -500
 ```
 
-Since 0.8.0 a last line, `Crystals: +11`, shows the crystals received less those spent in the period, unless that is 0.
+Since 0.8.0 a last line, `Crystals: +11`, shows the crystals received less those spent in the period, unless that is 0. Since 0.11.0 the `Other` line includes credits paid in space.
 
 Edge case: a period with nothing recorded prints `Nothing recorded in the last 2 days.`
 

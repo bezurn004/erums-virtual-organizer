@@ -284,6 +284,29 @@ async def test_crystals_in_space(api, loaded):
     assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + 350
 
 
+async def test_credits_alone(api, loaded):
+    """#63: credits without a transaction get a row; the others count once."""
+    server = IngestServer(loaded, SEED_DIR)
+    before = await get(api, "/ledger")
+    ts = [int(datetime.fromisoformat(t["ts"]).timestamp()) for t in before["transactions"]]
+    lines = [(t["credits_change"], at) for t, at in zip(before["transactions"], ts, strict=True)]
+    lines += [(20000, 1797300000), (-4, 1797300100)]
+    for n, (credits, at) in enumerate(lines):
+        paid = {"crystals_change": 0, "credits_change": credits, "sector_id": 843}
+        paid["text"] = f"{abs(credits)} credits added to your account."
+        reply = await server.handle_line(message(f"p-{n}", "crystals", paid, v=3, ts=at))
+        assert reply == {"ack": f"p-{n}"}
+    after = await get(api, "/ledger")
+    new = after["transactions"][len(ts) :]
+    assert after["transactions"][: len(ts)] == before["transactions"]
+    assert [(t["kind"], t["credits_change"], t["sector"]) for t in new] == [
+        ("payment", 20000, "Deneb K-5"),
+        ("payment", -4, "Deneb K-5"),
+    ]
+    assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + 19996
+    assert after["totals"]["net_crystals"] == 0
+
+
 async def test_health(api):
     body = await get(api, "/health")
     assert body["status"] == "ok" and body["schema_revision"] == "0011"

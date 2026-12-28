@@ -290,3 +290,20 @@ Results: [x]
    - 1: worked as expected
    - 2: worked as expected
    - 3: worked as expected
+
+## Credits paid in space (0.11.0)
+
+For [#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63). The database does not change. Payments from before this version were not recorded and cannot be added.
+
+Get this pull request's branch, rebuild with `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.11.0`, and the web UI shows no version warning.
+
+1. Earn credits in space: destroy a bot that pays, or finish a mission away from a station. **Expect:** within a few seconds the Ledger page has one new line of kind `payment` with the credits from the chat line and the sector you are in. If the payment included crystals, the kind is `crystals` and the line has both amounts.
+2. Dock, sell something, and buy something. **Expect:** one `sell` and one `buy` line, and no `payment` line for either.
+3. Finish a mission that pays at a station, if you can. **Expect:** its credits appear on one line only, of kind `other`, `payment` or `crystals`.
+4. On the Ledger page choose **Everything** and note Net credits and your credits in game. Play for a while and compare. **Expect:** both changed by the same amount.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
