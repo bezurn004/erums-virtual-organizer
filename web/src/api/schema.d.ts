@@ -633,6 +633,11 @@ export interface components {
             location: string;
             /** Space */
             space: string | null;
+            /**
+             * Dynamic Economy
+             * @default false
+             */
+            dynamic_economy: boolean;
             /** Price Age Hours */
             price_age_hours: number;
             /** Price Source */
@@ -673,7 +678,12 @@ export interface components {
              * @description Docked at `station`, as far as the recorded events show
              */
             docked: boolean;
-            /** @description The station of the last docking */
+            /**
+             * Dock Kind
+             * @description What the last docking was at: a fixed station or a capital ship
+             */
+            dock_kind: ("station" | "capship") | null;
+            /** @description The station of the last docking. A capital ship has a name and no station_id */
             station: components["schemas"]["StationRef"] | null;
             /**
              * Station Space
@@ -723,6 +733,12 @@ export interface components {
              * @description Sector label as in game, e.g. "Deneb K-5"
              */
             location: string | null;
+            /**
+             * Dynamic Economy
+             * @description Stock and prices change with what players sell there
+             * @default false
+             */
+            dynamic_economy: boolean;
             /** Sector Id */
             sector_id: number;
             /** System Id */
@@ -751,6 +767,12 @@ export interface components {
              * @description Sector label as in game, e.g. "Deneb K-5"
              */
             location: string | null;
+            /**
+             * Dynamic Economy
+             * @description Stock and prices change with what players sell there
+             * @default false
+             */
+            dynamic_economy: boolean;
         };
         /** StationSummary */
         StationSummary: {
@@ -778,6 +800,11 @@ export interface components {
             last_docked_at: string | null;
             /** Items Priced */
             items_priced: number;
+            /**
+             * Dynamic Economy
+             * @default false
+             */
+            dynamic_economy: boolean;
         };
         /** StockItem */
         StockItem: {

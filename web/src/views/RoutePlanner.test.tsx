@@ -178,3 +178,20 @@ test("a picked station without prices says so", async () => {
   renderWithClient(<RoutePlanner />);
   expect(await screen.findByText(/No prices are recorded yet at Kannik Hold/)).toBeInTheDocument();
 });
+
+test("the station boxes wait for the station list", async () => {
+  mockApi({ "/stations": STATIONS, "/routes": ROUTES });
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const listed = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.startsWith("/stations")) await listed;
+    return answer(url);
+  });
+  renderWithClient(<RoutePlanner />);
+  await screen.findByText("Consumer Electronics");
+  expect(screen.getByLabelText("Buy at")).toBeDisabled();
+  release();
+  await waitFor(() => expect(screen.getByLabelText("Buy at")).toBeEnabled());
+  expect(screen.getByLabelText("Sell at")).toBeEnabled();
+});

@@ -125,6 +125,13 @@ h2 {
 .neg {
   color: var(--neg);
 }
+abbr.dynamic {
+  color: #e08a00;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: help;
+}
 .loc {
   color: var(--muted);
   font-size: 12px;

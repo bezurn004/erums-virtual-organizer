@@ -6,6 +6,7 @@ const st = (station_id: number, name: string, location: string) => ({
   station_id,
   name,
   location,
+  dynamic_economy: false,
 });
 const row = (
   station: ReturnType<typeof st>,

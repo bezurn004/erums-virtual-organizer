@@ -18,6 +18,9 @@ export function DockPanel() {
   const state = useApi<S["StateResponse"]>("/state");
   const mine = usePreferences().data?.filters;
   const s = state.data;
+  // A capital ship is a dock without a market: EVO keeps no prices for it.
+  const capship = !!s?.docked && s.dock_kind === "capship";
+  const atStation = !!s?.docked && !capship;
   const stationId = s?.docked ? s.station?.station_id : undefined;
   const space = s?.docked ? s.station_space : undefined;
   const risky =
@@ -79,6 +82,7 @@ export function DockPanel() {
         {s.docked && s.station ? (
           <>
             Docked at <Station s={s.station} />
+            {capship && <span className="loc"> · capital ship</span>}
           </>
         ) : (
           <>In space{s.sector ? `, ${s.sector}` : ""}</>
@@ -114,8 +118,14 @@ export function DockPanel() {
       </div>
 
       <h2>
-        {s.docked ? "What this station pays for your cargo" : "Your cargo"}
+        {atStation ? "What this station pays for your cargo" : "Your cargo"}
       </h2>
+      {capship && (
+        <p className="muted small">
+          You are docked in a capital ship. It moves around, so EVO keeps no
+          prices for it and leaves it out of routes.
+        </p>
+      )}
       {gear > 0 && (
         <label className="small">
           <input
@@ -139,7 +149,7 @@ export function DockPanel() {
               <tr>
                 <th>Item</th>
                 <th>Qty</th>
-                {s.docked && <th>Pays here</th>}
+                {atStation && <th>Pays here</th>}
                 <th>Best price</th>
                 <th>Best at</th>
               </tr>
@@ -156,7 +166,7 @@ export function DockPanel() {
                   <tr key={`${c.item_type_id}-${i}`}>
                     <td>{c.item_name ?? "?"}</td>
                     <td>{c.quantity ?? "?"}</td>
-                    {s.docked && (
+                    {atStation && (
                       <td>
                         {c.here ? (
                           <Price
@@ -179,7 +189,8 @@ export function DockPanel() {
                       )}
                     </td>
                     <td>
-                      {c.best?.best_sell_at?.station_id === stationId ? (
+                      {stationId != null &&
+                      c.best?.best_sell_at?.station_id === stationId ? (
                         "here"
                       ) : (
                         <Station s={c.best?.best_sell_at} />
@@ -193,7 +204,7 @@ export function DockPanel() {
         </div>
       )}
 
-      <h2>{s.docked ? "Best trades from here" : "Best trades"}</h2>
+      <h2>{atStation ? "Best trades from here" : "Best trades"}</h2>
       {risky && (
         <label className="small">
           <input
@@ -215,7 +226,7 @@ export function DockPanel() {
       {routes.data &&
         (routes.data.routes.length === 0 ? (
           <Empty>
-            {s.docked
+            {atStation
               ? "Nothing bought here sells for more anywhere recorded. Dock at more stations to record their prices."
               : "No profitable routes recorded yet. Dock at more stations to record their prices."}
           </Empty>

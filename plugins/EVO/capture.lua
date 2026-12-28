@@ -51,6 +51,28 @@ local function get(fn, ...)
 	return nil
 end
 
+-- What the player is docked at: { id, kind, ship_type }, or nil in space.
+-- GetStationType() is nil at a fixed station and names the ship ("trident")
+-- in a capital ship, whose ID does not follow the station ID formula
+-- (api-findings pattern 17, #42). kind is left out when the call is missing
+-- or fails; ingest then judges by the ID.
+local function dock()
+	local id = get(GetCurrentStationID)
+	if not id or id == 0 then return nil end
+	if type(GetStationType) ~= "function" then return { id = id } end
+	local ok, ship_type = pcall(GetStationType)
+	if not ok then return { id = id } end
+	if ship_type == nil then return { id = id, kind = "station" } end
+	return { id = id, kind = "capship", ship_type = tostring(ship_type) }
+end
+
+-- The ID of the fixed station the player is docked at; nil in a capital ship.
+local function fixed_station()
+	local at = dock()
+	if at and at.kind ~= "capship" then return at.id end
+	return nil
+end
+
 local function now()
 	return get(os.time) or 0
 end
@@ -130,12 +152,27 @@ end
 -- docked and station_snapshot ---------------------------------------------
 
 function capture.Docked()
-	local station = get(GetCurrentStationID)
-	if not station then return nil end
-	local sector = get(GetSectorIDOfStation, station) or get(GetCurrentSectorid)
+	local at = dock()
+	if not at then return nil end
+	local station, capship = at.id, at.kind == "capship"
+	-- A capital ship's ID says nothing about where it is or what it is called:
+	-- take the sector you are in, and the name the game gives without an ID.
+	local sector = not capship and get(GetSectorIDOfStation, station) or get(GetCurrentSectorid)
+	local name
+	if capship then
+		name = get(GetStationName) or "Capital ship"
+	else
+		name = get(GetStationName, station) or ("Station " .. station)
+	end
+	local dynamic
+	if not capship then dynamic = get(IsDynamicEconomyStation) end
+	if type(dynamic) ~= "boolean" then dynamic = nil end
 	return emit("docked", {
 		station_id = station,
-		station_name = get(GetStationName, station) or ("Station " .. station),
+		station_name = name,
+		dock_kind = at.kind,
+		ship_type = at.ship_type,
+		dynamic_economy = dynamic,
 		sector_id = sector,
 		system_id = get(GetSystemID, sector) or get(GetCurrentSystemid),
 		faction = get(GetStationFaction, station),
@@ -210,10 +247,11 @@ local function desired_list()
 end
 
 function capture.Snapshot(reason)
-	local station = get(GetCurrentStationID)
-	if not station then return nil end
+	local at = dock()
+	if not at then return nil end
 	return emit("station_snapshot", {
-		station_id = station,
+		station_id = at.id,
+		dock_kind = at.kind,
 		reason = reason or "dock",
 		merch = merch_list(),
 		sellable = sellable_list(),
@@ -341,7 +379,8 @@ function capture.TransactionCompleted()
 		kind = "other",
 		credits_change = change,
 		credits_after = money,
-		station_id = get(GetCurrentStationID),
+		station_id = fixed_station(),
+		sector_id = get(GetCurrentSectorid),
 	}
 	-- One stack changed: that is the trade. Anything else stays "other".
 	if #pending == 1 then
@@ -506,12 +545,10 @@ function capture.GameMessage(event, ...)
 		credits = before.credits
 	end
 	if repeated(event, crystals, at) then return nil end
-	local station = get(GetCurrentStationID)
-	if station == 0 then station = nil end
 	return emit("crystals", {
 		crystals_change = crystals,
 		credits_change = credits,
-		station_id = station,
+		station_id = fixed_station(),
 		sector_id = get(GetCurrentSectorid),
 		event = event,
 		text = capture.Printable(EVO.Plain(text)),
@@ -581,12 +618,13 @@ end
 -- Where the player is and what they carry, for /evo queries. Goods are
 -- those in the ship (location 0) and, when docked, stored at this station.
 function capture.QueryContext()
-	local station = get(GetCurrentStationID)
+	local at = dock()
+	local station = at and at.id
 	-- GUESS: PlayerInStation() is true while docked (wiki API index); when
 	-- it is missing, a station ID means docked, as in /evod dump.
 	local docked = get(PlayerInStation)
-	if docked == nil then docked = station ~= nil and station ~= 0 end
-	if not docked then station = nil end
+	if docked == nil then docked = at ~= nil end
+	if not docked then at, station = nil, nil end
 	local held = {}
 	if type(PlayerInventoryPairs) == "function" then
 		pcall(function()
@@ -608,7 +646,8 @@ function capture.QueryContext()
 	end
 	return {
 		docked = docked and true or false,
-		station_id = station,
+		station_id = at and at.kind ~= "capship" and station or nil,
+		dock_kind = at and at.kind,
 		sector_id = get(GetCurrentSectorid),
 		credits = get(GetMoney),
 		cargo_max = get(GetActiveShipMaxCargo),

@@ -18,6 +18,7 @@ WHITE = "FFFFFF"
 ITEM = "FFE4A0"  # pale gold: item names
 GAIN = "4CFF4C"  # green: profits and credits gained
 LOSS = "FF5A5A"  # red: losses and credits spent
+DYNAMIC = "FFA500"  # orange: the D after a dynamic-economy station
 HEAD = "7FD4FF"  # light blue: [1], [2] choice numbers
 
 # Credits per cu, highest first: at or above the threshold takes the colour.
@@ -47,6 +48,11 @@ def item(name: str) -> str:
 
 def choice(n: int) -> str:
     return paint(f"[{n}]", HEAD)
+
+
+def station(name: str, dynamic: bool) -> str:
+    """A station's name, with an orange D when its economy is dynamic."""
+    return f"{name} {paint('D', DYNAMIC)}" if dynamic else name
 
 
 def gain(text: str, n: float) -> str:

@@ -275,14 +275,14 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.9.1" in text
+    assert "EVO 0.10.1" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.9.1"
+    assert lines[0] == "EVO 0.10.1"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -590,7 +590,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.9.1"
+    assert lines[1] == "[EVO] EVO 0.10.1"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -795,7 +795,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.9.1"
+    assert hello["payload"]["plugin_version"] == "0.10.1"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1067,6 +1067,7 @@ def test_trades_become_transactions(live, ingest):
     assert pump(live, lambda: len(payloads(ingest, "transaction")) == 4)
     base = {
         "station_id": 215809,
+        "sector_id": 843,
         "inventory_id": 188,
         "item_type_id": 2700000003,
         "item_name": "Consumer Electronics",
@@ -1098,6 +1099,7 @@ def test_trades_become_transactions(live, ingest):
     assert t[3] == {
         "kind": "other",
         "station_id": 215809,
+        "sector_id": 843,
         "credits_change": 1000,
         "credits_after": 100928,
     }
@@ -1548,3 +1550,62 @@ def test_query_passes_ingest_validation(live, ingest):
     assert pump(live, lambda: ingest.types()[-1:] == ["query"])
     msg = parse_message(ingest.lines[-1])
     assert msg.payload.name == "best" and msg.payload.args == ["best", "silk", "-l"][1:]
+
+
+# Capital ships and dynamic-economy stations (0.10.0, #42) -----------------------
+
+STATION_KIND = """
+function GetStationType(id) return nil end
+function IsDynamicEconomyStation(id) return true end
+"""
+# As the probe saw it: an ID that follows no formula, and a made-up name for it.
+IN_A_SHIP = """
+function GetStationType(id) return "trident" end
+function IsDynamicEconomyStation(id) return false end
+function GetCurrentStationID() return 31064906 end
+function GetStationName(id) return id and "Unknown System C-1" or "*IDV Sample" end
+"""
+
+
+def test_docking_at_a_station_says_its_kind(live, ingest):
+    live.execute(STATION_KIND)
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: "station_snapshot" in ingest.types())
+    [docked], [snap] = payloads(ingest, "docked"), payloads(ingest, "station_snapshot")
+    assert (docked["dock_kind"], docked["dynamic_economy"]) == ("station", True)
+    assert "ship_type" not in docked and docked["station_name"] == "Deneb Meditation"
+    assert snap["dock_kind"] == "station"
+
+
+def test_docking_in_a_capital_ship(live, ingest):
+    live.execute(TRADE_STUBS + INVENTORY_STUB + IN_A_SHIP)
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: "station_snapshot" in ingest.types())
+    [docked], [snap] = payloads(ingest, "docked"), payloads(ingest, "station_snapshot")
+    assert (docked["dock_kind"], docked["ship_type"]) == ("capship", "trident")
+    assert (docked["station_name"], docked["sector_id"]) == ("*IDV Sample", 843)
+    assert "dynamic_economy" not in docked
+    assert (snap["dock_kind"], snap["station_id"]) == ("capship", 31064906)
+
+    live.execute("function GetMoney() return 99999 end")
+    live.globals().fire("TRANSACTION_COMPLETED")
+    assert pump(live, lambda: payloads(ingest, "transaction"))
+    [trade] = payloads(ingest, "transaction")
+    assert "station_id" not in trade and trade["sector_id"] == 843
+
+    live.execute("function PlayerInStation() return true end")
+    run(live, "here")
+    assert pump(live, lambda: ingest.types()[-1:] == ["query"])
+    context = ingest.lines[-1]["payload"]["context"]
+    assert context["docked"] is True and context["dock_kind"] == "capship"
+    assert "station_id" not in context and context["sector_id"] == 843
+    for line in ingest.lines:
+        parse_message(line)
+
+
+def test_station_kind_unknown_when_the_call_fails(live, ingest):
+    live.execute('function GetStationType() error("no") end')
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: "docked" in ingest.types())
+    [docked] = payloads(ingest, "docked")
+    assert "dock_kind" not in docked and docked["station_id"] == 215809

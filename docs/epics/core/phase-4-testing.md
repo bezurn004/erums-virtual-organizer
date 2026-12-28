@@ -243,5 +243,35 @@ Pull, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/
 
 1. Repeat the `/evot between` from step 3 that failed, all in small letters. **Expect:** the same answer as with capitals. If it still fails, note the exact line you typed and the answer.
 
-Results: [ ]
-   - 1:
+Results: [x]
+   - 1: This works now, previously this command was throwing an error. Perhaps I had a typo. `/evot between danieck mining to eo's path`
+
+## Capital ships and dynamic-economy stations (0.10.0)
+
+For [#42](https://github.com/bezurn004/erums-virtual-organizer/issues/42). The database changes (migration `0009`), by itself, when `ingest` starts.
+
+Get this pull request's branch, rebuild with `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.10.0`, and the web UI shows no version warning.
+
+1. On the **Market** page look through the system list, and type `unknown` in **Buy at** on the **Routes** page. **Expect:** no "Unknown System" or "System 475" anywhere.
+2. On the **Market** page choose Latos. **Expect:** Epsilon Hold, Latos Mining and Remley Orbital have an orange **D**. Pointing at it explains what it means.
+3. Dock at any ordinary station. **Expect:** the dock panel works as before.
+4. If you get the chance to dock in a capital ship, open the dock panel. **Expect:** it names the ship with "capital ship" after it and the sector you are in, and has no "Pays here" column. Then type `/evot here`. **Expect:** it says you are in a capital ship and lists the best places for your cargo. This one can wait for the next nation war; it does not hold up the merge.
+
+Results: [x]
+   - 1: This works as expected
+   - 2: I did not see the "D" market or any help symbol on the market page for the Latos system. I verified backend is running on 0.10.0
+   - 3: This works as expected
+   - 4: Web UI: Dock panel as expected: `/evot here` command shows expected output
+
+**Why the D was missing (step 2):** the update looked for the Latos stations by the IDs in our seed list, which has the wrong number for that system (29; the game says 23). 0.10.1 finds them by the system's name. The plugin had not marked them either, because nobody had docked there since 0.10.0.
+
+### Recheck: the D on Latos stations (0.10.1)
+
+`git pull`, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.10.1`.
+
+1. On the **Market** page choose Latos. No flying needed. **Expect:** Epsilon Hold, Latos Mining and Remley Orbital have an orange **D** after their sector. Pointing at it explains what it means.
+2. In game, `/evot best Premium Carbonic Ore` (or any good Latos sells cheaply). **Expect:** an orange `D` after a Latos station's name when one is in the answer.
+
+Results: [x]
+   - 1: The `D` character is next to all three Latos stations on the Market page
+   - 2: The `D` character appears near the Latos stations for this test

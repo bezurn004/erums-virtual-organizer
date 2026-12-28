@@ -50,6 +50,7 @@ class Station:
     sector_id: int
     label: str  # e.g. "Deneb K-5"
     space: str | None  # Itani, UIT, Serco, Grayspace
+    dynamic: bool = False  # stock and prices follow what players sell (Latos)
 
 
 @dataclass
@@ -118,6 +119,7 @@ class Route:
                 "name": s.name,
                 "location": s.label,
                 "space": s.space,
+                "dynamic_economy": s.dynamic,
                 "price_age_hours": round((self.now - q.observed_at).total_seconds() / 3600, 1),
                 "price_source": q.source,
             }

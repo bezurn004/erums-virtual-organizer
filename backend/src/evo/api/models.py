@@ -19,6 +19,9 @@ class StationRef(BaseModel):
     station_id: int | None
     name: str | None
     location: str | None = Field(description='Sector label as in game, e.g. "Deneb K-5"')
+    dynamic_economy: bool = Field(
+        default=False, description="Stock and prices change with what players sell there"
+    )
 
 
 class Health(BaseModel):
@@ -45,6 +48,7 @@ class StationSummary(BaseModel):
     confirmed_at: str | None
     last_docked_at: str | None
     items_priced: int
+    dynamic_economy: bool = False
 
 
 class PriceRow(BaseModel):
@@ -89,6 +93,7 @@ class RouteStation(BaseModel):
     name: str | None
     location: str
     space: str | None
+    dynamic_economy: bool = False
     price_age_hours: float
     price_source: str
 
@@ -251,7 +256,12 @@ class CargoItem(BaseModel):
 class StateResponse(BaseModel):
     char: str | None
     docked: bool = Field(description="Docked at `station`, as far as the recorded events show")
-    station: StationRef | None = Field(description="The station of the last docking")
+    dock_kind: Literal["station", "capship"] | None = Field(
+        description="What the last docking was at: a fixed station or a capital ship"
+    )
+    station: StationRef | None = Field(
+        description="The station of the last docking. A capital ship has a name and no station_id"
+    )
     station_space: str | None = Field(
         description="That station's space: Itani, Serco, UIT or Grayspace"
     )
