@@ -272,6 +272,6 @@ Results: [x]
 1. On the **Market** page choose Latos. No flying needed. **Expect:** Epsilon Hold, Latos Mining and Remley Orbital have an orange **D** after their sector. Pointing at it explains what it means.
 2. In game, `/evot best Premium Carbonic Ore` (or any good Latos sells cheaply). **Expect:** an orange `D` after a Latos station's name when one is in the answer.
 
-Results: [ ]
-   - 1:
-   - 2:
+Results: [x]
+   - 1: The `D` character is next to all three Latos stations on the Market page
+   - 2: The `D` character appears near the Latos stations for this test
