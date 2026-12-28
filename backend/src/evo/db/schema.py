@@ -139,8 +139,9 @@ price_observations = Table(
     Index("ix_price_obs_item_time", "item_type_id", "observed_at"),
 )
 
-# The shortage list is the same at every station (api-findings pattern 10),
-# so it is stored once per change, not per station.
+# The "reserves running low" list of a station, stored once per change
+# (api-findings pattern 10). A list is the rows sharing a msg_id, and a
+# station's current list is the one with the highest id.
 desired_items = Table(
     "desired_items",
     metadata,
@@ -149,7 +150,10 @@ desired_items = Table(
     Column("rank", Integer, nullable=False),
     Column("item_name", Text, nullable=False),
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
-    Index("ix_desired_items_time", "observed_at"),
+    # Migration 0011.
+    Column("station_id", Integer, ForeignKey("stations.station_id"), nullable=False),
+    Column("last_seen_at", DateTime(timezone=True), nullable=False),
+    Index("ix_desired_items_station", "station_id", "id"),
 )
 
 # Phase 2 (migration 0002) ---------------------------------------------------

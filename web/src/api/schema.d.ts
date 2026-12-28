@@ -228,7 +228,7 @@ export interface paths {
         };
         /**
          * Shortages
-         * @description The stations' "reserves running low" lists, newest first.
+         * @description Each station's newest "reserves running low" list, last seen first.
          */
         get: operations["shortages_shortages_get"];
         put?: never;
@@ -664,9 +664,21 @@ export interface components {
         };
         /** ShortageList */
         ShortageList: {
-            /** Observed At */
+            station: components["schemas"]["StationRef"];
+            /**
+             * Observed At
+             * @description When this list was first seen
+             */
             observed_at: string;
-            /** Items */
+            /**
+             * Last Seen At
+             * @description When the station last showed it
+             */
+            last_seen_at: string;
+            /**
+             * Items
+             * @description Item names, in the order of the welcome screen
+             */
             items: string[];
         };
         /** StateResponse */
@@ -1284,6 +1296,8 @@ export interface operations {
     shortages_shortages_get: {
         parameters: {
             query?: {
+                /** @description One station; its list is given at any age unless you set one */
+                station?: number | null;
                 /** @description Ignore prices older than this many days. Default: your filters */
                 max_age_days?: number | null;
                 /** @description Whose filters and position to use. Default: the last seen */

@@ -76,10 +76,10 @@ v Missions (30)                                              seen 2 h ago
 
 ## Data
 
-- **`desired_items`** gains `station_id`. The migration refills the table from `raw_events`. A list is stored when it differs from the last one for the same station.
+- **`desired_items`** has `station_id` and `last_seen_at` (done in 0.10.2, migration `0011`, which refilled the table from `raw_events`). A list is stored when it differs from the last one for the same station.
 - **New message `station_info`**, sent once per docking: `station_id`, `gear` (ships and components), `missions`, `welcome`. It is separate from `station_snapshot`, which is sent again on every price change and would repeat about 50 items each time. Whether it needs a protocol version bump is settled in the pull request that adds it.
 - **New tables** for gear prices, missions and the story text, each keyed by station. Missions are also kept per character, because the list may depend on licences and standing (to check in the probe).
-- **API:** `GET /stations/{id}/overview` returns the whole page in one answer. `/shortages` returns the newest list per station and takes a `station` parameter.
+- **API:** `GET /stations/{id}/overview` returns the whole page in one answer. `/shortages` returns the newest list per station and takes a `station` parameter (done in 0.10.2).
 
 ## Probe
 
@@ -93,7 +93,7 @@ It should be run at two stations of different factions.
 
 ## Build order
 
-1. **Phase 4:** shortages per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)): database, ingest and API.
+1. **Phase 4:** shortages per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)): database, ingest and API. Done in 0.10.2.
 2. **Phase 5:** probe, then capture of ships, components, missions, licences and standings, and the item pages that names link to.
 3. **Phase 6:** this page, with every section, and the story text if the probe finds it.
 

@@ -286,7 +286,7 @@ async def test_crystals_in_space(api, loaded):
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0010"
+    assert body["status"] == "ok" and body["schema_revision"] == "0011"
     assert body["raw_events"] == 12
 
 
@@ -381,16 +381,6 @@ async def test_producer_map(api):
     rows = await get(api, "/producer-map", item="NanoFeed", **OLD)
     got = {r["station"]["name"]: r["class"] for r in rows}
     assert got == {"Deneb Meditation": "produces (cheap)", "Ellias Stand": "buys"}
-
-
-async def test_shortages(api):
-    body = await get(api, "/shortages", **OLD)
-    assert body == [
-        {
-            "observed_at": body[0]["observed_at"],
-            "items": ["Water", "Food Rations", "Consumer Electronics"],
-        }
-    ]
 
 
 async def test_stockpile(api):

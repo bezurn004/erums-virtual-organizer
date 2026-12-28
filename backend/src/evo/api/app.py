@@ -887,24 +887,42 @@ def _add_routes(app: FastAPI) -> None:
 
     @app.get("/shortages", tags=["analysis"])
     async def shortages(
-        conn: Conn, max_age_days: MaxAge = None, char: Char = None
+        conn: Conn,
+        station: Annotated[
+            int | None,
+            Query(description="One station; its list is given at any age unless you set one"),
+        ] = None,
+        max_age_days: MaxAge = None,
+        char: Char = None,
     ) -> list[models.ShortageList]:
-        """The stations' "reserves running low" lists, newest first."""
-        if max_age_days is None:
+        """Each station's newest "reserves running low" list, last seen first."""
+        names = await Names(conn).load()
+        di = desired_items
+        newest = select(func.max(di.c.id)).group_by(di.c.station_id)
+        query = select(di).where(di.c.msg_id.in_(select(di.c.msg_id).where(di.c.id.in_(newest))))
+        if station is not None:
+            query = query.where(di.c.station_id == station)
+        elif max_age_days is None:
             stored, _ = await flt.load(conn, await default_char(conn, char))
             max_age_days = stored.max_price_age_days
-        since = _now() - timedelta(days=max_age_days)
-        rows = (
-            await conn.execute(
-                select(desired_items)
-                .where(desired_items.c.observed_at >= since)
-                .order_by(desc(desired_items.c.observed_at), desired_items.c.rank)
-            )
-        ).all()
-        lists: dict[datetime, list[str]] = {}
+        if max_age_days is not None:
+            query = query.where(di.c.last_seen_at >= _now() - timedelta(days=max_age_days))
+        rows = await conn.execute(
+            query.order_by(desc(di.c.last_seen_at), di.c.station_id, di.c.rank)
+        )
+        lists: dict[int, dict] = {}
         for r in rows:
-            lists.setdefault(r.observed_at, []).append(r.item_name)
-        return [{"observed_at": _iso(t), "items": items} for t, items in lists.items()]
+            entry = lists.setdefault(
+                r.station_id,
+                {
+                    "station": names.station(r.station_id),
+                    "observed_at": _iso(r.observed_at),
+                    "last_seen_at": _iso(r.last_seen_at),
+                    "items": [],
+                },
+            )
+            entry["items"].append(r.item_name)
+        return list(lists.values())
 
     # Your goods and trades -------------------------------------------------
 

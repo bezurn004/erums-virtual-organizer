@@ -28,7 +28,7 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 
 Remaining, beside the open items above:
 
-- [ ] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60)). Needed by the station pages in Phase 6.
+- [x] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60); 0.10.2, tests in [phase-4-testing.md](phase-4-testing.md#shortage-lists-per-station-0102)). Needed by the station pages in Phase 6.
 - [ ] Record credits paid in space in the ledger ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
 
 ## Moved out of this phase (2026-12-26)
