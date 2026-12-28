@@ -286,7 +286,7 @@ Get this pull request's branch, rebuild with `docker compose up -d --build`, dou
 2. Dock at a station and reload the page. **Expect:** that station comes first, and its goods match the "reserves running low" list on the welcome screen, in the same order.
 3. Do the same at a station in another system, best one whose list looked different in step 1. **Expect:** it now comes first with its own list, and the station from step 2 still has the list it had.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
+Results: [x]
+   - 1: worked as expected
+   - 2: worked as expected
+   - 3: worked as expected
