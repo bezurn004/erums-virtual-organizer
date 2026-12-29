@@ -83,7 +83,7 @@ v Missions (30)                                              seen 2 h ago
 
 ## Probe
 
-Part of the Phase 5 probe round. Run while docked, it writes to a notes file:
+Part of the Phase 5 probe round: `/evod probe missions` ([test steps](../epics/core/phase-5-testing.md)). Run while docked, it writes to a notes file:
 
 1. The mission count, and every field of the first three missions.
 2. The first message in the station log after docking, to compare with the welcome screen. Only that one: the log may also hold other players' chat, which must not be saved or committed.

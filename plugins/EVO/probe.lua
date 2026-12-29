@@ -8,6 +8,7 @@
     /evod events on|off     print game events and their arguments to chat
     /evod events save       save the recent event log to a file
     /evod probe             station kind, best and crystal prices, account
+    /evod probe entities    Phase 5: see probe_entities.lua
 
   The Phase 0 cache file test and station ID scan were removed in 0.3.0:
   the cache file is now the outbox (outbox.lua), and the scan could not
@@ -420,6 +421,7 @@ local function call_all(f)
 	end
 	return pack(pcall(f))
 end
+probe.call_all = call_all
 
 local function show_all(values, n)
 	local parts = {}
@@ -791,10 +793,15 @@ function probe.CollectChecks(only)
 end
 
 function probe.Check(only)
+	if only and EVO.probe_entities and EVO.probe_entities.Knows(only) then
+		EVO.probe_entities.Check(only)
+		return
+	end
 	local known = only == nil
 	for _, check in ipairs(probe.CHECKS) do known = known or only == check[1] end
 	if not known then
-		msg("Usage: " .. EVO.Cmd("probe") .. " [station|best|crystals|account]")
+		msg("Usage: " .. EVO.Cmd("probe") .. " [station|best|crystals|account], or " ..
+			EVO.Cmd("probe") .. " entities|items|factions|licences|missions")
 		return
 	end
 	local lines = probe.CollectChecks(only)

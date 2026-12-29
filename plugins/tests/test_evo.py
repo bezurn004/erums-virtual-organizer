@@ -276,7 +276,15 @@ def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
     assert "EVO 0.11.1" in text
-    for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
+    for name in (
+        "json.lua",
+        "outbox.lua",
+        "net.lua",
+        "capture.lua",
+        "probe.lua",
+        "probe_entities.lua",
+        "query.lua",
+    ):
         assert f"{name}: loaded" in text
 
 
@@ -284,7 +292,7 @@ def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
     assert lines[0] == "EVO 0.11.1"
     assert lines[1] == (
-        "  Lua files loaded [6]: verbose check file status with '/evo status files'"
+        "  Lua files loaded [7]: verbose check file status with '/evo status files'"
     )
     assert lines[2].startswith("  connection: off (127.0.0.1:")
     assert lines[3] == ("  acks: 0, last: never, refused: 0, unsent updates: 0 (0 KB)")
@@ -298,7 +306,7 @@ def test_status_is_short(game):
 def test_status_shows_a_failed_file(game):
     game.execute('EVO.loaded["extra.lua"] = "FAILED: boom"')
     text = "\n".join(run(game, "status"))
-    assert "Lua files loaded [6], FAILED [1]" in text
+    assert "Lua files loaded [7], FAILED [1]" in text
     assert "extra.lua: FAILED: boom" in "\n".join(run(game, "status", "files"))
 
 
@@ -552,6 +560,202 @@ def test_probe_file_keeps_every_run(game):
     game.execute("PlayerInventoryPairs = nil; GetMoney = nil; GetNumStationMerch = nil")
     text = "\n".join(run(game, "probe"))
     assert "PlayerInventoryPairs(): ERROR" in text and "returns an error" in text
+
+
+# /evod probe entities (Phase 5): shapes as the wiki describes them.
+ENTITY_STUBS = """
+function GetPlayerName() return "Rex Tester" end
+merch = {
+  { itemid = 11, name = "Centaur", type = "ship", price = 9000, longdesc = "Armor: 9000|Cargo: 40" },
+  { itemid = 12, name = "Centaur MkII", type = "ship", price = 12000, desc = "Centaur Heavy Transport", longdesc = "Armor: 9500",
+    neededlevels = { 0, 0, 0, 3, 0 } },
+  { itemid = 9001, name = "Ferric Ore", type = "commodities", sortgroup = "ore", price = 10 },
+}
+function GetItemFullDesc(info) return "full " .. info.longdesc end
+function CanUseMerchandise(info) return info.neededlevels == nil, { "Trade 3" } end
+function PlayerInventoryPairs() return pairs({ [501] = 1 }) end
+function GetInventoryItemType(id) return 9001 end
+function GetInventoryItemClassType(id) return 0 end
+function GetInventoryItemClassSubType(id) return 10 end
+FactionName = { [0] = "Unaligned", "Itani", "Serco", "UIT" }
+FactionNameFull = { "Itani Nation", "Serco Dominion", "Union" }
+standings = { 65535, 0, 32768 }
+function GetPlayerFactionStanding(id) return standings[id] end
+function FactionToSignedFaction(s) return math.floor(s / 65535 * 2000 - 1000) end
+function GetFactionInfo(id) return "About faction " .. id end
+levels, xp = { 1, 2, 3, 4, 5 }, { 10, 20, 30, 40, 50 }
+function GetLicenseLevel(id) return levels[id] end
+function GetSkillLevel(id) return xp[id], 1000 end
+function GetCharacterID() return 345929 end
+function GetNumAccomplishments(id) return id == 345929 and 2 or nil end
+function GetAccomplishmentType(i, id) return 40 + i, 1 end
+function GetAccomplishmentCategory(kind, level) return "Mining" end
+function GetAccomplishmentName(kind, level) return "Miner " .. kind end
+missions = {
+  { name = "Basic Flight", category = 6, desc = "Welcome, Rex Tester!", active = false },
+  { name = "Trade Guild", category = 5, desc = "Carry goods", active = false },
+}
+function GetNumAvailableMissions() return #missions end
+function GetAvailableMissionInfo(i) return missions[i] end
+station_log = { "Welcome to Deneb Meditation, a quiet place of study in the middle of a long war." }
+function GetStationChatLog() return station_log end
+crystals = 5
+function GetCrystal() return crystals end
+money = 1000
+function GetMoney() return money end
+"""
+
+
+def test_probe_entities_writes_every_check(game):
+    game.execute(ENTITY_STUBS)
+    chat = "\n".join(run(game, "probe", "entities"))
+    assert "items: 3 items for sale, 1 owned" in chat
+    assert "factions: 3 of 3 standings read" in chat
+    assert "licences: licences 1/2/3/4/5, 2 achievements" in chat
+    assert "missions: Mission Board not found (the game's own count" in chat
+    assert "Added to settings/<character>/system4773notes.txt" in chat
+    assert "About faction" not in chat  # details only go to the file
+
+    saved = game.eval("notes[4773]")
+    assert "TYPE ship: 2 items" in saved
+    assert "itemid 2, longdesc 2, name 2, neededlevels 1, price 2, type 2" in saved
+    assert 'EXAMPLE 2 of ship: "Centaur MkII"' in saved
+    assert 'SHIP "Centaur MkII": "Centaur Heavy Transport"' in saved
+    assert "neededlevels (table) = [0,0,0,3,0]" in saved
+    assert "GetItemFullDesc(info): 1 value: " in saved
+    assert 'CanUseMerchandise(info): 2 values: false, ["Trade 3"]' in saved
+    assert "class 0, subclass 10, sold here as commodities: 1" in saved
+    assert '1: "Itani", full "Itani Nation", standing 65535 = 1000' in saved
+    assert 'GetFactionInfo(3): 1 value: "About faction 3"' in saved
+    assert "GetSkillLevel(4): 2 values: 40, 1000" in saved
+    assert 'category "Mining": 2, e.g. "Miner 41", "Miner 42"' in saved
+    assert '[2] name="Trade Guild" category=5' in saved
+    assert "GetStationChatLog(): 1 entries" in saved
+    assert "Rex" not in saved and "Tester" not in saved and "345929" not in saved
+    assert "Welcome, <me>!" in saved
+
+
+def test_probe_entities_survives_a_game_without_the_calls(game):
+    chat = "\n".join(run(game, "probe", "entities"))
+    assert "stopped by an error" not in chat
+    saved = game.eval("notes[4773]")
+    assert "GetNumAvailableMissions(): ERROR" in saved
+    assert "faction numbers: 13" in saved
+    run(game, "probe", "missions")
+    saved = game.eval("notes[4773]")
+    assert saved.count("=== EVO entity probe") == 2
+    assert saved.count("--- Licences ---") == 1
+    assert "entities|items|factions" in "\n".join(run(game, "probe", "nonsense"))
+
+
+def test_probe_entities_asks_for_a_missing_mission_list(game):
+    game.execute(ENTITY_STUBS)
+    game.execute(
+        "later, missions = missions, {}; function RequestMissionList() missions = later end"
+    )
+    chat = "\n".join(run(game, "probe", "missions"))
+    assert "says 0)" in chat and "looking again" in chat
+    chat = "\n".join(run_lua(game, "fire_timers()"))
+    assert "missions, asked again: Mission Board not found" in chat and "says 2)" in chat
+    assert '[2] name="Trade Guild" category=5' in game.eval("notes[4773]")
+    # Separate values instead of a table are kept too.
+    game.execute('function GetAvailableMissionInfo(i) return "Patrol " .. i, 3 end')
+    run(game, "probe", "missions")
+    assert '[2] name="Patrol 2"' in game.eval("notes[4773]")
+
+
+def test_probe_entities_reads_the_mission_board_window(game):
+    game.execute(ENTITY_STUBS)
+    game.execute("""
+    missions = {}
+    function GetNumAvailableMissions(id) return id == 3 and 2 or 0 end
+    function GetAvailableMissionInfo(i, id) return id == 3 and { name = "Patrol" } or nil end
+    local rows = { { kind = "label", title = "Growing Nanites" }, { kind = "label", title = "Hi Rex" } }
+    PDAMissionBoardTab = { kind = "vbox", kids = { { kind = "listbox", kids = rows } } }
+    local function box(...) return { kind = "vbox", kids = { ... } } end
+    local label = { kind = "label", title = "Missions Available: 115" }
+    local function text(title) return { kind = "label", title = title } end
+    local icon = { kind = "label", image = "images/mission_trade.png" }
+    local list = { kind = "list", value = "1", kids = {
+      box(box(icon, box(text("Trading Guild"), text("  Mixed jobs")))),
+      box(box(box(text("Steel Forge"), text("  High grade steel")), box(text("Odia Mining\\nOdia C-2")))),
+    } }
+    local filter = { kind = "list", value = "2", "All", "Local", "General" }
+    local chat = { kind = "multiline", value = "<Someone> any good missions?" }
+    StationDialog = box(chat, box(box(filter, list, box(box(box(label))))))
+    iup = {
+      GetType = function(node) return node.kind end,
+      GetNextChild = function(node, child)
+        local kids = node.kids or {}
+        if child == nil then return kids[1] end
+        for i, kid in ipairs(kids) do if kid == child then return kids[i + 1] end end
+      end,
+    }
+    """)
+    chat = "\n".join(run(game, "probe", "missions"))
+    assert "missions: 2 missions read from the Mission Board" in chat and "looking" not in chat
+    saved = game.eval("notes[4773]")
+    assert "GetNumAvailableMissions(3) = 2" in saved
+    assert 'GetAvailableMissionInfo(1, 3): 1 value: {"name":"Patrol"}' in saved
+    assert 'label: title="Growing Nanites"' in saved
+    assert "4 parts (label 2, listbox 1, vbox 1), 2 with text" in saved
+    assert "StationCommerceWelcomeTab: nil" in saved
+    assert "Hi <me>" in saved and "Rex" not in saved
+    assert "StationTabPDA: nil" in saved and "board found" in saved
+    assert 'category shown: "Local", missions: 2' in saved
+    assert '[1] image "images/mission_trade.png" | "Trading Guild" | "Mixed jobs"' in saved
+    assert '[2] "Steel Forge" | "High grade steel" | "Odia Mining\\\nOdia C-2"' in saved
+    assert "Someone" not in saved  # the rest of the station window stays out
+
+
+def test_probe_entities_hides_what_may_be_player_chat(game):
+    game.execute(ENTITY_STUBS)
+    game.execute('station_log = { "<Someone> hello there", "x" }')
+    game.execute('function GetStationType() return "trident" end')
+    game.execute('function GetStationName() return "*IDV Private" end')
+    run(game, "probe", "missions")
+    saved = game.eval("notes[4773]")
+    assert "2 entries" in saved and "[1] 21 characters: <<word>> <word> <word>" in saved
+    assert "Someone" not in saved and "Private" not in saved
+
+
+def test_probe_entities_traces_changes_without_names(game):
+    game.execute(ENTITY_STUBS)
+    g = game.globals()
+    g.fire("MISSION_ADDED", 7)
+    assert game.eval("notes[4773]") is None  # nothing before the first run
+    run(game, "probe", "factions")
+
+    def traced():
+        g.fire_timers()
+        return [x for x in game.eval("notes[4773]").split("\n") if x.startswith("TRACE")]
+
+    game.execute("money = 400; crystals = 3")
+    g.fire("INVENTORY_ADD", 501)
+    g.fire("PLAYER_UPDATE_SKILLS", 345929)  # nothing changed: left out
+    game.execute("xp[4] = 52; standings[2] = 100")
+    g.fire("PLAYER_UPDATE_SKILLS", 345929)
+    g.fire("PLAYER_RECEIVED_NEW_ACCOMPLISHMENTS", 777777)
+    g.fire("CHAT_MSG_SECTORD", game.table_from({"msg": "Bob77 gave you 50 credits."}))
+    g.fire("CHAT_MSG_SERVER", game.table_from({"msg": "Bob77 logged on"}))
+    game.execute(r'fire("CHAT_MSG_SERVER", { msg = "9,816c + 2\128\127o added to your account." })')
+    g.fire("MISSION_NOTIFICATION", "Bob77 joined your mission")
+    lines = traced()
+    assert len(lines) == 6
+    assert 'INVENTORY_ADD (501) name="Ferric Ore" qty=5 class=0 subclass=10' in lines[0]
+    assert lines[0].endswith("| credits -600, crystals -2")
+    assert lines[1].endswith("PLAYER_UPDATE_SKILLS (<my id>) | xp[4] +12, standing[2] +100")
+    assert "(<other id>)" in lines[2]
+    assert lines[3].endswith("CHAT_MSG_SECTORD <word> gave you 50 credits.")
+    assert lines[4].endswith("CHAT_MSG_SERVER 9,816c + 2\\128 added to your account.")
+    assert "<word> <word> your mission" in lines[5]
+    assert "Bob" not in game.eval("notes[4773]")
+
+    g.fire("MISSION_ADDED", 8)
+    g.fire("PLAYER_LOGGED_OUT")  # saves what is waiting and stops
+    g.fire("MISSION_ADDED", 9)
+    lines = traced()
+    assert len(lines) == 7 and "MISSION_ADDED (8)" in lines[6]
 
 
 def test_commands_split_by_domain(game):

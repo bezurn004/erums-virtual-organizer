@@ -88,6 +88,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | --- | --- |
 | `/evod dump` | Print the station, its IDs, its market and your inventory to chat (`/evod dump all` for every item) |
 | `/evod probe` | Check what the game says about this station's kind, best prices, crystal prices and subscriptions; adds the answer to `system4772notes.txt` |
+| `/evod probe entities` | Check what the game says about ships, equipment, factions, licences and missions, then record purchases, missions and payments until you log out; writes to `system4773notes.txt` |
 | `/evod ping` | Send one test line to the back end and show the reply |
 | `/evod events on` / `all` / `off` / `save` | Show game events in chat (`all` adds the frequent best-price events), stop showing them, or save the last 1,000 to a file |
 
@@ -159,7 +160,7 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 
 ## Development
 
-- The plugin's entry point is `plugins/EVO/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua` and `probe.lua` with `dofile`.
+- The plugin's entry point is `plugins/EVO/main.lua`. It loads `json.lua`, `outbox.lua`, `net.lua`, `capture.lua`, `probe.lua`, `probe_entities.lua` and `query.lua` with `dofile`.
 - After editing, reload it in game with `/lua ReloadInterface()`.
 - The web UI is React + TypeScript in `web/`, built with Vite. The Docker build compiles it and the `api` container serves it, so Node is only needed to work on it: `npm ci`, then `npm run dev` in `web/` (a dev server on http://127.0.0.1:5173 that sends API calls to port 8000). `npm run lint`, `npm run typecheck`, `npm test` (Vitest) and `npm run e2e` (Playwright, against a running API with the sample data). After changing the API, run `npm run gen:api` with the API running to update the TypeScript types; CI checks they match.
 - The back end is Python 3.12 in `backend/`: an asyncio ingest service, PostgreSQL through SQLAlchemy and Alembic, Pydantic models of the [wire protocol](docs/protocol.md), and a read-only FastAPI service (`evo-api`) with the analysis in `evo/analysis/`. Install it locally with `pip install -e "backend[dev]"`.

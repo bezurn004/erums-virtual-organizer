@@ -1,0 +1,75 @@
+# Phase 5 tests
+
+Write what you see under each test (tick the box, add notes or screenshots).
+
+## Probe: what the game knows about ships, factions, licences and missions
+
+Step 1 of [Phase 5](phase-5.md). `/evod probe entities` asks the game and writes the answers to a file; nothing is sent to the back end. It only reads: it never buys, pays or accepts a mission.
+
+**Before you start:** get this pull request's branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. Docker does not need a rebuild, and the version number stays the same. **Expect:** `/evo status files` lists `probe_entities.lua: loaded`.
+
+1. Dock at a station that sells ships and equipment and offers missions. Type `/evod probe entities`. **Expect:** one summary line each for `items`, `factions`, `licences` and `missions`, the file name, and a line saying that purchases, missions and payments are recorded from now on.
+2. Compare the `licences` line with your character screen, in the order combat, light weapons, heavy weapons, trade, mining. Note any difference here.
+3. Fly to a station of **another faction** and dock. Wait about ten seconds, then type `/evod probe entities` again. This shows whether missions differ by station and when their list arrives.
+4. Do these in any order, without reloading or logging out. Skip what doesn't suit you.
+   - Buy a cheap ship, then sell it.
+   - Accept a short mission and finish it.
+   - Send a few credits to someone with `/givemoney`, or let someone send you some.
+   - Take part in a border skirmish until you are paid at least once ([#71](https://github.com/bezurn004/erums-virtual-organizer/issues/71)).
+5. Take a screenshot of the faction standings on your character screen, with your name cropped out. The probe reads the same standings as raw numbers, so this shows how they translate.
+6. Upload `settings/<character>/system4773notes.txt` and the screenshot to the project chat. **Do not commit the file:** the probe leaves out your name, character IDs and other players' names, but this repository is public and the file should be read through first.
+
+Results: [x]
+   - 1: All but missions populated with captured data, missions recorded 0.
+   - 2: The licenses are in the correct order
+   - 3: Still the same results for missions, 0.
+   - 4: 
+      - Ship bought
+      - Deferring mission work until mission probe is showing active missions
+      - Bought some black market goods using the /sendmoney command
+      - Deferring mission work untl mission probe is showing active missions
+
+### Recheck: missions
+
+The probe now asks the game for the mission list when it finds none, and looks again after 4 seconds. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock at a station that offers missions. **Before** opening its Missions tab, type `/evod probe missions` and wait 5 seconds. **Expect:** a `missions:` line, and if that says 0, a second line starting with `missions, asked again:`.
+2. Open the Missions tab so the list shows, then type `/evod probe missions` again. Note both counts here, and how many missions the tab shows.
+3. If either count is above 0, accept a short mission, finish it, and upload `system4773notes.txt` again.
+
+Results: [/] (2026-12-29, Edras G-11)
+   - 1: 0 missions, also when asked again
+   - 2: 0 missions, also when asked again; the board says 115 missions
+   - 3: not possible yet
+
+### Recheck 2: the Mission Board itself
+
+The probe now also tries the mission calls with a station or list number, and reads the texts of the game's own Mission Board and Welcome tab. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock at a station with missions, open the Mission Board so the list shows, then type `/evod probe missions` and wait 5 seconds.
+2. Without logging out, accept a short mission and finish it.
+3. Upload `system4773notes.txt` to the project chat, as before.
+
+Results: [x]
+   - 1: still showing 0 available missions, I tried a couple of times, even after selecting a mission to read the contents before accepting it. I think I also ran the command while I was in progress with a mission.
+   - 2: I ran a station distress mission which required me gathering some Aquean Ore for their water shortage. Then when I docked with the ore there was a follow up delivery mission which I went through greyspace to complete, dodging some pirates along the way.
+
+### Recheck 3: the station's copy of the Mission Board
+
+The board read in recheck 2 was an empty copy, probably the one for flying. The probe now looks for the station's own board by its "Missions Available" label. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock and open the Mission Board so the list shows. Type `/evod probe missions`. **Expect:** the `missions:` line ends in `board window found`.
+2. Upload `system4773notes.txt` to the project chat, whatever the line says.
+
+Results: [x]
+   - 1: the count still said 0 missions, but the board was found and its missions are in the file (113 rows with the category All). Pattern 30.
+
+### Recheck 4 (optional): the full mission list and ship types
+
+The chat line now counts the missions read from the board, and the file lists all of them. It also lists the short description of every ship the station sells.
+
+1. At a station that sells many ships, open the Mission Board with the category All. Type `/evod probe entities`. **Expect:** the `missions:` line starts with about the number the board shows.
+2. Upload `system4773notes.txt` to the project chat.
+
+Results: [x]
+   - 1: This now shows 99 missions with the command `/evod probe entities` which matches the number of missions on the in-game board
