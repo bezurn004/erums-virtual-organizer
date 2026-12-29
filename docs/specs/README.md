@@ -10,6 +10,7 @@ One spec per component. Specs are shared by the epics in [`../epics/`](../epics/
 | [web-ui.md](web-ui.md) | Browser dashboards | 3 |
 | [shared-filters.md](shared-filters.md) | Filters shared by the web UI and `/evo` commands; tree layout for long lists | 4 |
 | [station-view.md](station-view.md) | One page per station: goods, shortages, ships, missions, story | 6 (needs 4 and 5) |
+| [entity-data.md](entity-data.md) | Ships, equipment, factions and your character: messages, tables, API and pages | 5 |
 | [in-game-commands.md](in-game-commands.md) | `/evot` query commands and consignments (`choose`): examples and edge cases | 3, 4; assisted trading A1, A2 |
 | [community-use.md](community-use.md) | Sharing with other players (notes only) | 5+ |
 
