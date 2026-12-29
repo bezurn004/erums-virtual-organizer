@@ -28,3 +28,16 @@ Results: [x]
       - Deferring mission work until mission probe is showing active missions
       - Bought some black market goods using the /sendmoney command
       - Deferring mission work untl mission probe is showing active missions
+
+### Recheck: missions
+
+The probe now asks the game for the mission list when it finds none, and looks again after 4 seconds. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock at a station that offers missions. **Before** opening its Missions tab, type `/evod probe missions` and wait 5 seconds. **Expect:** a `missions:` line, and if that says 0, a second line starting with `missions, asked again:`.
+2. Open the Missions tab so the list shows, then type `/evod probe missions` again. Note both counts here, and how many missions the tab shows.
+3. If either count is above 0, accept a short mission, finish it, and upload `system4773notes.txt` again.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:

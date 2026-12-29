@@ -612,7 +612,7 @@ def test_probe_entities_writes_every_check(game):
     assert "items: 3 items for sale, 1 owned" in chat
     assert "factions: 3 of 3 standings read" in chat
     assert "licences: licences 1/2/3/4/5, 2 achievements" in chat
-    assert "missions: 2 missions" in chat
+    assert "missions: 2 missions read, the game counts 2" in chat
     assert "Added to settings/<character>/system4773notes.txt" in chat
     assert "About faction" not in chat  # details only go to the file
 
@@ -645,6 +645,22 @@ def test_probe_entities_survives_a_game_without_the_calls(game):
     assert saved.count("=== EVO entity probe") == 2
     assert saved.count("--- Licences ---") == 1
     assert "entities|items|factions" in "\n".join(run(game, "probe", "nonsense"))
+
+
+def test_probe_entities_asks_for_a_missing_mission_list(game):
+    game.execute(ENTITY_STUBS)
+    game.execute(
+        "later, missions = missions, {}; function RequestMissionList() missions = later end"
+    )
+    chat = "\n".join(run(game, "probe", "missions"))
+    assert "0 missions read, the game counts 0" in chat and "looking again" in chat
+    chat = "\n".join(run_lua(game, "fire_timers()"))
+    assert "missions, asked again: 2 missions read, the game counts 2" in chat
+    assert '[2] name="Trade Guild" category=5' in game.eval("notes[4773]")
+    # Separate values instead of a table are kept too.
+    game.execute('function GetAvailableMissionInfo(i) return "Patrol " .. i, 3 end')
+    assert "2 missions read" in "\n".join(run(game, "probe", "missions"))
+    assert '[2] name="Patrol 2"' in game.eval("notes[4773]")
 
 
 def test_probe_entities_hides_what_may_be_player_chat(game):

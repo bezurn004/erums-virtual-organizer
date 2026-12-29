@@ -20,8 +20,8 @@
 
   The function names and arguments come from the Vendetta Lua wiki. None was
   tried in game before this probe, so every call here is a GUESS. Only calls
-  that read are used: nothing here opens a window, accepts a mission, buys or
-  pays.
+  that read are used, and one that asks the server for the mission list:
+  nothing here opens a window, accepts a mission, buys or pays.
 ]]
 
 local EVO = EVO
@@ -378,12 +378,16 @@ local function check_missions(add)
 	line(add, "GetNumFinishedMissions()", function() return GetNumFinishedMissions() end)
 	local list = {}
 	for i = 1, math.min(type(n) == "number" and n or 0, 300) do
-		local got, info = try(function() return GetAvailableMissionInfo(i) end)
-		if type(info) == "table" then
-			list[#list + 1] = info
-		elseif i <= 3 then
-			add("  GetAvailableMissionInfo(" .. i .. "): " .. (got and "" or "ERROR ") .. show(info))
+		local got, values, count = call_all(function() return GetAvailableMissionInfo(i) end)
+		if got and type(values[1]) == "table" then
+			list[#list + 1] = values[1]
+		elseif got and count > 0 and values[1] ~= nil then
+			list[#list + 1] = values -- separate values instead of a table
 		end
+	end
+	-- Shown even with no missions, in case the count is what is wrong.
+	for i = 0, 2 do
+		line(add, "GetAvailableMissionInfo(" .. i .. ")", function() return GetAvailableMissionInfo(i) end, 600)
 	end
 	add("  fields, and how many missions have each: " .. field_counts(list))
 	for i = 1, math.min(#list, 3) do
@@ -391,7 +395,7 @@ local function check_missions(add)
 		every_field(add, list[i])
 	end
 	for i, info in ipairs(list) do
-		add("  [" .. i .. "] name=" .. show(info.name) .. " category=" .. show(info.category) ..
+		add("  [" .. i .. "] name=" .. show(info.name or info[1]) .. " category=" .. show(info.category) ..
 			" itemtype=" .. show(info.itemtype) .. " active=" .. show(info.active))
 	end
 	-- The mission being flown: its log can name other players, so only counts.
@@ -401,7 +405,7 @@ local function check_missions(add)
 		" goals=" .. (type(goals) == "table" and #goals or show(goals))) or ("ERROR " .. tostring(name))))
 	add("--- Station story text ---")
 	station_log(add)
-	return #list .. " missions"
+	return #list .. " missions read, the game counts " .. show(n), #list
 end
 
 entities.CHECKS = {
@@ -419,8 +423,33 @@ function entities.Knows(name)
 	return false
 end
 
+local function add_waiting(s)
+	waiting[#waiting + 1] = entities.Redact(s)
+end
+
+-- The first test (2026-12-29) found no missions at two stations. GUESS: the
+-- game fetches the list only when asked, for example by its Missions tab, so
+-- ask for it and look again when the server has had time to answer.
+local mission_timer
+local function ask_for_missions()
+	local ok, err = try(function() return RequestMissionList() end)
+	add_waiting("  RequestMissionList(): " .. (ok and "called" or ("ERROR " .. tostring(err))))
+	if not ok then return end
+	pcall(function()
+		mission_timer = mission_timer or Timer()
+		mission_timer:SetTimeout(4000, function()
+			add_waiting("=== Missions again, 4 s after RequestMissionList() ===")
+			local c_ok, summary = pcall(check_missions, add_waiting)
+			msg("missions, asked again: " .. tostring(summary))
+			if not c_ok then add_waiting("  check stopped: " .. tostring(summary)) end
+			entities.Flush()
+		end)
+	end)
+	msg("No missions yet: asking the game for the list and looking again in 4 seconds.")
+end
+
 function entities.Check(only)
-	local function add(s) waiting[#waiting + 1] = entities.Redact(s) end
+	local add = add_waiting
 	local _, now = try(function() return os.time() end)
 	local _, sector = try(function() return GetCurrentSectorid() end)
 	-- A capital ship's name was chosen by a player (api-findings 17).
@@ -431,12 +460,13 @@ function entities.Check(only)
 		probe.SectorName(sector) .. ", station " .. show(station) .. " ===")
 	for _, check in ipairs(entities.CHECKS) do
 		if only == "entities" or only == check[1] then
-			local ok, summary = pcall(check[2], add)
+			local ok, summary, found = pcall(check[2], add)
 			if not ok then
 				add("  check stopped: " .. tostring(summary))
 				summary = "stopped by an error, which is in the file"
 			end
 			msg(check[1] .. ": " .. tostring(summary))
+			if check[1] == "missions" and found == 0 then ask_for_missions() end
 		end
 	end
 	local saved, err = entities.Flush()
