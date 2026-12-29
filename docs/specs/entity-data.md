@@ -56,17 +56,40 @@ Each ship has two labels (Blair, 2026-12-29):
 
 A seed list, `db-batch/seed/ship_types.csv`, maps each type to a class, so a new ship of a known type needs no edit. A second, short list, `ship_class_overrides.csv`, holds single families whose use differs from their type. A type not in the list appears under Other, with its type still shown. Pages group by class and can filter by type.
 
+First version, from the 38 ships sold at Corvus Hold, for Blair to correct:
+
+| Type in the game | Families | Class |
+|---|---|---|
+| Light Fighter | Centurion, Vulture | Combat |
+| Interceptor | Corvus Greyhound | Combat |
+| Small Attack Ship | Warthog | Combat |
+| Heavy Attack Ship | Hornet | Combat |
+| Heavy Support Ship | Ragnarok | Combat |
+| Fighter/Transport | EC-89, EC-98, EC-101, EC-107 | General |
+| Assault/Transport | Revenant | General |
+| Advanced Transport | Marauder | General |
+| Medium Transport | Atlas | Haulers |
+| Heavy Transport | Centaur | Haulers |
+| Transport | Behemoth, EC-104 | Haulers; EC-104 is General by exception |
+
+The variant (`Cargo Transport Variant`, `Mining Variant`) is shown but does not change the class.
+
+### Which ships are still missing
+
+A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, family, where to look), is compared with `gear`. The Ships page shows "38 of N found" and lists the rest with the hint. A ship ticks itself off the first time any character docks where it is sold. The wiki gives names and hints only, never statistics. A ship the game shows that is not on the list is simply added. Until then, [ship-checklist.md](../ship-checklist.md) is kept by hand.
+
 ### Missions
 
 The plugin reads the Mission Board's window (pattern 30 in the [findings](../api-findings.md)) and sends name, description, icon and the place shown.
 
 - **A mission belongs to the station that offers it,** not to the station where the board was read. No place means the docked station. A place is matched to `stations` by its name and sector.
 - **The category filter hides missions,** so the message says which category was shown. Only a board read with All can tell that a mission is gone; any other category only adds missions.
-- **Not known yet:** whether the board fills before the player opens it (at Fenos Outpost it was missing in one run and there 39 s later, probably for that reason), how to recognise a mission that changes its amount or price in the text, and the category of a mission, which may follow from its icon.
+- **Not known yet:** whether the board fills before the player opens it (at Fenos Outpost it was missing in one run and there 39 s later, probably for that reason), how to recognise a mission that changes its amount or price in the text, and how the Clandestine icon relates to the board's categories.
+- **Category:** each mission's icon names it (`icon_mission_combat.dds`): combat, general, manufacturing, mining, research, trade, training or clandestine at Corvus Hold.
 
 ### Filling gaps from the wiki
 
-Not needed for now: the game itself gives every description and statistic of what a station sells. Ships and components no visited station sells stay unknown until one does.
+Not needed for now: the game itself gives every description and statistic of what a station sells. Ships and components no visited station sells stay unknown until one does; the wiki only supplies the names to look for.
 
 ## API
 
@@ -108,6 +131,6 @@ One pull request each:
 
 ## Open questions
 
-1. **Which type goes in which class:** the first version of the list is for Blair to correct, once the probe has collected the types.
+1. **Which type goes in which class:** the first version of the list is for Blair to correct, see [Ship class and type](#ship-class-and-type).
 2. **Safe routes (`-s`):** below which standing do stations refuse docking or shoot? The game gives the standing, not the rule. To find out before `-s` is built.
 3. **Other characters' data:** each character has its own licences and standings. Pages follow the character chosen in the web UI, as the filters do.
