@@ -50,6 +50,6 @@ The probe now also tries the mission calls with a station or list number, and re
 2. Without logging out, accept a short mission and finish it.
 3. Upload `system4773notes.txt` to the project chat, as before.
 
-Results: [ ]
-   - 1:
-   - 2:
+Results: [x]
+   - 1: still showing 0 available missions, I tried a couple of times, even after selecting a mission to read the contents before accepting it. I think I also ran the command while I was in progress with a mission.
+   - 2: I ran a station distress mission which required me gathering some Aquean Ore for their water shortage. Then when I docked with the ore there was a follow up delivery mission which I went through greyspace to complete, dodging some pirates along the way.
