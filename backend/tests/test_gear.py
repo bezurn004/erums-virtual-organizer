@@ -158,11 +158,20 @@ async def test_goods_get_their_description_and_are_no_gear(engine):
     await send(engine, DETAILS)
     async with engine.connect() as conn:
         c = commodities.c
-        row = (await conn.execute(select(c.description).where(c.item_type_id == METALS))).scalar()
+        q = select(c.description).where(c.item_name == "Precious Metals")
+        row = (await conn.execute(q)).scalar()
     assert row == "Extracted in small quantities from other ores"
     await get(engine, f"/gear/{METALS}", status=404)
     # Texts without an offer: the item is known, sold nowhere yet.
     assert (await get(engine, f"/gear/{CELL}"))["offers"] == []
+
+
+@needs_db
+async def test_every_sample_is_accepted_in_turn(engine):
+    # The Deneb sample prices Precious Metals under a made-up item type.
+    lines = fake_client.read_lines([str(REPO / "samples/*.ndjson")])
+    await send(engine, *(json.loads(x) for x in lines))
+    assert len(await get(engine, "/gear")) == 3
 
 
 @needs_db

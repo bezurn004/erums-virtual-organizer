@@ -582,10 +582,14 @@ async def _item_details(conn: AsyncConnection, msg: ItemDetails) -> None:
         if i.kind == "commodities":
             _, story = gear_texts.read_texts(i.extendeddesc, i.longdesc)
             if story:
-                await _ensure_commodity(conn, i.item_type_id, i.name, {"volume_cu": i.volume})
+                # The docking's station_snapshot, sent first, has linked the ID
+                # to the row. This message only adds a text, so it never does.
                 await conn.execute(
                     update(commodities)
-                    .where(commodities.c.item_type_id == i.item_type_id)
+                    .where(
+                        (commodities.c.item_type_id == i.item_type_id)
+                        | (commodities.c.item_name == i.name)
+                    )
                     .values(description=story)
                 )
             continue
