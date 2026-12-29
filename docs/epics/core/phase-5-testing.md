@@ -84,9 +84,9 @@ Results: [x]
 4. Open the Factions page and choose a faction. **Expect:** its story, your standing and its stations. Say if a station is under the wrong faction.
 5. Do something that raises a licence or a standing (a mission, some mining, a few kills), then dock. **Expect:** the Character page follows by itself.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
+Results: [x]
+   - 1: the web ui and in game values match
+   - 2: the web ui and in game values match
+   - 3: the web ui and in game values match, some of the acheivements are one time events, so have no "to next level value" instead a conspicuous em dash.
+   - 4: the web ui displays the details on the faction as expected. I would suggest adding a column for System and have the System / Sector information listed there, so it can be sorted. No need to make a column for Sector, as it can carry in-line with system as it currently does. Also the text field for the story feels like it is cropped too tight with too many line breaks. Would suggest to let it flow the width of the page and allow the user to collapse it.
+   - 5: this works as expected when completing a combat mission
