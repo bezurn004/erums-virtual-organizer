@@ -355,8 +355,52 @@ entities.WINDOWS = {
 	{ "PDAMissionBoardTab", function() return PDAMissionBoardTab end },
 	{ "StationCommerceWelcomeTab", function() return StationCommerceWelcomeTab end },
 }
+-- PDAMissionBoardTab turned out to be an empty copy (2026-12-29), probably the
+-- one shown in space. GUESS: the station's own board is inside one of these.
+entities.STATION_WINDOWS = {
+	{ "StationTabPDA", function() return StationTabPDA end },
+	{ "StationDialog", function() return StationDialog end },
+	{ "PDADialog", function() return PDADialog end },
+}
+local BOARD_LABEL = "Missions Available"
 local NODES_MAX = 2000
+local SEARCH_MAX = 20000
 local TEXTS_MAX = 60
+
+-- Calls f(child, n) for each part directly inside node, until f returns true.
+local function each_child(node, f)
+	local ok, child = try(function() return iup.GetNextChild(node) end)
+	local n = 0
+	while ok and child ~= nil and n < NODES_MAX do
+		n = n + 1
+		if f(child, n) then return end
+		local before = child
+		ok, child = try(function() return iup.GetNextChild(node, before) end)
+		if child == before then return end
+	end
+end
+
+-- Finds the board by its "Missions Available: 115" label and returns the part
+-- four levels above it, which holds the list too. Nothing else in these
+-- windows is written down: they also hold chat and lists of players.
+local function find_board(root)
+	local seen, board = 0, nil
+	local function visit(node, above)
+		seen = seen + 1
+		local ok, title = try(function() return node.title end)
+		if ok and type(title) == "string" and title:find(BOARD_LABEL, 1, true) then
+			board = above[math.max(1, #above - 3)] or node
+			return true
+		end
+		if seen >= SEARCH_MAX or #above > 40 then return false end
+		above[#above + 1] = node
+		each_child(node, function(child) return visit(child, above) end)
+		above[#above] = nil
+		return board ~= nil
+	end
+	visit(root, {})
+	return board, seen
+end
 
 local function window_texts(add, name, get)
 	local ok, root = try(get)
@@ -380,24 +424,41 @@ local function window_texts(add, name, get)
 			local value = text_of(node, key)
 			if value then parts[#parts + 1] = tostring(key) .. "=" .. show(value, 1500) end
 		end
+		if kind == "list" then
+			local rows = 0
+			while rows < 1000 and text_of(node, rows + 1) do rows = rows + 1 end
+			parts[#parts + 1] = "rows=" .. rows
+		end
 		if #parts > 0 then
 			texts = texts + 1
 			if texts <= TEXTS_MAX then add("    " .. path .. " " .. kind .. ": " .. table.concat(parts, ", ")) end
 		end
-		local _, child = try(function() return iup.GetNextChild(node) end)
-		local n = 0
-		while child ~= nil and nodes < NODES_MAX do
-			n = n + 1
+		each_child(node, function(child, n)
 			visit(child, path .. "." .. n)
-			local more, following = try(function() return iup.GetNextChild(node, child) end)
-			if not more or following == child then break end
-			child = following
-		end
+			return nodes >= NODES_MAX
+		end)
 	end
 	visit(root, "0")
 	local found = {}
 	for _, kind in ipairs(sorted_keys(kinds)) do found[#found + 1] = kind .. " " .. kinds[kind] end
 	add("    " .. nodes .. " parts (" .. table.concat(found, ", ") .. "), " .. texts .. " with text")
+end
+
+local function station_board(add)
+	for _, window in ipairs(entities.STATION_WINDOWS) do
+		local ok, root = try(window[2])
+		if not ok or root == nil then
+			add("  " .. window[1] .. ": " .. (ok and "nil" or ("ERROR " .. tostring(root))))
+		else
+			local board, seen = find_board(root)
+			add("  " .. window[1] .. ": searched " .. seen .. " parts, board " .. (board and "found" or "not found"))
+			if board then
+				window_texts(add, "board in " .. window[1], function() return board end)
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- The first entries of the station's log, masked: it may hold players' chat.
@@ -479,9 +540,12 @@ local function check_missions(add)
 	if #list == 0 then missions_with_argument(add) end
 	add("--- Texts in the game's own windows ---")
 	for _, window in ipairs(entities.WINDOWS) do window_texts(add, window[1], window[2]) end
+	add("--- The station's Mission Board ---")
+	local board = station_board(add)
 	add("--- Station log ---")
 	station_log(add)
-	return #list .. " missions read, the game counts " .. show(n), #list
+	return #list .. " missions read, the game counts " .. show(n) ..
+		", board window " .. (board and "found" or "not found"), #list
 end
 
 entities.CHECKS = {

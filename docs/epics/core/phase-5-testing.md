@@ -53,3 +53,13 @@ The probe now also tries the mission calls with a station or list number, and re
 Results: [x]
    - 1: still showing 0 available missions, I tried a couple of times, even after selecting a mission to read the contents before accepting it. I think I also ran the command while I was in progress with a mission.
    - 2: I ran a station distress mission which required me gathering some Aquean Ore for their water shortage. Then when I docked with the ore there was a follow up delivery mission which I went through greyspace to complete, dodging some pirates along the way.
+
+### Recheck 3: the station's copy of the Mission Board
+
+The board read in recheck 2 was an empty copy, probably the one for flying. The probe now looks for the station's own board by its "Missions Available" label. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock and open the Mission Board so the list shows. Type `/evod probe missions`. **Expect:** the `missions:` line ends in `board window found`.
+2. Upload `system4773notes.txt` to the project chat, whatever the line says.
+
+Results: [ ]
+   - 1:

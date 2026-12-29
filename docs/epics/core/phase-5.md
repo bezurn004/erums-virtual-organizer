@@ -35,8 +35,8 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 - [x] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType` (pattern 22).
 - [x] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding` (pattern 23).
 - [x] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls (pattern 24).
-- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)). The documented calls give 0 missions (pattern 26); a second probe is being tested.
-- [ ] The events that come with ship purchases, mission payouts and `/givemoney`. Purchases and `/givemoney` are done (pattern 25); a mission payout is still to be recorded. Repairs and ammo refills are in [Phase 8](phase-8.md).
+- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)). The documented calls give 0 missions (pattern 26); reading the board's window is being tested. The welcome text and missions you take can be read (patterns 27 and 28).
+- [x] The events that come with ship purchases, mission payouts and `/givemoney`. Patterns 25 and 27. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 2. Capture and store
 

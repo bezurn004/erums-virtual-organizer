@@ -671,6 +671,11 @@ def test_probe_entities_reads_the_mission_board_window(game):
     function GetAvailableMissionInfo(i, id) return id == 3 and { name = "Patrol" } or nil end
     local rows = { { kind = "label", title = "Growing Nanites" }, { kind = "label", title = "Hi Rex" } }
     PDAMissionBoardTab = { kind = "vbox", kids = { { kind = "listbox", kids = rows } } }
+    local function box(...) return { kind = "vbox", kids = { ... } } end
+    local label = { kind = "label", title = "Missions Available: 115" }
+    local list = { kind = "list", "Trade Guild", "Border Patrol" }
+    local chat = { kind = "multiline", value = "<Someone> any good missions?" }
+    StationDialog = box(chat, box(box(list, box(box(box(label))))))
     iup = {
       GetType = function(node) return node.kind end,
       GetNextChild = function(node, child)
@@ -688,6 +693,9 @@ def test_probe_entities_reads_the_mission_board_window(game):
     assert "4 parts (label 2, listbox 1, vbox 1), 2 with text" in saved
     assert "StationCommerceWelcomeTab: nil" in saved
     assert "Hi <me>" in saved and "Rex" not in saved
+    assert "StationTabPDA: nil" in saved and "board found" in saved
+    assert 'list: 1="Trade Guild", 2="Border Patrol", rows=2' in saved
+    assert "Someone" not in saved  # the rest of the station window stays out
 
 
 def test_probe_entities_hides_what_may_be_player_chat(game):
