@@ -275,14 +275,14 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.10.2" in text
+    assert "EVO 0.11.1" in text
     for name in ("json.lua", "outbox.lua", "net.lua", "capture.lua", "probe.lua", "query.lua"):
         assert f"{name}: loaded" in text
 
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.10.2"
+    assert lines[0] == "EVO 0.11.1"
     assert lines[1] == (
         "  Lua files loaded [6]: verbose check file status with '/evo status files'"
     )
@@ -590,7 +590,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.10.2"
+    assert lines[1] == "[EVO] EVO 0.11.1"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -795,7 +795,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.10.2"
+    assert hello["payload"]["plugin_version"] == "0.11.1"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1257,7 +1257,7 @@ def say(lua, event, line):
 
 
 def test_replay_of_real_payments(live, ingest):
-    """Every payment line from Blair's two test sessions (2026-12-23 and 24)."""
+    """Every payment line from Blair's test sessions (2026-12-23 to 27)."""
     lines = [
         re.match(r"ACCOUNT MESSAGE (\d+) (\w+) \(argument 1 \.msg\): (.*)", line).groups()
         for line in (DATA / "payment-lines.txt").read_text().splitlines()
@@ -1274,9 +1274,24 @@ def test_replay_of_real_payments(live, ingest):
             expected.append((int(ts), int(gem[1])))
         elif gem and "deducted" in text:
             expected.append((int(ts), -int(gem[1])))
-    assert pump(live, lambda: len(payloads(ingest, "crystals")) >= len(expected))
+    # Every credits line of the other event is one payment (#63).
+    credits = [
+        (int(ts), int(m[1]) * (-1 if "deducted" in text else 1))
+        for ts, event, text in lines
+        if event == "CHAT_MSG_SECTORD_MISSION" and (m := re.match(r"(\d+) credits ", text))
+    ]
+
+    def paid():
+        return [
+            (m["ts"], m["payload"]["credits_change"])
+            for m in ingest.lines
+            if m["type"] == "crystals" and m["payload"]["credits_change"]
+        ]
+
+    assert pump(live, lambda: len(paid()) >= len(credits), timers=True)
     pump(live, lambda: False, timeout=0.1)
-    sent = [m for m in ingest.lines if m["type"] == "crystals"]
+    assert len(credits) > 60 and sorted(paid()) == sorted(credits)
+    sent = [m for m in ingest.lines if m["type"] == "crystals" and m["payload"]["crystals_change"]]
     got = [(m["ts"], m["payload"]["crystals_change"]) for m in sent]
     assert sorted(got) == sorted(expected)
     # The game's own balance: GetCrystal() was 84 before the first session and
@@ -1290,7 +1305,7 @@ def test_replay_of_real_payments(live, ingest):
 def test_crystals_are_sent_once_per_payment(live, ingest):
     mission, server = "CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_SERVER"
     live.execute("clock = 1798000000; os.time = function() return clock end")
-    # A sale for credits only: no crystals at all.
+    # A sale for credits only, told twice.
     say(live, mission, "28570 credits added to your account.")
     say(live, server, "28,570c added to your account.")
     # A procurement mission: credits and crystals, told twice.
@@ -1314,10 +1329,11 @@ def test_crystals_are_sent_once_per_payment(live, ingest):
     say(live, mission, r"1\128\127o deducted from your account.")
     # A player's words are never read.
     say(live, "CHAT_MSG_CHANNEL", r"9\128\127o added to your account.")
-    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 6)
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 7)
     pump(live, lambda: False, timeout=0.1)
     got = payloads(ingest, "crystals")
     assert [(p["credits_change"], p["crystals_change"]) for p in got] == [
+        (28570, 0),
         (9816, 2),
         (0, 1),
         (0, 1),
@@ -1325,7 +1341,7 @@ def test_crystals_are_sent_once_per_payment(live, ingest):
         (-4399, -3),
         (-461, -1),
     ]
-    assert got[0] == {
+    assert got[1] == {
         "crystals_change": 2,
         "credits_change": 9816,
         "station_id": 215809,
@@ -1338,6 +1354,50 @@ def test_crystals_are_sent_once_per_payment(live, ingest):
     if parse_message is not None:
         for m in sent:
             parse_message(m)
+
+
+def test_credits_alone_wait_for_crystals_then_go(live, ingest):
+    """#63: a payment in space, told by one event, with nothing after it."""
+    live.execute("docked = false; clock = 1798000000; os.time = function() return clock end")
+    say(live, "CHAT_MSG_SECTORD_MISSION", "20000 credits added to your account.")
+    assert payloads(ingest, "crystals") == []  # crystals may still follow
+    live.execute("clock = clock + 2; fire_timers()")
+    assert pump(live, lambda: payloads(ingest, "crystals"))
+    [m] = [m for m in ingest.lines if m["type"] == "crystals"]
+    assert (m["ts"], m["v"]) == (1798000000, 3)  # when it was paid, not sent
+    assert m["payload"] == {
+        "crystals_change": 0,
+        "credits_change": 20000,
+        "sector_id": 843,
+        "event": "CHAT_MSG_SECTORD_MISSION",
+        "text": "20000 credits added to your account.",
+    }
+
+
+def test_equal_payments_in_one_second_both_count(live, ingest):
+    """As seen on 2026-12-27: two purchases of 2,680 in the same second."""
+    for _ in range(2):
+        say(live, "CHAT_MSG_SECTORD_MISSION", "2680 credits deducted from your account.")
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 2, timers=True)
+    assert [p["credits_change"] for p in payloads(ingest, "crystals")] == [-2680, -2680]
+
+
+def test_a_payment_without_a_transaction_is_not_in_the_next_one(live, ingest):
+    """A reward paid at a station must not change the next purchase's price."""
+    live.execute(TRADE_STUBS)
+    live.execute("clock = 1798000000; os.time = function() return clock end")
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    live.execute("money = money + 5000")
+    say(live, "CHAT_MSG_SECTORD_MISSION", "5000 credits added to your account.")
+    live.execute("clock = clock + 60; money = money - 300")
+    g.fire("TRANSACTION_COMPLETED", 1)
+    say(live, "CHAT_MSG_SECTORD_MISSION", "300 credits deducted from your account.")
+    # The line came after its transaction, so it changes nothing later.
+    live.execute("clock = clock + 60; money = money - 70")
+    g.fire("TRANSACTION_COMPLETED", 2)
+    assert pump(live, lambda: len(payloads(ingest, "transaction")) == 2)
+    assert [t["credits_change"] for t in payloads(ingest, "transaction")] == [-300, -70]
 
 
 # Phase 3: query commands (protocol v2) -------------------------------------

@@ -153,6 +153,7 @@ class CrystalsPayload(_Model):
     # The game's messages "9,816c + 2<gem> added to your account." and
     # "3<gem> deducted from your account.", from a sale, a mission, another
     # reward or a purchase. The line does not say which. Negative = spent.
+    # From plugin 0.11.0 also payments of credits alone, with crystals_change 0.
     crystals_change: int
     credits_change: int = 0  # the credits in the same line
     station_id: int | None = None  # where the player was docked

@@ -1,7 +1,7 @@
 # Core epic, Phase 4: web UI enhancements and deeper market data
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** In progress
+- **Status:** Complete 2026-12-28 (EVO 0.11.1; [tests](phase-4-testing.md)). The crystal checks that wait for the end of the game's free-access period are in [#64](https://github.com/bezurn004/erums-virtual-organizer/issues/64).
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
@@ -29,7 +29,7 @@ From the community plugin comparison ([community-plugins.md](../../community-plu
 Remaining, beside the open items above:
 
 - [x] Store shortage lists per station ([#60](https://github.com/bezurn004/erums-virtual-organizer/issues/60); 0.10.2, tests in [phase-4-testing.md](phase-4-testing.md#shortage-lists-per-station-0102)). Needed by the station pages in Phase 6.
-- [ ] Record credits paid in space in the ledger ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63)).
+- [x] Record credits paid in space in the ledger ([#63](https://github.com/bezurn004/erums-virtual-organizer/issues/63); 0.11.0, tests in [phase-4-testing.md](phase-4-testing.md#credits-paid-in-space-0110)).
 
 ## Moved out of this phase (2026-12-26)
 

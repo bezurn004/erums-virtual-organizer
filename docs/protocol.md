@@ -67,15 +67,15 @@ v2 adds one type, `query`, for the `/evot routes`, `between` (0.9.0), `here`, `b
 
 The query's `id` starts with `q-`. The server parses the flags itself, so a flag can change without a plugin update, and answers with `{"reply": "<id>", "lines": ["...", "..."]}`: chat lines ready to print, at most 60. Since 0.7.1 the lines may carry the game's colour codes (`\127RRGGBB`, sent in JSON as `\u007f`); a plugin prints them as they are ([in-game commands, Colours](specs/in-game-commands.md#rules-for-every-command)). The plugin shows 10 at a time (`/evo more` for the rest). A bad flag is answered with a usage line, not a nack. If the database fails, the reply is one line saying so, and the connection stays open.
 
-## Protocol v3: crystals (Phase 4)
+## Protocol v3: crystals and payments (Phase 4)
 
-v3 adds one type, `crystals`, for payments that include the game's second currency ([decision 0018](decisions/0018-crystals-from-chat.md)). Only this type is sent as `"v": 3`; the server accepts v1, v2 and v3, and nacks a `crystals` with a lower version.
+v3 adds one type, `crystals`, for the payments the game announces: crystals, its second currency ([decision 0018](decisions/0018-crystals-from-chat.md)), and since 0.11.0 credits alone. Only this type is sent as `"v": 3`; the server accepts v1, v2 and v3, and nacks a `crystals` with a lower version.
 
 | `type` | When | Payload |
 |---|---|---|
-| `crystals` | The game says `9,816c + 2<gem> added to your account.` or `3<gem> deducted from your account.` ([api-findings](api-findings.md#summary-of-patterns), pattern 16). Once per payment, never for credits alone | **`crystals_change`** (negative when spent), `credits_change` (the credits of the same payment, negative when spent, 0 for none), `station_id` (when docked at a fixed station), `sector_id`, `event` (the game event that carried the line), `text` (the line, with bytes that are not plain text as `\ddd`) |
+| `crystals` | The game says `9,816c + 2<gem> added to your account.` or `3<gem> deducted from your account.` ([api-findings](api-findings.md#summary-of-patterns), pattern 16). Once per payment. Since 0.11.0 also for credits alone, sent up to 1.5 seconds later with `ts` the time of the payment | **`crystals_change`** (negative when spent, 0 for credits alone), `credits_change` (the credits of the same payment, negative when spent, 0 for none), `station_id` (when docked at a fixed station), `sector_id`, `event` (the game event that carried the line), `text` (the line, with bytes that are not plain text as `\ddd`) |
 
-A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time.
+A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time, and counts the credits once. The plugin leaves a payment the game gave no transaction for out of the next transaction's `credits_change`.
 
 ## Server reply
 
@@ -94,3 +94,4 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 | 1 | 2026-12-23 | Plugin and back end 0.8.0: `best_price` gains the optional `scope`. No bump: an added optional field. |
 | 3 | 2026-12-23 | Plugin and back end 0.8.0: `crystals`. Other events stay v1 and queries v2; the server accepts all three. |
 | 1, 2 | 2026-12-27 | Plugin and back end 0.10.0: `dock_kind`, `ship_type`, `dynamic_economy` in `docked`, `dock_kind` in `station_snapshot` and the query context, `sector_id` in `transaction`. No bump: added optional fields. |
+| 3 | 2026-12-28 | Plugin and back end 0.11.0: `crystals` is also sent for credits alone, with `crystals_change` 0. No bump: the fields are the same, and an older server ignores these lines. |

@@ -18,7 +18,8 @@
 
   Phase 4 message (0.8.0, protocol v3):
     crystals            the game's "added to your account" and "deducted from
-                        your account" lines, when they include crystals (#41)
+                        your account" lines: crystals (#41) and, since
+                        0.11.0, credits alone (#63)
 
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
@@ -40,6 +41,8 @@ local capture = {
 	item_name = {}, -- inventory ID -> name, kept after the item is gone
 	money = nil,    -- credits after the last trade or dock
 	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
+	unclaimed = {}, -- payments told in chat since then: { credits, at }
+	CLAIM_SECONDS = 10, -- the back end's PAYMENT_WINDOW
 	best = {},      -- scope .. inventory ID -> "price@station" last sent
 }
 
@@ -101,23 +104,24 @@ local function session_id()
 	return capture.session
 end
 
-local function envelope(msg_type, payload, version)
+local function envelope(msg_type, payload, version, at)
 	capture.seq = capture.seq + 1
 	return {
 		v = version or 1,
 		id = session_id() .. "-" .. capture.seq,
 		type = msg_type,
-		ts = now(),
+		ts = at or now(),
 		char = char_name() or "unknown",
 		plugin = EVO.version,
 		payload = payload,
 	}
 end
 
--- Encodes a message and adds it to the outbox. Returns the line.
-local function emit(msg_type, payload, version)
+-- Encodes a message and adds it to the outbox. Returns the line. at is the
+-- time it happened, when that is not now.
+local function emit(msg_type, payload, version, at)
 	if EVO.settings.capture_enabled ~= "YES" then return nil end
-	local line = EVO.json.encode(envelope(msg_type, payload, version))
+	local line = EVO.json.encode(envelope(msg_type, payload, version, at))
 	EVO.outbox.Add(line)
 	capture.sent[msg_type] = (capture.sent[msg_type] or 0) + 1
 	return line
@@ -373,7 +377,15 @@ function capture.TransactionCompleted()
 	capture.pending = {}
 	if type(money) ~= "number" then return nil end
 	capture.money = money
-	if type(last) ~= "number" or money == last then return nil end
+	if type(last) ~= "number" then return nil end
+	-- Payments the game gave no transaction for are in the ledger already, so
+	-- leave them out of this trade's change. Recent ones may be this very
+	-- transaction; the back end matches those.
+	for _, p in ipairs(capture.unclaimed) do
+		if now() - p.at > capture.CLAIM_SECONDS then last = last + p.credits end
+	end
+	capture.unclaimed = {}
+	if money == last then return nil end
 	local change = money - last
 	local payload = {
 		kind = "other",
@@ -453,7 +465,7 @@ function capture.BestPrice(id, price, location)
 	return line
 end
 
--- crystals --------------------------------------------------------------------
+-- crystals and credits paid ---------------------------------------------------
 
 -- Crystals come and go only as messages (all seen in game, 2026-12-23). One
 -- payment of credits and crystals gives, in the same second:
@@ -462,6 +474,11 @@ end
 --   CHAT_MSG_SERVER           9,816c + 2<gem> added to your account.
 -- A purchase gives only the first two, with "deducted from". <gem> is the
 -- byte 128, drawn as a picture. Player chat has other events and is never read.
+--
+-- Credits alone give the first line, and the last when added. The game sends no
+-- TRANSACTION_COMPLETED for them in space or while docking (#63), so they are
+-- sent too, with crystals_change 0. At a station most have a transaction of
+-- their own: the back end matches the two and counts the credits once.
 capture.CHAT_EVENTS = { "CHAT_MSG_SECTORD_MISSION", "CHAT_MSG_SERVER" }
 local GEM = "\128"
 
@@ -508,23 +525,66 @@ function capture.ParsePayment(text)
 	return sign * credits, sign * crystals
 end
 
-capture.last_credits = nil -- the last "credits" line, for the gem line after it
-capture.told_once = {}     -- crystal payments one event has told and the other may repeat
+capture.HOLD_MS = 1500 -- how long a "credits" line waits for a gem line
+capture.held = nil      -- that line, while it waits
+capture.told_once = {}  -- payments one event has told and the other may repeat
 
--- True when another event already told of the same crystals in the last two
--- seconds. Each payment is matched once, so two equal rewards both count.
-local function repeated(event, crystals, at)
+-- True when another event already told of the same amount in the last two
+-- seconds. what is a text such as "crystals 2" or "credits 9816". Each payment
+-- is matched once, so two equal rewards both count.
+local function repeated(event, what, at)
 	local waiting, found = {}, false
 	for _, p in ipairs(capture.told_once) do
-		if not found and p.event ~= event and p.crystals == crystals and at - p.at <= 2 then
+		if not found and p.event ~= event and p.what == what and at - p.at <= 2 then
 			found = true
 		elseif at - p.at <= 2 then
 			waiting[#waiting + 1] = p
 		end
 	end
-	if not found then waiting[#waiting + 1] = { event = event, crystals = crystals, at = at } end
+	if not found then waiting[#waiting + 1] = { event = event, what = what, at = at } end
 	capture.told_once = waiting
 	return found
+end
+
+-- Remembers credits that TRANSACTION_COMPLETED has not shown yet. When it came
+-- first, the credits are what they were after it.
+local function note_credits(credits, at)
+	if credits == 0 or get(GetMoney) == capture.money then return end
+	capture.unclaimed[#capture.unclaimed + 1] = { credits = credits, at = at }
+end
+
+local function payment(event, credits, crystals, text)
+	return {
+		crystals_change = crystals,
+		credits_change = credits,
+		station_id = fixed_station(),
+		sector_id = get(GetCurrentSectorid),
+		event = event,
+		text = capture.Printable(EVO.Plain(text)),
+	}
+end
+
+-- Sends the credits line that was waiting: no crystals came with it.
+local function release()
+	local held = capture.held
+	capture.held = nil
+	if not held then return nil end
+	return emit("crystals", held.payload, 3, held.at)
+end
+
+-- Keeps a credits line until the next line, or for HOLD_MS, to see whether
+-- crystals of the same payment follow.
+local function hold(event, credits, text, at)
+	local held = { event = event, credits = credits, at = at, payload = payment(event, credits, 0, text) }
+	capture.held = held
+	local ok = pcall(function()
+		local timer = Timer()
+		held.timer = timer -- kept, so it is not collected before it fires
+		timer:SetTimeout(capture.HOLD_MS, function()
+			if capture.held == held then pcall(release) end
+		end)
+	end)
+	if not ok then release() end
 end
 
 function capture.GameMessage(event, ...)
@@ -534,25 +594,27 @@ function capture.GameMessage(event, ...)
 	if not credits then return nil end
 	local at = now()
 	if crystals == 0 then
-		capture.last_credits = { event = event, credits = credits, at = at }
+		if credits == 0 then return nil end
+		if repeated(event, "credits " .. credits, at) then return nil end
+		release()
+		note_credits(credits, at)
+		hold(event, credits, text, at)
 		return nil
 	end
-	-- The credits of the same payment came on a line of their own just before.
-	local before = capture.last_credits
-	capture.last_credits = nil
-	if credits == 0 and before and before.event == event and at - before.at <= 1
-		and (before.credits > 0) == (crystals > 0) then
+	-- The credits of the same payment came on a line of their own just before,
+	-- or this line repeats them.
+	local before = capture.held
+	if before and at - before.at <= 1 and (before.credits > 0) == (crystals > 0)
+		and ((credits == 0 and before.event == event) or credits == before.credits) then
 		credits = before.credits
+		capture.held = nil
+	else
+		release()
+		before = nil
 	end
-	if repeated(event, crystals, at) then return nil end
-	return emit("crystals", {
-		crystals_change = crystals,
-		credits_change = credits,
-		station_id = fixed_station(),
-		sector_id = get(GetCurrentSectorid),
-		event = event,
-		text = capture.Printable(EVO.Plain(text)),
-	}, 3)
+	if repeated(event, "crystals " .. crystals, at) then return nil end
+	if not before then note_credits(credits, at) end
+	return emit("crystals", payment(event, credits, crystals, text), 3)
 end
 
 -- Events ------------------------------------------------------------------
@@ -565,6 +627,7 @@ function capture.listener:OnEvent(event, a, b, c)
 			-- Confirmed in Phase 0: the market is ready when this fires.
 			capture.money = get(GetMoney)
 			capture.pending = {}
+			capture.unclaimed = {}
 			capture.Docked()
 			capture.Snapshot("dock")
 			capture.Inventory("dock")
@@ -610,6 +673,7 @@ function capture.Start()
 	capture.last_sector = get(GetCurrentSectorid)
 	capture.money = get(GetMoney)
 	capture.pending = {}
+	capture.unclaimed = {}
 	capture.Inventory("login")
 end
 
