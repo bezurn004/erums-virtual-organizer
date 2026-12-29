@@ -629,7 +629,7 @@ def test_probe_entities_writes_every_check(game):
     assert "GetSkillLevel(4): 2 values: 40, 1000" in saved
     assert 'category "Mining": 2, e.g. "Miner 41", "Miner 42"' in saved
     assert '[2] name="Trade Guild" category=5' in saved
-    assert "a quiet place of study" in saved
+    assert "GetStationChatLog(): 1 entries" in saved
     assert "Rex" not in saved and "Tester" not in saved and "345929" not in saved
     assert "Welcome, <me>!" in saved
 
@@ -663,14 +663,41 @@ def test_probe_entities_asks_for_a_missing_mission_list(game):
     assert '[2] name="Patrol 2"' in game.eval("notes[4773]")
 
 
+def test_probe_entities_reads_the_mission_board_window(game):
+    game.execute(ENTITY_STUBS)
+    game.execute("""
+    missions = {}
+    function GetNumAvailableMissions(id) return id == 3 and 2 or 0 end
+    function GetAvailableMissionInfo(i, id) return id == 3 and { name = "Patrol" } or nil end
+    local rows = { { kind = "label", title = "Growing Nanites" }, { kind = "label", title = "Hi Rex" } }
+    PDAMissionBoardTab = { kind = "vbox", kids = { { kind = "listbox", kids = rows } } }
+    iup = {
+      GetType = function(node) return node.kind end,
+      GetNextChild = function(node, child)
+        local kids = node.kids or {}
+        if child == nil then return kids[1] end
+        for i, kid in ipairs(kids) do if kid == child then return kids[i + 1] end end
+      end,
+    }
+    """)
+    run(game, "probe", "missions")
+    saved = game.eval("notes[4773]")
+    assert "GetNumAvailableMissions(3) = 2" in saved
+    assert 'GetAvailableMissionInfo(1, 3): 1 value: {"name":"Patrol"}' in saved
+    assert 'label: title="Growing Nanites"' in saved
+    assert "4 parts (label 2, listbox 1, vbox 1), 2 with text" in saved
+    assert "StationCommerceWelcomeTab: nil" in saved
+    assert "Hi <me>" in saved and "Rex" not in saved
+
+
 def test_probe_entities_hides_what_may_be_player_chat(game):
     game.execute(ENTITY_STUBS)
-    game.execute('station_log = { "<Someone> " .. string.rep("hello there ", 10), "x" }')
+    game.execute('station_log = { "<Someone> hello there", "x" }')
     game.execute('function GetStationType() return "trident" end')
     game.execute('function GetStationName() return "*IDV Private" end')
     run(game, "probe", "missions")
     saved = game.eval("notes[4773]")
-    assert "2 entries" in saved and "not shown" in saved
+    assert "2 entries" in saved and "[1] 21 characters: <<word>> <word> <word>" in saved
     assert "Someone" not in saved and "Private" not in saved
 
 

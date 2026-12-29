@@ -37,7 +37,19 @@ The probe now asks the game for the mission list when it finds none, and looks a
 2. Open the Missions tab so the list shows, then type `/evod probe missions` again. Note both counts here, and how many missions the tab shows.
 3. If either count is above 0, accept a short mission, finish it, and upload `system4773notes.txt` again.
 
+Results: [/] (2026-12-29, Edras G-11)
+   - 1: 0 missions, also when asked again
+   - 2: 0 missions, also when asked again; the board says 115 missions
+   - 3: not possible yet
+
+### Recheck 2: the Mission Board itself
+
+The probe now also tries the mission calls with a station or list number, and reads the texts of the game's own Mission Board and Welcome tab. Get the newest version of this branch, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`.
+
+1. Dock at a station with missions, open the Mission Board so the list shows, then type `/evod probe missions` and wait 5 seconds.
+2. Without logging out, accept a short mission and finish it.
+3. Upload `system4773notes.txt` to the project chat, as before.
+
 Results: [ ]
    - 1:
    - 2:
-   - 3:

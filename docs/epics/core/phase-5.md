@@ -31,12 +31,12 @@ Each step needs the one before it. A step can be several pull requests, one per 
 
 Results go in [api-findings.md](../../api-findings.md). The calls named here appear in other plugins' documentation; we have not tested them. The probe is `/evod probe entities`; items are ticked when its results are in ([test steps](phase-5-testing.md)).
 
-- [ ] Ships and addons: every field of `GetStationMerchInfo` for one of each type. Phase 0 already saw `desc`, `longdesc`, `extendeddesc`, `neededlevels`, `prereqs` and `price2`. Find out whether ship statistics are fields or only text.
-- [ ] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType`.
-- [ ] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding`.
-- [ ] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls.
-- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)).
-- [ ] The events that come with ship purchases, mission payouts and `/givemoney`. Repairs and ammo refills are in [Phase 8](phase-8.md).
+- [x] Ships and addons: every field of `GetStationMerchInfo` for one of each type. Phase 0 already saw `desc`, `longdesc`, `extendeddesc`, `neededlevels`, `prereqs` and `price2`. Ship statistics are lines of text in `extendeddesc`, not fields (pattern 20).
+- [x] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType` (pattern 22).
+- [x] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding` (pattern 23).
+- [x] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls (pattern 24).
+- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)). The documented calls give 0 missions (pattern 26); a second probe is being tested.
+- [ ] The events that come with ship purchases, mission payouts and `/givemoney`. Purchases and `/givemoney` are done (pattern 25); a mission payout is still to be recorded. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 2. Capture and store
 

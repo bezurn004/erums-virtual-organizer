@@ -60,7 +60,7 @@ function entities.Redact(text)
 	if type(me) ~= "string" or me == "" then return text end
 	text = hide(text, me, "<me>")
 	for part in me:gmatch("%S+") do
-		if #part >= 4 then text = hide(text, part, "<me>") end
+		if #part >= 3 then text = hide(text, part, "<me>") end
 	end
 	return text
 end
@@ -347,27 +347,100 @@ local function check_licences(add)
 	return "licences " .. table.concat(levels, "/") .. ", " .. count .. " achievements"
 end
 
--- The first entry of the station's log, which may be the welcome text. It is
--- shown only when it does not look like chat: that could hold a player's name.
+-- The game's own windows. The Mission Board showed 115 missions while
+-- GetNumAvailableMissions() gave 0 (2026-12-29), so its texts are read too, and
+-- those of the Welcome tab for the station's story. GUESS: the wiki lists these
+-- names, not what they hold. Texts are read, never changed.
+entities.WINDOWS = {
+	{ "PDAMissionBoardTab", function() return PDAMissionBoardTab end },
+	{ "StationCommerceWelcomeTab", function() return StationCommerceWelcomeTab end },
+}
+local NODES_MAX = 2000
+local TEXTS_MAX = 60
+
+local function window_texts(add, name, get)
+	local ok, root = try(get)
+	add("  " .. name .. ": " .. (ok and type(root) or ("ERROR " .. tostring(root))))
+	if not ok or root == nil then return end
+	local kinds, nodes, texts = {}, 0, 0
+	local function text_of(node, key)
+		local got, value = try(function() return node[key] end)
+		if not got or (type(value) ~= "string" and type(value) ~= "number") or value == "" then return nil end
+		return tostring(value)
+	end
+	local function visit(node, path)
+		if nodes >= NODES_MAX or #path > 60 then return end
+		nodes = nodes + 1
+		local _, kind = try(function() return iup.GetType(node) end)
+		kind = tostring(kind)
+		kinds[kind] = (kinds[kind] or 0) + 1
+		local parts = {}
+		-- title: labels and buttons; value: text boxes; 1 to 3: list rows.
+		for _, key in ipairs({ "title", "value", "count", "numitems", 1, 2, 3 }) do
+			local value = text_of(node, key)
+			if value then parts[#parts + 1] = tostring(key) .. "=" .. show(value, 1500) end
+		end
+		if #parts > 0 then
+			texts = texts + 1
+			if texts <= TEXTS_MAX then add("    " .. path .. " " .. kind .. ": " .. table.concat(parts, ", ")) end
+		end
+		local _, child = try(function() return iup.GetNextChild(node) end)
+		local n = 0
+		while child ~= nil and nodes < NODES_MAX do
+			n = n + 1
+			visit(child, path .. "." .. n)
+			local more, following = try(function() return iup.GetNextChild(node, child) end)
+			if not more or following == child then break end
+			child = following
+		end
+	end
+	visit(root, "0")
+	local found = {}
+	for _, kind in ipairs(sorted_keys(kinds)) do found[#found + 1] = kind .. " " .. kinds[kind] end
+	add("    " .. nodes .. " parts (" .. table.concat(found, ", ") .. "), " .. texts .. " with text")
+end
+
+-- The first entries of the station's log, masked: it may hold players' chat.
 local function station_log(add)
 	local ok, log = try(function() return GetStationChatLog() end)
 	if not ok or type(log) ~= "table" then
 		add("  GetStationChatLog(): " .. show(log))
 		return
 	end
-	add("  GetStationChatLog(): " .. #log .. " entries; the first is a " .. type(log[1]))
-	local text = log[1]
-	if type(text) == "table" then
-		add("    its fields: " .. field_counts({ text }))
-		text = text.msg or text[1]
+	add("  GetStationChatLog(): " .. #log .. " entries")
+	for i = 1, math.min(#log, 3) do
+		local text = log[i]
+		if type(text) == "table" then text = text.msg or text[1] end
+		if type(text) == "string" then
+			add("    [" .. i .. "] " .. #text .. " characters: " .. entities.Mask(text):sub(1, 300))
+		end
 	end
-	if type(text) ~= "string" then return end
-	text = EVO.Plain(text)
-	if #text < 60 or text:find("[<>%[%]]") then
-		add("    it may be a player's chat (" .. #text .. " characters), so it is not shown")
-	else
-		add("    " .. show(text, 1500))
+end
+
+-- Asks for the missions with an argument. GUESS: the calls may want a station
+-- or a kind of list; MISSIONLIST_UPDATED sometimes carries 1 or 3.
+local function missions_with_argument(add)
+	local tries = {}
+	for _, call in ipairs({
+		function() return GetCurrentStationID() end,
+		function() return GetCurrentSectorid() end,
+	}) do
+		local ok, id = try(call)
+		if ok and type(id) == "number" then tries[#tries + 1] = id end
 	end
+	for id = 0, 20 do tries[#tries + 1] = id end
+	local found, first = 0, nil
+	for _, arg in ipairs(tries) do
+		local ok, n = try(function() return GetNumAvailableMissions(arg) end)
+		first = first or ((ok and "" or "ERROR ") .. show(n))
+		if ok and type(n) == "number" and n > 0 then
+			found = math.max(found, n)
+			add("  GetNumAvailableMissions(" .. arg .. ") = " .. n)
+			line(add, "GetAvailableMissionInfo(1, " .. arg .. ")", function() return GetAvailableMissionInfo(1, arg) end, 1000)
+			line(add, "GetAvailableMissionInfo(" .. arg .. ", 1)", function() return GetAvailableMissionInfo(arg, 1) end, 1000)
+		end
+	end
+	add("  with an argument (station, sector, 0 to 20): the most missions is " .. found .. "; the first answer " .. tostring(first))
 end
 
 local function check_missions(add)
@@ -403,7 +476,10 @@ local function check_missions(add)
 	add("  GetActiveMissionInfo(1): " .. (ok and ("name=" .. show(name) .. " itemid=" .. show(id) ..
 		" log entries=" .. (type(log) == "table" and #log or show(log)) ..
 		" goals=" .. (type(goals) == "table" and #goals or show(goals))) or ("ERROR " .. tostring(name))))
-	add("--- Station story text ---")
+	if #list == 0 then missions_with_argument(add) end
+	add("--- Texts in the game's own windows ---")
+	for _, window in ipairs(entities.WINDOWS) do window_texts(add, window[1], window[2]) end
+	add("--- Station log ---")
 	station_log(add)
 	return #list .. " missions read, the game counts " .. show(n), #list
 end
@@ -453,9 +529,9 @@ function entities.Check(only)
 	local _, now = try(function() return os.time() end)
 	local _, sector = try(function() return GetCurrentSectorid() end)
 	-- A capital ship's name was chosen by a player (api-findings 17).
-	local _, ship = try(function() return GetStationType() end)
+	local s_ok, ship = try(function() return GetStationType() end)
 	local _, station = try(function() return GetStationName() end)
-	if type(ship) == "string" then station = "a capital ship" end
+	if s_ok and type(ship) == "string" then station = "a capital ship" end
 	add("=== EVO entity probe, plugin " .. EVO.version .. ", time " .. tostring(now) .. ", " ..
 		probe.SectorName(sector) .. ", station " .. show(station) .. " ===")
 	for _, check in ipairs(entities.CHECKS) do
