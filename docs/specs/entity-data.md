@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** plugin, protocol, back end (database, API), web UI
 - **Roadmap:** Core [Phase 5](../epics/core/phase-5.md), steps 2 to 4
-- **Status:** Draft, 2026-12-29. Missions wait for the probe
+- **Status:** Draft, 2026-12-29
 
 ## Goal
 
@@ -18,7 +18,7 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 | `type` | When | Payload |
 |---|---|---|
 | `item_details` | After docking, for item types not yet sent since the plugin loaded | `items`: `[{item_type_id, name, kind, sortgroup, desc, extendeddesc, longdesc, volume, mass, icon}]` |
-| `station_info` | Once per docking, fixed stations only | `station_id`; `gear`: `[{item_type_id, buy_price, buy_crystals, locally_produced, neededlevels, prereqs}]`. Missions join when they can be read |
+| `station_info` | Once per docking, fixed stations only | `station_id`; `gear`: `[{item_type_id, buy_price, buy_crystals, locally_produced, neededlevels, prereqs}]`. Missions get a message of their own, see [Missions](#missions) |
 | `character` | Entering the game and docking, when something changed since the last one | `faction_id`; `licences`: `[{licence, level, xp, xp_next}]`; `standings`: `[{faction_id, standing}]`; `achievements`: `[{type, level, name, title, category, progress, goal}]` |
 
 - **Why the texts are separate:** a station sells about 100 ships and components, and their descriptions come to roughly 100 kB. Sending them once per session keeps each docking small.
@@ -47,9 +47,22 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 
 The game gives lines of text (`Cargo Capacity: 34 cu`). Ingest stores each as a label, a number, a unit and the original text, in the game's order. A line it cannot read as a number keeps its text, so a new or odd line is shown rather than lost. The parser runs in the back end, so it can be corrected and rerun over `raw_events` without a plugin update.
 
-### Ship groups
+### Ship class and type
 
-The game has no groups for ships. A seed list, `db-batch/seed/ship_groups.csv`, maps each ship family (Atlas, Vulture, ...) to a group: Combat, General or Haulers, as in the [station page](station-view.md#the-page). A ship not in the list appears under Other.
+Each ship has two labels (Blair, 2026-12-29):
+
+- **Type** is the game's own wording, read from the short description: `Vulture Light Fighter` gives family Vulture and type Light Fighter; `(Upgraded)` and `- Anniversary Edition` are kept as the edition.
+- **Class** is Blair's broad answer to "what do I use it for": Combat, General or Haulers, as in the [station page](station-view.md#the-page).
+
+A seed list, `db-batch/seed/ship_types.csv`, maps each type to a class, so a new ship of a known type needs no edit. A second, short list, `ship_class_overrides.csv`, holds single families whose use differs from their type. A type not in the list appears under Other, with its type still shown. Pages group by class and can filter by type.
+
+### Missions
+
+The plugin reads the Mission Board's window (pattern 30 in the [findings](../api-findings.md)) and sends name, description, icon and the place shown.
+
+- **A mission belongs to the station that offers it,** not to the station where the board was read. No place means the docked station. A place is matched to `stations` by its name and sector.
+- **The category filter hides missions,** so the message says which category was shown. Only a board read with All can tell that a mission is gone; any other category only adds missions.
+- **Not known yet:** whether the board fills before the player opens it (at Fenos Outpost it was missing in one run and there 39 s later, probably for that reason), how to recognise a mission that changes its amount or price in the text, and the category of a mission, which may follow from its icon.
 
 ### Filling gaps from the wiki
 
@@ -68,7 +81,7 @@ Not needed for now: the game itself gives every description and statistic of wha
 
 One page each for a ship or component, a trade good or ore, a faction, and your character. Item, station and faction names link to them. A ship's or component's page shows:
 
-1. Name, group and short description.
+1. Name, type, class and short description.
 2. Statistics as a table.
 3. What it needs, with a mark for what your character already has.
 4. Where it is sold: price, crystals, station, distance and age.
@@ -81,7 +94,7 @@ One pull request each:
 1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4.
 2. **Ships and equipment:** `item_details`, `station_info`, tables and API.
 3. **Pages** for ships, equipment, trade goods and ores.
-4. **Missions**, once the probe finds a way to read them.
+4. **Missions**, read from the Mission Board's window.
 
 `-s` (safe routes) and the ledger categories (Phase 5, step 3) follow, each on its own.
 
@@ -95,6 +108,6 @@ One pull request each:
 
 ## Open questions
 
-1. **Ship groups:** are Combat, General and Haulers the right three? Blair knows the ships best; the first version of the list is for Blair to correct.
+1. **Which type goes in which class:** the first version of the list is for Blair to correct, once the probe has collected the types.
 2. **Safe routes (`-s`):** below which standing do stations refuse docking or shoot? The game gives the standing, not the rule. To find out before `-s` is built.
 3. **Other characters' data:** each character has its own licences and standings. Pages follow the character chosen in the web UI, as the filters do.

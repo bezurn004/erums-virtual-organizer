@@ -567,7 +567,7 @@ ENTITY_STUBS = """
 function GetPlayerName() return "Rex Tester" end
 merch = {
   { itemid = 11, name = "Centaur", type = "ship", price = 9000, longdesc = "Armor: 9000|Cargo: 40" },
-  { itemid = 12, name = "Centaur MkII", type = "ship", price = 12000, longdesc = "Armor: 9500",
+  { itemid = 12, name = "Centaur MkII", type = "ship", price = 12000, desc = "Centaur Heavy Transport", longdesc = "Armor: 9500",
     neededlevels = { 0, 0, 0, 3, 0 } },
   { itemid = 9001, name = "Ferric Ore", type = "commodities", sortgroup = "ore", price = 10 },
 }
@@ -612,7 +612,7 @@ def test_probe_entities_writes_every_check(game):
     assert "items: 3 items for sale, 1 owned" in chat
     assert "factions: 3 of 3 standings read" in chat
     assert "licences: licences 1/2/3/4/5, 2 achievements" in chat
-    assert "missions: 2 missions read, the game counts 2" in chat
+    assert "missions: Mission Board not found (the game's own count" in chat
     assert "Added to settings/<character>/system4773notes.txt" in chat
     assert "About faction" not in chat  # details only go to the file
 
@@ -620,6 +620,7 @@ def test_probe_entities_writes_every_check(game):
     assert "TYPE ship: 2 items" in saved
     assert "itemid 2, longdesc 2, name 2, neededlevels 1, price 2, type 2" in saved
     assert 'EXAMPLE 2 of ship: "Centaur MkII"' in saved
+    assert 'SHIP "Centaur MkII": "Centaur Heavy Transport"' in saved
     assert "neededlevels (table) = [0,0,0,3,0]" in saved
     assert "GetItemFullDesc(info): 1 value: " in saved
     assert 'CanUseMerchandise(info): 2 values: false, ["Trade 3"]' in saved
@@ -653,13 +654,13 @@ def test_probe_entities_asks_for_a_missing_mission_list(game):
         "later, missions = missions, {}; function RequestMissionList() missions = later end"
     )
     chat = "\n".join(run(game, "probe", "missions"))
-    assert "0 missions read, the game counts 0" in chat and "looking again" in chat
+    assert "says 0)" in chat and "looking again" in chat
     chat = "\n".join(run_lua(game, "fire_timers()"))
-    assert "missions, asked again: 2 missions read, the game counts 2" in chat
+    assert "missions, asked again: Mission Board not found" in chat and "says 2)" in chat
     assert '[2] name="Trade Guild" category=5' in game.eval("notes[4773]")
     # Separate values instead of a table are kept too.
     game.execute('function GetAvailableMissionInfo(i) return "Patrol " .. i, 3 end')
-    assert "2 missions read" in "\n".join(run(game, "probe", "missions"))
+    run(game, "probe", "missions")
     assert '[2] name="Patrol 2"' in game.eval("notes[4773]")
 
 
@@ -673,9 +674,15 @@ def test_probe_entities_reads_the_mission_board_window(game):
     PDAMissionBoardTab = { kind = "vbox", kids = { { kind = "listbox", kids = rows } } }
     local function box(...) return { kind = "vbox", kids = { ... } } end
     local label = { kind = "label", title = "Missions Available: 115" }
-    local list = { kind = "list", "Trade Guild", "Border Patrol" }
+    local function text(title) return { kind = "label", title = title } end
+    local icon = { kind = "label", image = "images/mission_trade.png" }
+    local list = { kind = "list", value = "1", kids = {
+      box(box(icon, box(text("Trading Guild"), text("  Mixed jobs")))),
+      box(box(box(text("Steel Forge"), text("  High grade steel")), box(text("Odia Mining\\nOdia C-2")))),
+    } }
+    local filter = { kind = "list", value = "2", "All", "Local", "General" }
     local chat = { kind = "multiline", value = "<Someone> any good missions?" }
-    StationDialog = box(chat, box(box(list, box(box(box(label))))))
+    StationDialog = box(chat, box(box(filter, list, box(box(box(label))))))
     iup = {
       GetType = function(node) return node.kind end,
       GetNextChild = function(node, child)
@@ -685,7 +692,8 @@ def test_probe_entities_reads_the_mission_board_window(game):
       end,
     }
     """)
-    run(game, "probe", "missions")
+    chat = "\n".join(run(game, "probe", "missions"))
+    assert "missions: 2 missions read from the Mission Board" in chat and "looking" not in chat
     saved = game.eval("notes[4773]")
     assert "GetNumAvailableMissions(3) = 2" in saved
     assert 'GetAvailableMissionInfo(1, 3): 1 value: {"name":"Patrol"}' in saved
@@ -694,7 +702,9 @@ def test_probe_entities_reads_the_mission_board_window(game):
     assert "StationCommerceWelcomeTab: nil" in saved
     assert "Hi <me>" in saved and "Rex" not in saved
     assert "StationTabPDA: nil" in saved and "board found" in saved
-    assert 'list: 1="Trade Guild", 2="Border Patrol", rows=2' in saved
+    assert 'category shown: "Local", missions: 2' in saved
+    assert '[1] image "images/mission_trade.png" | "Trading Guild" | "Mixed jobs"' in saved
+    assert '[2] "Steel Forge" | "High grade steel" | "Odia Mining\\\nOdia C-2"' in saved
     assert "Someone" not in saved  # the rest of the station window stays out
 
 

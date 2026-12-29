@@ -61,5 +61,15 @@ The board read in recheck 2 was an empty copy, probably the one for flying. The 
 1. Dock and open the Mission Board so the list shows. Type `/evod probe missions`. **Expect:** the `missions:` line ends in `board window found`.
 2. Upload `system4773notes.txt` to the project chat, whatever the line says.
 
+Results: [x]
+   - 1: the count still said 0 missions, but the board was found and its missions are in the file (113 rows with the category All). Pattern 30.
+
+### Recheck 4 (optional): the full mission list and ship types
+
+The chat line now counts the missions read from the board, and the file lists all of them. It also lists the short description of every ship the station sells.
+
+1. At a station that sells many ships, open the Mission Board with the category All. Type `/evod probe entities`. **Expect:** the `missions:` line starts with about the number the board shows.
+2. Upload `system4773notes.txt` to the project chat.
+
 Results: [ ]
    - 1:

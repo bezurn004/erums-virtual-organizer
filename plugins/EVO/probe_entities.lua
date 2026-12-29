@@ -226,6 +226,10 @@ local function check_items(add)
 			if count_fields(info) > count_fields(best) then best = info end
 		end
 		groups.write(add, "    ")
+		-- A ship's short description names its type: "Vulture Light Fighter".
+		if kind == "ship" then
+			for _, info in ipairs(list) do add("    SHIP " .. show(info.name) .. ": " .. show(info.desc)) end
+		end
 		-- The first item, and the one with the most fields: a plain ship and
 		-- one with licence needs can differ.
 		for i, info in ipairs(best == list[1] and { best } or { list[1], best }) do
@@ -444,6 +448,51 @@ local function window_texts(add, name, get)
 	add("    " .. nodes .. " parts (" .. table.concat(found, ", ") .. "), " .. texts .. " with text")
 end
 
+-- The missions on the board: one row per child of its list, with the name, a
+-- short description and, for missions of other stations, the place. The list
+-- shows only the category chosen above it, so that is written too.
+local function board_missions(add, board)
+	local category, rows = nil, {}
+	local function collect(node, row, depth)
+		for _, key in ipairs({ "title", "image" }) do
+			local ok, value = try(function() return node[key] end)
+			if ok and type(value) == "string" and value ~= "" then
+				row[#row + 1] = (key == "image" and "image " or "") .. show((value:gsub("^%s+", "")), 300)
+			end
+		end
+		if depth < 10 then
+			each_child(node, function(child)
+				collect(child, row, depth + 1)
+				return false
+			end)
+		end
+	end
+	local function visit(node, depth)
+		local _, kind = try(function() return iup.GetType(node) end)
+		if kind == "list" then
+			-- The category box has texts of its own; the mission list has rows.
+			local _, chosen = try(function() return node.value end)
+			local ok, text = try(function() return node[tonumber(chosen)] end)
+			if ok and category == nil and type(text) == "string" then category = text end
+			each_child(node, function(child)
+				local row = {}
+				collect(child, row, 0)
+				if #row > 0 then rows[#rows + 1] = table.concat(row, " | ") end
+				return false
+			end)
+		elseif depth < 20 then
+			each_child(node, function(child)
+				visit(child, depth + 1)
+				return false
+			end)
+		end
+	end
+	visit(board, 0)
+	add("  category shown: " .. show(category) .. ", missions: " .. #rows)
+	for i, row in ipairs(rows) do add("    [" .. i .. "] " .. row) end
+	return #rows
+end
+
 local function station_board(add)
 	for _, window in ipairs(entities.STATION_WINDOWS) do
 		local ok, root = try(window[2])
@@ -453,12 +502,11 @@ local function station_board(add)
 			local board, seen = find_board(root)
 			add("  " .. window[1] .. ": searched " .. seen .. " parts, board " .. (board and "found" or "not found"))
 			if board then
-				window_texts(add, "board in " .. window[1], function() return board end)
-				return true
+				return board_missions(add, board)
 			end
 		end
 	end
-	return false
+	return nil
 end
 
 -- The first entries of the station's log, masked: it may hold players' chat.
@@ -544,8 +592,8 @@ local function check_missions(add)
 	local board = station_board(add)
 	add("--- Station log ---")
 	station_log(add)
-	return #list .. " missions read, the game counts " .. show(n) ..
-		", board window " .. (board and "found" or "not found"), #list
+	return (board and (board .. " missions read from the Mission Board") or "Mission Board not found") ..
+		" (the game's own count, which does not work, says " .. show(n) .. ")", #list + (board or 0)
 end
 
 entities.CHECKS = {

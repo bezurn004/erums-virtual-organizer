@@ -35,12 +35,12 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 - [x] Item classes: `GetInventoryItemClassType` and `GetInventoryItemClassSubType` (pattern 22).
 - [x] Factions and standings, including UIT corporations: `GetFactionInfo`, `GetPlayerFactionStanding` (pattern 23).
 - [x] Licences and achievements: `GetLicenseLevel`, `GetNumAccomplishments` and the `GetAccomplishment...` calls (pattern 24).
-- [ ] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)). The documented calls give 0 missions (pattern 26); reading the board's window is being tested. The welcome text and missions you take can be read (patterns 27 and 28).
+- [x] Missions and the station's story text ([station-view.md](../../specs/station-view.md#probe)). The documented calls give 0 missions (pattern 26), but the Mission Board's window can be read (pattern 30), as can the welcome text and missions you take (patterns 27 and 28).
 - [x] The events that come with ship purchases, mission payouts and `/givemoney`. Patterns 25 and 27. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 2. Capture and store
 
-- [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md); missions still missing.
+- [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md), waiting for Blair's review.
 - [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)).
 - [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking.
 - [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
