@@ -47,18 +47,50 @@ All at Corvus Hold (Odia M-14), 2026-12-29. The list includes ships the characte
 | [x] | Warthog MkIII | Warthog Small Attack Ship (Cargo Transport Variant) |
 | [x] | Warthog MkIV | Warthog Small Attack Ship (Armored Variant) |
 
-## Still to find
+## Still to find (37)
 
-The families are from the [wiki's ship page](https://vo-wiki.com/wiki/Ships); the variants of the Prometheus from [its own page](https://vo-wiki.com/wiki/Prometheus). The wiki's full table of variants could not be read yet, so this list is incomplete.
+From the wiki's [table of ships](https://vo-wiki.com/wiki/General_ships_table), copied by Blair on 2026-12-29. It has 72 ships; 35 of them are in the list above. The other three seen (two Anniversary Editions and the Camo Edition) are not in the table, so expect more special editions.
 
-| Seen | Ship | Where to look |
+The maker is a hint for where to look first, not a promise: the table does not say which stations sell a ship.
+
+| Seen | Maker | Ship |
 |---|---|---|
-| [ ] | Ragnarok (the basic model; MkII and MkIII are seen) | Not known |
-| [ ] | Marauder, other variants | Not known |
-| [ ] | Valkyrie, all variants | Itani stations |
-| [ ] | Prometheus MkI, MkII, MkIII and SkyCommand | Serco stations; needs Serco standing |
-| [ ] | Raptor | TPG stations |
-| [ ] | Raptor UDV | UIT stations |
-| [ ] | Special versions by other corporations and nations | Their own stations, as with the Corvus ships |
+| [ ] | Aeolus | Behemoth Light |
+| [ ] | Axia | EC-101 MkII |
+| [ ] | Axia | Guardian Wraith (the wiki calls the Wraith phased out) |
+| [ ] | Axia | Marauder MkII |
+| [ ] | BioCom | Vulture XT |
+| [ ] | Itani | Valkyrie |
+| [ ] | Itani | Valkyrie Vigilant (IDF) |
+| [ ] | Itani | Valkyrie Rune |
+| [ ] | Itani | Valkyrie Vengeance |
+| [ ] | Itani | Valkyrie X-1 (prototype) |
+| [ ] | Itani | Centurion Itani Border Guardian |
+| [ ] | Orion | Centurion Rev C |
+| [ ] | Orion | Hornet Convoy Guardian |
+| [ ] | Serco | Prometheus |
+| [ ] | Serco | Prometheus MkII |
+| [ ] | Serco | Prometheus MkIII |
+| [ ] | Serco | SkyCommand Prometheus |
+| [ ] | Serco | Vulture Guardian |
+| [ ] | TPG | Atlas B |
+| [ ] | TPG | Atlas X |
+| [ ] | TPG | Marauder B |
+| [ ] | TPG | Marauder X |
+| [ ] | TPG | Raptor |
+| [ ] | TPG | Raptor MkII |
+| [ ] | TPG | Raptor UDV |
+| [ ] | Tunguska | Centaur Aggresso |
+| [ ] | Tunguska | Mineral Marauder |
+| [ ] | UIT | Marauder |
+| [ ] | Valent | EC-101 Type B |
+| [ ] | Valent | Marauder Rev B |
+| [ ] | No maker named | Behemoth Heavy Miner |
+| [ ] | No maker named | Behemoth Heavy Miner MkII |
+| [ ] | No maker named | Behemoth XC |
+| [ ] | No maker named | Centurion Superlight |
+| [ ] | No maker named | EC-88 |
+| [ ] | No maker named | Ragnarok |
+| [ ] | No maker named | Warthog Territorial Defender |
 
-Left out: the Wraith (phased out), ships only computer pilots fly (Capella, Heavy Assault Cruiser), and capital ships (Trident, Teradon), until we know how they are obtained.
+Left out: ships only computer pilots fly (Capella, Heavy Assault Cruiser) and capital ships (Trident, Teradon), until we know how they are obtained.
