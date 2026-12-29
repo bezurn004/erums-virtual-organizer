@@ -71,5 +71,5 @@ The chat line now counts the missions read from the board, and the file lists al
 1. At a station that sells many ships, open the Mission Board with the category All. Type `/evod probe entities`. **Expect:** the `missions:` line starts with about the number the board shows.
 2. Upload `system4773notes.txt` to the project chat.
 
-Results: [ ]
-   - 1:
+Results: [x]
+   - 1: This now shows 99 missions with the command `/evod probe entities` which matches the number of missions on the in-game board
