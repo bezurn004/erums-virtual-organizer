@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** plugin, protocol, back end (database, API), web UI
 - **Roadmap:** Core [Phase 5](../epics/core/phase-5.md), steps 2 to 4
-- **Status:** Draft, 2026-12-29
+- **Status:** Draft, 2026-12-29. Character and factions are built (0.12.0); the rest waits for Blair's review
 
 ## Goal
 
@@ -19,7 +19,7 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 |---|---|---|
 | `item_details` | After docking, for item types not yet sent since the plugin loaded | `items`: `[{item_type_id, name, kind, sortgroup, desc, extendeddesc, longdesc, volume, mass, icon}]` |
 | `station_info` | Once per docking, fixed stations only | `station_id`; `gear`: `[{item_type_id, buy_price, buy_crystals, locally_produced, neededlevels, prereqs}]`. Missions get a message of their own, see [Missions](#missions) |
-| `character` | Entering the game and docking, when something changed since the last one | `faction_id`; `licences`: `[{licence, level, xp, xp_next}]`; `standings`: `[{faction_id, standing}]`; `achievements`: `[{type, level, name, title, category, progress, goal}]` |
+| `character` | Entering the game and docking, when something changed since the last one | See [protocol v4](../protocol.md#protocol-v4-character-phase-5) (built in 0.12.0) |
 
 - **Why the texts are separate:** a station sells about 100 ships and components, and their descriptions come to roughly 100 kB. Sending them once per session keeps each docking small.
 - `kind` is the game's merch type (`ship`, `lightweapon`, `heavyweapon`, `turretweapon`, `battery`). Trade goods and ores are sent in `item_details` too, for their descriptions.
@@ -33,13 +33,14 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 | `gear` | `item_type_id` | Ships and equipment: name, kind, `sortgroup`, short description, story text, statistics, volume, mass, first and last seen |
 | `gear_offers` | `station_id`, `item_type_id`, `observed_at` | Price, crystal price, licence levels and other requirements at that station. A new row only when one of them changes; `last_seen_at` moves otherwise |
 | `factions` | `faction_id` | Short name, full name, description |
-| `character_licences` | `char`, `licence`, `observed_at` | Level, experience, experience for the next level |
-| `character_standings` | `char`, `faction_id`, `observed_at` | Raw standing |
+| `character_licences` | `char`, `licence`, `observed_at` | Level, experience, and the experience the current and the next level take |
+| `character_standings` | `char`, `faction_id`, `observed_at` | Raw standing and the game's word for it |
 | `character_achievements` | `char`, `type` | Level, name, title, category, progress, goal; the latest only |
 
 - **One table for ships and equipment:** they have the same fields in the game, so two tables would repeat every query. `kind` tells them apart, and each kind still gets its own page.
 - `commodities` stays as it is and gains a `description`.
 - **Requirements belong to the offer, not the item.** The Atlas MkII sold at Pelatus O-15 asks for standing with Ineubis, the owner of that station, so another station probably asks for its own faction. To check with a second station's data.
+- **A station's faction** is the number the game gave when you docked there, else the seed list's name.
 - **Licences and standings keep their history:** one row per change is little data, and it lets the ledger and the Missions epic show what a mission did.
 - When the newest `station_info` of a station leaves out an item, the station no longer sells it.
 
@@ -114,7 +115,7 @@ One page each for a ship or component, a trade good or ore, a faction, and your 
 
 One pull request each:
 
-1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4.
+1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4. Built in 0.12.0.
 2. **Ships and equipment:** `item_details`, `station_info`, tables and API.
 3. **Pages** for ships, equipment, trade goods and ores.
 4. **Missions**, read from the Mission Board's window.

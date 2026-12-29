@@ -10,14 +10,19 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, desc, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from evo import ids
 from evo.analysis import markets, routes
 from evo.db.schema import (
+    character_achievements,
+    character_licences,
+    character_standings,
     characters,
     commodities,
     crystal_changes,
+    factions,
     inventory_items,
     inventory_snapshots,
     latest_prices,
@@ -455,4 +460,110 @@ async def ledger_data(
             "net_crystals": sum(p.crystals_change for p in paid),
         },
         "transactions": entries,
+    }
+
+
+# Character and factions (Phase 5) --------------------------------------------
+
+# The game's licence numbers (api-findings pattern 24).
+LICENCE_NAMES = {
+    1: "Combat",
+    2: "Light Weapons",
+    3: "Heavy Weapons",
+    4: "Trading/Commerce",
+    5: "Mining",
+}
+
+
+def shown_standing(raw: int) -> int:
+    """The number the game shows for a standing: -1000 to 1000 (pattern 23)."""
+    return raw * 2000 // 65535 - 1000
+
+
+async def _newest(conn: AsyncConnection, table, key: str, char: str | None) -> list:
+    q = (
+        select(table)
+        .where(table.c.char == char)
+        .ext(distinct_on(table.c[key]))
+        .order_by(table.c[key], desc(table.c.observed_at))
+    )
+    return list((await conn.execute(q)).all())
+
+
+async def factions_data(conn: AsyncConnection, char: str | None) -> list[dict]:
+    """Every faction with the character's standing, and how many stations it has."""
+    known = {r.faction_id: r for r in (await conn.execute(select(factions))).all()}
+    standings = {
+        r.faction_id: r for r in await _newest(conn, character_standings, "faction_id", char)
+    }
+    names = {r.name: r.faction_id for r in known.values()}
+    counts: dict[int, int] = {}
+    for s in (await conn.execute(select(stations.c.faction_id, stations.c.faction))).all():
+        owner = station_faction(s, names)
+        if owner is not None:
+            counts[owner] = counts.get(owner, 0) + 1
+    out = []
+    for fid in sorted(known.keys() | standings.keys()):
+        f, s = known.get(fid), standings.get(fid)
+        out.append(
+            {
+                "faction_id": fid,
+                "name": f.name if f else f"Faction {fid}",
+                "full_name": f.full_name if f else None,
+                "description": f.description if f else None,
+                "standing": shown_standing(s.standing) if s else None,
+                "standing_word": s.word if s else None,
+                "standing_since": _iso(s.observed_at) if s else None,
+                "stations": counts.get(fid, 0),
+            }
+        )
+    return out
+
+
+def station_faction(station, faction_ids: dict[str, int]) -> int | None:
+    """Who owns a station: the game's number once docked there, else the seed's name."""
+    if station.faction_id is not None:
+        return station.faction_id
+    return faction_ids.get(station.faction)
+
+
+async def character_data(conn: AsyncConnection, char: str | None) -> dict:
+    """Licences, standings and achievements, as the game last gave them."""
+    last = await last_event(conn, char, "character")
+    known = await factions_data(conn, char)
+    own = last.message["payload"].get("faction_id") if last else None
+    a = character_achievements
+    achievements = (
+        await conn.execute(select(a).where(a.c.char == char).order_by(a.c.category, a.c.name))
+    ).all()
+    return {
+        "char": char,
+        "checked_at": _iso(last.ts) if last else None,
+        "faction": next(
+            (f["full_name"] or f["name"] for f in known if f["faction_id"] == own), None
+        ),
+        "licences": [
+            {
+                "licence": r.licence,
+                "name": LICENCE_NAMES.get(r.licence, f"Licence {r.licence}"),
+                "level": r.level,
+                "xp": r.xp,
+                "xp_level": r.xp_level,
+                "xp_next": r.xp_next,
+            }
+            for r in await _newest(conn, character_licences, "licence", char)
+        ],
+        "standings": [f for f in known if f["standing"] is not None],
+        "achievements": [
+            {
+                "type": r.type,
+                "level": r.level,
+                "name": r.name,
+                "title": r.title,
+                "category": r.category,
+                "progress": r.progress,
+                "goal": r.goal,
+            }
+            for r in achievements
+        ],
     }

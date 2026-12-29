@@ -21,6 +21,11 @@
                         your account" lines: crystals (#41) and, since
                         0.11.0, credits alone (#63)
 
+  Phase 5 message (0.12.0, protocol v4):
+    character           licences, standings and achievements: entering the game,
+                        ENTERED_STATION, and PLAYER_UPDATE_FACTIONSTANDINGS
+                        while docked; only when something changed
+
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
   read leaves the field out.
@@ -145,11 +150,56 @@ local function system_list()
 	return list
 end
 
+-- The numbers in the game's FactionName table (api-findings pattern 23). 0 is
+-- "Unaligned", and numbers above 100 are not factions.
+local function faction_ids()
+	local list = {}
+	if type(FactionName) ~= "table" then return list end
+	pcall(function()
+		for id in pairs(FactionName) do
+			if type(id) == "number" and id >= 1 and id <= 100 then list[#list + 1] = id end
+		end
+	end)
+	table.sort(list)
+	return list
+end
+
+local function text(v)
+	if type(v) == "string" and v ~= "" then return v end
+	return nil
+end
+
+local function number(v)
+	if type(v) == "number" then return v end
+	return nil
+end
+
+local function faction_list()
+	local list = {}
+	local full = type(FactionNameFull) == "table" and FactionNameFull or {}
+	for _, id in ipairs(faction_ids()) do
+		local name = text(FactionName[id])
+		if name then
+			list[#list + 1] = {
+				faction_id = id,
+				name = name,
+				full_name = text(full[id]),
+				description = text(get(GetFactionInfo, id)),
+			}
+		end
+	end
+	return list
+end
+
 -- Built fresh on each connect and not kept in the outbox.
 function capture.BuildHello()
+	-- This may be another back end than before, or an updated one that now
+	-- accepts the character message: let the next docking send it again.
+	capture.character_sent = nil
 	return EVO.json.encode(envelope("hello", {
 		plugin_version = EVO.version,
 		systems = system_list(),
+		factions = faction_list(),
 	}))
 end
 
@@ -261,6 +311,93 @@ function capture.Snapshot(reason)
 		sellable = sellable_list(),
 		desired = desired_list(),
 	})
+end
+
+-- character ---------------------------------------------------------------
+
+-- The five licences by number: combat, light weapons, heavy weapons, trade,
+-- mining (api-findings pattern 24). The second result is all experience added
+-- up. xp_level is what the current level took, so progress can be shown.
+local function licence_list()
+	local list, total = {}, 0
+	for id = 1, 5 do
+		local level = number(get(GetLicenseLevel, id))
+		if level then
+			local xp, xp_next
+			pcall(function() xp, xp_next = GetSkillLevel(id) end)
+			xp, xp_next = number(xp), number(xp_next)
+			total = total + (xp or 0)
+			list[#list + 1] = {
+				licence = id,
+				level = level,
+				xp = xp,
+				xp_level = level > 0 and number(get(GetLicenseRequirement, level)) or 0,
+				xp_next = xp_next,
+			}
+		end
+	end
+	return list, total
+end
+
+local function standing_list()
+	local list = {}
+	for _, id in ipairs(faction_ids()) do
+		local standing = number(get(GetPlayerFactionStanding, id))
+		if standing then
+			list[#list + 1] = {
+				faction_id = id,
+				standing = standing,
+				word = text(get(factionfriendlyness, standing)), -- "Admire"
+			}
+		end
+	end
+	return list
+end
+
+local function achievement_list()
+	local list = {}
+	local id = get(GetCharacterID) -- needed by the calls, never sent
+	local n = id and number(get(GetNumAccomplishments, id)) or 0
+	for i = 1, math.min(n, 500) do
+		local kind, level
+		pcall(function() kind, level = GetAccomplishmentType(i, id) end)
+		if number(kind) and number(level) then
+			local progress, goal
+			pcall(function() progress, goal = GetAccomplishmentLevels(i) end)
+			list[#list + 1] = {
+				type = kind,
+				level = level,
+				name = text(get(GetAccomplishmentName, kind, level)),
+				title = text(get(GetAccomplishmentTitle, kind, level)),
+				category = text(get(GetAccomplishmentCategory, kind, level)),
+				progress = number(progress),
+				goal = number(goal),
+			}
+		end
+	end
+	return list
+end
+
+-- Sends the character's licences, standings and achievements when they differ
+-- from the last ones sent. at_login: GUESS, the game may not have them yet when
+-- PLAYER_ENTERED_GAME fires, so nothing is sent while there is no experience
+-- at all; docking sends them in any case.
+function capture.Character(at_login)
+	local licences, xp = licence_list()
+	local standings = standing_list()
+	if #licences == 0 and #standings == 0 then return nil end
+	if at_login and xp == 0 then return nil end
+	local payload = {
+		faction_id = number(get(GetPlayerFaction)),
+		licences = licences,
+		standings = standings,
+		achievements = achievement_list(),
+	}
+	local key = tostring(char_name()) .. EVO.json.encode(payload)
+	if key == capture.character_sent then return nil end
+	local line = emit("character", payload, 4)
+	if line then capture.character_sent = key end
+	return line
 end
 
 -- sector_changed ----------------------------------------------------------
@@ -631,6 +768,10 @@ function capture.listener:OnEvent(event, a, b, c)
 			capture.Docked()
 			capture.Snapshot("dock")
 			capture.Inventory("dock")
+			capture.Character()
+		elseif event == "PLAYER_UPDATE_FACTIONSTANDINGS" then
+			-- In space this fires with every kill: the next docking tells.
+			if dock() then capture.Character() end
 		elseif event == "STATION_UPDATE_PRICE" then
 			capture.Snapshot("price_update")
 		elseif event == "SECTOR_CHANGED" then
@@ -659,6 +800,7 @@ function capture.RegisterEvents()
 	for _, name in ipairs(capture.CHAT_EVENTS) do
 		pcall(RegisterEvent, capture.chat_listener, name)
 	end
+	pcall(RegisterEvent, capture.listener, "PLAYER_UPDATE_FACTIONSTANDINGS")
 	for _, name in ipairs({
 		"ENTERED_STATION", "STATION_UPDATE_PRICE", "SECTOR_CHANGED",
 		"INVENTORY_ADD", "INVENTORY_UPDATE", "INVENTORY_REMOVE",
@@ -675,6 +817,7 @@ function capture.Start()
 	capture.pending = {}
 	capture.unclaimed = {}
 	capture.Inventory("login")
+	pcall(capture.Character, true)
 end
 
 -- query context (protocol v2) -----------------------------------------------

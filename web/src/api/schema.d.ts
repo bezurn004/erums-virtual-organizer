@@ -282,10 +282,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/character": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Character
+         * @description Your licences, standings and achievements, as the game last showed them.
+         */
+        get: operations["character_character_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Factions
+         * @description Every faction, with your standing and its number of stations.
+         */
+        get: operations["factions_factions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factions/{faction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Faction
+         * @description One faction, with the stations it owns.
+         */
+        get: operations["faction_factions__faction_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AchievementEntry */
+        AchievementEntry: {
+            /** Type */
+            type: number;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string | null;
+            /** Title */
+            title: string | null;
+            /** Category */
+            category: string | null;
+            /** Progress */
+            progress: number | null;
+            /**
+             * Goal
+             * @description What the next level takes; 0 when there is none
+             */
+            goal: number | null;
+        };
         /**
          * AppliedFilters
          * @description The shared filters used for an answer (docs/specs/shared-filters.md).
@@ -325,6 +405,113 @@ export interface components {
              * @description Goods traded as cargo; false for the ship, weapons and equipment
              */
             trade_good: boolean;
+        };
+        /** CharacterResponse */
+        CharacterResponse: {
+            /** Char */
+            char: string | null;
+            /**
+             * Checked At
+             * @description When the plugin last saw a change; null until it has sent anything
+             */
+            checked_at: string | null;
+            /**
+             * Faction
+             * @description Your own nation
+             */
+            faction: string | null;
+            /** Licences */
+            licences: components["schemas"]["LicenceLevel"][];
+            /** Standings */
+            standings: components["schemas"]["FactionSummary"][];
+            /** Achievements */
+            achievements: components["schemas"]["AchievementEntry"][];
+        };
+        /** FactionDetail */
+        FactionDetail: {
+            /** Faction Id */
+            faction_id: number;
+            /** Name */
+            name: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Standing
+             * @description Your standing as the game shows it, -1000 to 1000; null until recorded
+             */
+            standing: number | null;
+            /**
+             * Standing Word
+             * @description The game's word for it, e.g. "Admire"
+             */
+            standing_word: string | null;
+            /**
+             * Standing Since
+             * @description When this standing was first recorded
+             */
+            standing_since: string | null;
+            /**
+             * Stations
+             * @description How many stations it owns, as far as known
+             */
+            stations: number;
+            /** Station List */
+            station_list: components["schemas"]["FactionStation"][];
+        };
+        /** FactionStation */
+        FactionStation: {
+            /** Station Id */
+            station_id: number | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Location
+             * @description Sector label as in game, e.g. "Deneb K-5"
+             */
+            location: string | null;
+            /**
+             * Dynamic Economy
+             * @description Stock and prices change with what players sell there
+             * @default false
+             */
+            dynamic_economy: boolean;
+            /** Station Type */
+            station_type: string | null;
+            /** Space */
+            space: string | null;
+        };
+        /** FactionSummary */
+        FactionSummary: {
+            /** Faction Id */
+            faction_id: number;
+            /** Name */
+            name: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Standing
+             * @description Your standing as the game shows it, -1000 to 1000; null until recorded
+             */
+            standing: number | null;
+            /**
+             * Standing Word
+             * @description The game's word for it, e.g. "Admire"
+             */
+            standing_word: string | null;
+            /**
+             * Standing Since
+             * @description When this standing was first recorded
+             */
+            standing_since: string | null;
+            /**
+             * Stations
+             * @description How many stations it owns, as far as known
+             */
+            stations: number;
         };
         /**
          * Filters
@@ -484,6 +671,30 @@ export interface components {
              * @description Crystals received less crystals spent
              */
             net_crystals: number;
+        };
+        /** LicenceLevel */
+        LicenceLevel: {
+            /** Licence */
+            licence: number;
+            /** Name */
+            name: string;
+            /** Level */
+            level: number;
+            /**
+             * Xp
+             * @description Experience in total
+             */
+            xp: number | null;
+            /**
+             * Xp Level
+             * @description The experience the current level took
+             */
+            xp_level: number | null;
+            /**
+             * Xp Next
+             * @description The experience the next level takes
+             */
+            xp_next: number | null;
         };
         /** Preferences */
         Preferences: {
@@ -1389,6 +1600,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    character_character_get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    factions_factions_get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    faction_factions__faction_id__get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path: {
+                faction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionDetail"];
                 };
             };
             /** @description Validation Error */

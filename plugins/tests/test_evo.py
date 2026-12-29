@@ -275,7 +275,7 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.11.1" in text
+    assert "EVO 0.12.0" in text
     for name in (
         "json.lua",
         "outbox.lua",
@@ -290,7 +290,7 @@ def test_all_files_load(game):
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.11.1"
+    assert lines[0] == "EVO 0.12.0"
     assert lines[1] == (
         "  Lua files loaded [7]: verbose check file status with '/evo status files'"
     )
@@ -794,7 +794,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.11.1"
+    assert lines[1] == "[EVO] EVO 0.12.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -999,12 +999,95 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.11.1"
+    assert hello["payload"]["plugin_version"] == "0.12.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
     ]
     assert hello["char"] == "Tester" and hello["v"] == 1
+
+
+CHARACTER_STUBS = (
+    ENTITY_STUBS
+    + """
+function GetPlayerName() return "Tester" end
+function PlayerInventoryPairs() return pairs({}) end
+function GetPlayerFaction() return 1 end
+function factionfriendlyness(s) return s > 40000 and "Admire" or "Neutral" end
+function GetLicenseRequirement(level) return level * 100 end
+function GetAccomplishmentTitle(kind, level) return "Miner title" end
+function GetAccomplishmentLevels(i) return 5, 10 end
+"""
+)
+
+
+def characters(ingest):
+    return [m for m in ingest.lines if m["type"] == "character"]
+
+
+def test_docking_sends_the_character_when_it_changed(live, ingest):
+    live.execute(CHARACTER_STUBS)
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: len(characters(ingest)) == 1 and outbox_count(live) == 0)
+    msg = characters(ingest)[0]
+    assert msg["v"] == 4
+    p = msg["payload"]
+    assert p["faction_id"] == 1
+    assert p["licences"][2] == {
+        "licence": 3,
+        "level": 3,
+        "xp": 30,
+        "xp_level": 300,
+        "xp_next": 1000,
+    }
+    assert p["standings"] == [
+        {"faction_id": 1, "standing": 65535, "word": "Admire"},
+        {"faction_id": 2, "standing": 0, "word": "Neutral"},
+        {"faction_id": 3, "standing": 32768, "word": "Neutral"},
+    ]
+    assert p["achievements"][0] == {
+        "type": 41,
+        "level": 1,
+        "name": "Miner 41",
+        "title": "Miner title",
+        "category": "Mining",
+        "progress": 5,
+        "goal": 10,
+    }
+    assert "345929" not in json.dumps(msg)  # the character ID stays in the game
+
+    # The same again sends nothing; a changed standing does.
+    live.globals().fire("ENTERED_STATION")
+    live.globals().fire("PLAYER_UPDATE_FACTIONSTANDINGS")
+    assert pump(live, lambda: ingest.types().count("docked") == 2 and outbox_count(live) == 0)
+    assert len(characters(ingest)) == 1
+    live.execute("standings[2] = 400")
+    live.globals().fire("PLAYER_UPDATE_FACTIONSTANDINGS")
+    assert pump(live, lambda: len(characters(ingest)) == 2 and outbox_count(live) == 0)
+
+
+def test_character_waits_for_docking_in_space_and_for_data_at_login(live, ingest):
+    live.execute(CHARACTER_STUBS + "function GetCurrentStationID() return 0 end")
+    live.globals().fire("PLAYER_UPDATE_FACTIONSTANDINGS")
+    assert live.eval("EVO.capture.sent.character") is None
+    live.execute("xp = { 0, 0, 0, 0, 0 }")
+    assert live.eval("EVO.capture.Character(true)") is None  # not loaded yet
+    live.execute("xp = { 0, 0, 0, 0, 7 }")
+    assert live.eval("EVO.capture.Character(true)") is not None
+
+
+def test_a_new_connection_sends_the_character_again(live, ingest):
+    live.execute(CHARACTER_STUBS)
+    assert live.eval("EVO.capture.Character()") is not None
+    assert live.eval("EVO.capture.Character()") is None
+    hello = json.loads(live.eval("EVO.capture.BuildHello()"))
+    assert hello["payload"]["factions"][1] == {
+        "faction_id": 2,
+        "name": "Serco",
+        "full_name": "Serco Dominion",
+        "description": "About faction 2",
+    }
+    assert live.eval("EVO.capture.Character()") is not None
 
 
 def test_docking_sends_docked_and_snapshot(live, ingest):

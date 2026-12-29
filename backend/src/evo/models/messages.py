@@ -5,6 +5,7 @@ Phase 2 types: transaction, inventory_snapshot, best_price.
 Protocol v2 (Phase 3) adds query: a question from a /evo command,
 answered on the connection and never stored. Events stay valid as v1.
 Protocol v3 (Phase 4) adds crystals: a payment that included crystals.
+Protocol v4 (Phase 5) adds character: licences, standings, achievements.
 Any other type gets a nack.
 """
 
@@ -14,9 +15,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 
-SUPPORTED_VERSIONS = (1, 2, 3)
+SUPPORTED_VERSIONS = (1, 2, 3, 4)
 QUERY_MIN_VERSION = 2
 CRYSTALS_MIN_VERSION = 3
+CHARACTER_MIN_VERSION = 4
 
 
 def _list_or_empty(value: Any) -> Any:
@@ -43,11 +45,20 @@ class SystemName(_Model):
     name: str
 
 
+class FactionInfo(_Model):
+    faction_id: int
+    name: str
+    full_name: str | None = None
+    description: str | None = None
+
+
 class HelloPayload(_Model):
     plugin_version: str
     game_version: str | None = None
     # The game's SystemNames table, used to check the seed list's system IDs.
     systems: Annotated[list[SystemName], LuaList] = Field(default_factory=list)
+    # The game's own list of factions, from plugin 0.12.0.
+    factions: Annotated[list[FactionInfo], LuaList] = Field(default_factory=list)
 
 
 class DockedPayload(_Model):
@@ -162,6 +173,38 @@ class CrystalsPayload(_Model):
     text: str | None = None  # the line itself; bytes that are not text as \ddd
 
 
+class Licence(_Model):
+    licence: int  # 1 combat, 2 light weapons, 3 heavy weapons, 4 trade, 5 mining
+    level: int
+    xp: int | None = None
+    xp_level: int | None = None  # the experience the current level took
+    xp_next: int | None = None  # the experience the next level takes
+
+
+class Standing(_Model):
+    faction_id: int
+    standing: int  # 0 to 65535; the game shows it as -1000 to 1000
+    word: str | None = None  # the game's word for it, e.g. "Admire"
+
+
+class Achievement(_Model):
+    type: int
+    level: int
+    name: str | None = None
+    title: str | None = None
+    category: str | None = None
+    progress: int | None = None
+    goal: int | None = None
+
+
+class CharacterPayload(_Model):
+    # Sent on docking and entering the game, when something changed.
+    faction_id: int | None = None  # the character's own nation
+    licences: Annotated[list[Licence], LuaList] = Field(default_factory=list)
+    standings: Annotated[list[Standing], LuaList] = Field(default_factory=list)
+    achievements: Annotated[list[Achievement], LuaList] = Field(default_factory=list)
+
+
 class _Envelope(_Model):
     v: int
     id: Annotated[str, Field(min_length=1, max_length=100)]
@@ -210,6 +253,11 @@ class Crystals(_Envelope):
     payload: CrystalsPayload
 
 
+class Character(_Envelope):
+    type: Literal["character"]
+    payload: CharacterPayload
+
+
 Message = Annotated[
     Hello
     | Docked
@@ -218,7 +266,8 @@ Message = Annotated[
     | Transaction
     | InventorySnapshot
     | BestPrice
-    | Crystals,
+    | Crystals
+    | Character,
     Field(discriminator="type"),
 ]
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
@@ -285,6 +334,8 @@ def parse_message(data: Any) -> Message | Query:
             return query_adapter.validate_python(data)
         if data.get("type") == "crystals" and data["v"] < CRYSTALS_MIN_VERSION:
             raise MessageError("crystals needs protocol v3", msg_id)
+        if data.get("type") == "character" and data["v"] < CHARACTER_MIN_VERSION:
+            raise MessageError("character needs protocol v4", msg_id)
         return message_adapter.validate_python(data)
     except ValueError as exc:
         first = exc.errors()[0] if hasattr(exc, "errors") else None

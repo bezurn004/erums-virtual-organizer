@@ -35,6 +35,11 @@ test("every page loads", async ({ page }) => {
   await expect(page.getByRole("table", { name: "stockpile" })).toContainText("Optics");
   await page.goto("/#/ledger?days=all");
   await expect(page.getByRole("table", { name: "transactions" })).toContainText("NanoFeed");
+  await page.goto("/#/character");
+  await expect(page.getByRole("table", { name: "licences" })).toContainText("2,613 of 7,750");
+  await page.getByRole("link", { name: "TPG Corporation" }).click();
+  await expect(page.getByRole("heading", { name: "TPG Corporation" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "faction stations" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

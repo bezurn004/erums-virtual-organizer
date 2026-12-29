@@ -263,6 +263,59 @@ preferences = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
+# Phase 5 (migration 0012) ---------------------------------------------------
+
+# The game's factions, from hello: nations, corporations, the Hive.
+factions = Table(
+    "factions",
+    metadata,
+    Column("faction_id", Integer, primary_key=True, autoincrement=False),
+    Column("name", Text, nullable=False),
+    Column("full_name", Text),
+    Column("description", Text),
+)
+
+# Licences and standings: one row per change, so the newest row is the current
+# value and the older ones show how it grew.
+character_licences = Table(
+    "character_licences",
+    metadata,
+    Column("char", Text, nullable=False),
+    Column("licence", Integer, nullable=False),  # 1 to 5, data.LICENCE_NAMES
+    Column("observed_at", DateTime(timezone=True), nullable=False),
+    Column("level", Integer, nullable=False),
+    Column("xp", Integer),
+    Column("xp_level", Integer),  # the experience the current level took
+    Column("xp_next", Integer),  # the experience the next level takes
+    PrimaryKeyConstraint("char", "licence", "observed_at"),
+)
+
+character_standings = Table(
+    "character_standings",
+    metadata,
+    Column("char", Text, nullable=False),
+    Column("faction_id", Integer, nullable=False),
+    Column("observed_at", DateTime(timezone=True), nullable=False),
+    Column("standing", Integer, nullable=False),  # 0 to 65535
+    Column("word", Text),  # the game's word for it
+    PrimaryKeyConstraint("char", "faction_id", "observed_at"),
+)
+
+# Achievements: the newest list only.
+character_achievements = Table(
+    "character_achievements",
+    metadata,
+    Column("char", Text, nullable=False),
+    Column("type", Integer, nullable=False),
+    Column("level", Integer, nullable=False),
+    Column("name", Text),
+    Column("title", Text),
+    Column("category", Text),
+    Column("progress", BigInteger),
+    Column("goal", BigInteger),
+    PrimaryKeyConstraint("char", "type"),
+)
+
 # Views. Kept in their own MetaData so Alembic does not try to create them
 # as tables; migration 0002 creates them.
 views = MetaData()

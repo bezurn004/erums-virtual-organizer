@@ -1,6 +1,6 @@
 # Core epic: market data and analysis
 
-- **Status:** Phases 0–4 complete; Phase 5 is next.
+- **Status:** Phases 0–4 complete; Phase 5 is in progress.
 - **Focus decision:** [0007](../../decisions/0007-trading-first.md) (trading first)
 
 ## Goal

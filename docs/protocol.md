@@ -77,6 +77,16 @@ v3 adds one type, `crystals`, for the payments the game announces: crystals, its
 
 A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time, and counts the credits once. The plugin leaves a payment the game gave no transaction for out of the next transaction's `credits_change`.
 
+## Protocol v4: character (Phase 5)
+
+v4 adds one type, `character`. Only this type is sent as `"v": 4`; the server accepts v1 to v4, and nacks a `character` with a lower version. An older server nacks it, so the plugin drops it and nothing else is lost; the next connection sends it again.
+
+| `type` | When | Payload |
+|---|---|---|
+| `character` | Entering the game, `ENTERED_STATION`, and `PLAYER_UPDATE_FACTIONSTANDINGS` while docked, when something changed since the last one sent; once more after each new connection | `faction_id` (your nation); `licences`: `[{`**`licence`**`, `**`level`**`, xp, xp_level, xp_next}]`, `licence` 1 to 5 = combat, light weapons, heavy weapons, trade, mining, `xp` the total, `xp_level` and `xp_next` the totals the current and next level take; `standings`: `[{`**`faction_id`**`, `**`standing`**`, word}]`, `standing` the game's raw number (0 to 65535), `word` its word for it; `achievements`: `[{`**`type`**`, `**`level`**`, name, title, category, progress, goal}]` |
+
+`hello` gains `factions`: `[{`**`faction_id`**`, `**`name`**`, full_name, description}]`, the game's own list. It stays v1, as an added optional field.
+
 ## Server reply
 
 One line per message, in order: `{"ack": "<id>"}`, or `{"nack": "<id>", "error": "<reason>"}` for an invalid message, or `{"reply": "<id>", "lines": [...]}` for a query. A nacked message is dropped by the plugin, not retried; ingest logs it. If the server cannot store a message (for example the database is down), it sends no reply and closes the connection, so the plugin keeps the message and sends it again later.
@@ -95,3 +105,4 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 | 3 | 2026-12-23 | Plugin and back end 0.8.0: `crystals`. Other events stay v1 and queries v2; the server accepts all three. |
 | 1, 2 | 2026-12-27 | Plugin and back end 0.10.0: `dock_kind`, `ship_type`, `dynamic_economy` in `docked`, `dock_kind` in `station_snapshot` and the query context, `sector_id` in `transaction`. No bump: added optional fields. |
 | 3 | 2026-12-28 | Plugin and back end 0.11.0: `crystals` is also sent for credits alone, with `crystals_change` 0. No bump: the fields are the same, and an older server ignores these lines. |
+| 4 | 2026-12-29 | Plugin and back end 0.12.0: `character`, and `factions` in `hello` (which stays v1). The server accepts v1 to v4. |
