@@ -40,6 +40,7 @@ LIVE_TYPES = {
     "best_price",
     "sector_changed",
     "crystals",
+    "character",
 }
 
 

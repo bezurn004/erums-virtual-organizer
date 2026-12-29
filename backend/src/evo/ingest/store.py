@@ -11,16 +11,20 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from evo import config, ids, seed
 from evo.db.schema import (
     best_price_observations,
+    character_achievements,
+    character_licences,
+    character_standings,
     characters,
     commodities,
     crystal_changes,
     desired_items,
+    factions,
     inventory_items,
     inventory_snapshots,
     price_observations,
@@ -34,6 +38,7 @@ from evo.db.schema import (
 )
 from evo.models.messages import (
     BestPrice,
+    Character,
     Crystals,
     Docked,
     Hello,
@@ -96,6 +101,8 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _best_price(conn, msg)
         case Crystals():
             await _crystals(conn, msg)
+        case Character():
+            await _character(conn, msg)
     return True
 
 
@@ -108,6 +115,7 @@ async def _hello(conn: AsyncConnection, msg: Hello, seed_dir: Path) -> None:
     A wrong system ID is corrected, and the stations not yet docked at in
     that system are placed again with the right sector and station IDs.
     """
+    await _factions(conn, msg)
     game = {s.system_id: s.name for s in msg.payload.systems}
     if not game:
         return
@@ -165,6 +173,63 @@ async def _hello(conn: AsyncConnection, msg: Hello, seed_dir: Path) -> None:
         .where(systems.c.system_id.in_(list(game)), systems.c.confirmed_at.is_(None))
         .values(confirmed_at=now)
     )
+
+
+async def _factions(conn: AsyncConnection, msg: Hello) -> None:
+    """The game's factions. A text the game left out keeps its stored value."""
+    for f in msg.payload.factions:
+        new = {"name": f.name, "full_name": f.full_name, "description": f.description}
+        await conn.execute(
+            insert(factions)
+            .values(faction_id=f.faction_id, **new)
+            .on_conflict_do_update(
+                index_elements=["faction_id"],
+                set_={k: v for k, v in new.items() if v is not None},
+            )
+        )
+
+
+# character -----------------------------------------------------------------
+
+
+async def _add_changes(conn, table, key: str, char: str, at: datetime, rows: list[dict]) -> None:
+    """Add the rows that differ from the character's newest ones."""
+    newest = (
+        select(table)
+        .where(table.c.char == char)
+        .ext(distinct_on(table.c[key]))
+        .order_by(table.c[key], table.c.observed_at.desc())
+    )
+    before = {r[key]: r for r in (await conn.execute(newest)).mappings()}
+    for row in rows:
+        old = before.get(row[key])
+        if old is not None and all(old[k] == v for k, v in row.items()):
+            continue
+        values = {k: v for k, v in row.items() if k != key}
+        await conn.execute(
+            insert(table)
+            .values(char=char, observed_at=at, **row)
+            .on_conflict_do_update(index_elements=["char", key, "observed_at"], set_=values)
+        )
+
+
+async def _character(conn: AsyncConnection, msg: Character) -> None:
+    p, at = msg.payload, _time(msg.ts)
+    licences = [i.model_dump(include=set(_LICENCE_FIELDS)) for i in p.licences]
+    await _add_changes(conn, character_licences, "licence", msg.char, at, licences)
+    standings = [i.model_dump(include={"faction_id", "standing", "word"}) for i in p.standings]
+    await _add_changes(conn, character_standings, "faction_id", msg.char, at, standings)
+    for a in p.achievements:
+        row = a.model_dump(include=set(_ACHIEVEMENT_FIELDS))
+        await conn.execute(
+            insert(character_achievements)
+            .values(char=msg.char, **row)
+            .on_conflict_do_update(index_elements=["char", "type"], set_=row)
+        )
+
+
+_LICENCE_FIELDS = ("licence", "level", "xp", "xp_level", "xp_next")
+_ACHIEVEMENT_FIELDS = ("type", "level", "name", "title", "category", "progress", "goal")
 
 
 # docked ------------------------------------------------------------------

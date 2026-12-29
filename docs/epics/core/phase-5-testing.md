@@ -73,3 +73,20 @@ The chat line now counts the missions read from the board, and the file lists al
 
 Results: [x]
    - 1: This now shows 99 missions with the command `/evod probe entities` which matches the number of missions on the in-game board
+
+## Your character and the factions (0.12.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build` (it changes the database), double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.12.0`.
+
+1. Dock anywhere and open http://127.0.0.1:8000/#/character. **Expect:** the five licences, with the same levels and experience as the Licences part of your character screen in game.
+2. Compare Faction standing with the game's screen. **Expect:** the same numbers and words for every faction.
+3. Compare Achievements with your accomplishments in game. **Expect:** the same list.
+4. Open the Factions page and choose a faction. **Expect:** its story, your standing and its stations. Say if a station is under the wrong faction.
+5. Do something that raises a licence or a standing (a mission, some mining, a few kills), then dock. **Expect:** the Character page follows by itself.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:

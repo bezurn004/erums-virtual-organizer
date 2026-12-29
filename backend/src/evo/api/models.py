@@ -281,3 +281,55 @@ class StateResponse(BaseModel):
     cargo_used: int | None
     cargo: list[CargoItem] = Field(description="Goods in your ship, from the newest inventory")
     inventory_at: str | None
+
+
+class FactionSummary(BaseModel):
+    faction_id: int
+    name: str
+    full_name: str | None
+    description: str | None
+    standing: int | None = Field(
+        description="Your standing as the game shows it, -1000 to 1000; null until recorded"
+    )
+    standing_word: str | None = Field(description='The game\'s word for it, e.g. "Admire"')
+    standing_since: str | None = Field(description="When this standing was first recorded")
+    stations: int = Field(description="How many stations it owns, as far as known")
+
+
+class FactionStation(StationRef):
+    station_type: str | None
+    space: str | None
+
+
+class FactionDetail(FactionSummary):
+    station_list: list[FactionStation]
+
+
+class LicenceLevel(BaseModel):
+    licence: int
+    name: str
+    level: int
+    xp: int | None = Field(description="Experience in total")
+    xp_level: int | None = Field(description="The experience the current level took")
+    xp_next: int | None = Field(description="The experience the next level takes")
+
+
+class AchievementEntry(BaseModel):
+    type: int
+    level: int
+    name: str | None
+    title: str | None
+    category: str | None
+    progress: int | None
+    goal: int | None = Field(description="What the next level takes; 0 when there is none")
+
+
+class CharacterResponse(BaseModel):
+    char: str | None
+    checked_at: str | None = Field(
+        description="When the plugin last saw a change; null until it has sent anything"
+    )
+    faction: str | None = Field(description="Your own nation")
+    licences: list[LicenceLevel]
+    standings: list[FactionSummary]
+    achievements: list[AchievementEntry]

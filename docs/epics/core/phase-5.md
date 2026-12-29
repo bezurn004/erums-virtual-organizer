@@ -1,7 +1,7 @@
 # Core epic, Phase 5: entity data and pages
 
 - **Epic:** [Core: market data and analysis](README.md)
-- **Status:** Next. [Phase 4](phase-4.md) is finished. [Phase 6](phase-6.md) (station pages) builds on it.
+- **Status:** In progress since 2026-12-29 ([tests](phase-5-testing.md)). [Phase 4](phase-4.md) is finished. [Phase 6](phase-6.md) (station pages) builds on it.
 
 Tick items here as they are finished. Each phase ends with an **exit check**.
 
@@ -41,8 +41,8 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 ### 2. Capture and store
 
 - [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md), waiting for Blair's review.
-- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)).
-- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking.
+- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0).
+- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences are done (0.12.0).
 - [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
 
 ### 3. Use the new data in what exists
@@ -53,7 +53,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 ### 4. Web UI pages
 
-- [ ] One page template per entity type, reached from any item name in the web UI.
+- [ ] One page template per entity type, reached from any item name in the web UI. The character and faction pages are done (0.12.0).
 - [ ] Decide which live data belongs on each page.
 
 No new in-game commands: the game already shows these things as the player meets them.

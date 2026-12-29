@@ -31,13 +31,16 @@ from evo.api.live import LiveHub, local_origin
 from evo.data import (
     Names,
     UnknownItem,
+    character_data,
     default_char,
+    factions_data,
     last_cargo_max,
     last_event,
     ledger_data,
     load_links,
     load_quotes,
     load_system_links,
+    station_faction,
     stockpile_data,
 )
 from evo.db.schema import (
@@ -965,6 +968,37 @@ def _add_routes(app: FastAPI) -> None:
         """Your trades in a time range, with credits spent, earned and profit."""
         char = await default_char(conn, char)
         return await ledger_data(conn, char, from_, to)
+
+    @app.get("/character", tags=["you"])
+    async def character(conn: Conn, char: str | None = None) -> models.CharacterResponse:
+        """Your licences, standings and achievements, as the game last showed them."""
+        return await character_data(conn, await default_char(conn, char))
+
+    @app.get("/factions", tags=["factions"])
+    async def factions(conn: Conn, char: str | None = None) -> list[models.FactionSummary]:
+        """Every faction, with your standing and its number of stations."""
+        return await factions_data(conn, await default_char(conn, char))
+
+    @app.get("/factions/{faction_id}", tags=["factions"])
+    async def faction(conn: Conn, faction_id: int, char: str | None = None) -> models.FactionDetail:
+        """One faction, with the stations it owns."""
+        everyone = await factions_data(conn, await default_char(conn, char))
+        found = next((f for f in everyone if f["faction_id"] == faction_id), None)
+        if found is None:
+            raise HTTPException(404, f"no faction {faction_id}")
+        names = await Names(conn).load()
+        numbers = {f["name"]: f["faction_id"] for f in everyone}
+        owned = [
+            {
+                **names.station(s.station_id),
+                "station_type": s.station_type,
+                "space": names.stations[s.station_id].space,
+            }
+            for s in (await conn.execute(select(stations))).all()
+            if station_faction(s, numbers) == faction_id
+        ]
+        owned.sort(key=lambda s: (s["location"], s["name"]))
+        return {**found, "station_list": owned}
 
 
 def _price_row(r, names: Names, since: datetime | None = None) -> dict:

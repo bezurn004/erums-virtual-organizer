@@ -409,3 +409,16 @@ button.filter-summary {
   gap: 8px;
   align-items: center;
 }
+
+/* Character and faction pages */
+.progress {
+  white-space: nowrap;
+}
+.progress progress {
+  width: 8rem;
+  vertical-align: middle;
+}
+.story {
+  max-width: 70ch;
+  white-space: pre-line;
+}

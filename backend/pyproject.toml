@@ -1,6 +1,6 @@
 [project]
 name = "evo"
-version = "0.11.1"
+version = "0.12.0"
 description = "EVO (Erum's Virtual Organizer) back end: ingest service, database and API"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
@@ -9,7 +9,7 @@ dependencies = [
     "fastapi>=0.115",
     "psycopg[binary]>=3.2",
     "pydantic>=2.7",
-    "sqlalchemy[asyncio]>=2.0.30",
+    "sqlalchemy[asyncio]>=2.1",
     "uvicorn>=0.30",
     "websockets>=13",
 ]

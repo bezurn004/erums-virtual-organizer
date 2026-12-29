@@ -3,7 +3,9 @@ import { FilterBar } from "./components/FilterBar";
 import { VersionWarning } from "./components/VersionWarning";
 import { useLive, type LiveStatus } from "./lib/live";
 import { buildHash, useHash } from "./lib/router";
+import { Character } from "./views/Character";
 import { DockPanel } from "./views/DockPanel";
+import { Factions } from "./views/Factions";
 import { Ledger } from "./views/Ledger";
 import { MarketBoard } from "./views/MarketBoard";
 import { PriceHistory } from "./views/PriceHistory";
@@ -19,6 +21,8 @@ export const PAGES = [
   ["producers", "Producers", ProducerMap],
   ["stock", "Stock", Stockpile],
   ["ledger", "Ledger", Ledger],
+  ["character", "Character", Character],
+  ["factions", "Factions", Factions],
 ] as const;
 
 const LIVE_TEXT: Record<LiveStatus, string> = {
