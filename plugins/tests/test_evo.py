@@ -275,7 +275,7 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.12.0" in text
+    assert "EVO 0.13.0" in text
     for name in (
         "json.lua",
         "outbox.lua",
@@ -290,7 +290,7 @@ def test_all_files_load(game):
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.12.0"
+    assert lines[0] == "EVO 0.13.0"
     assert lines[1] == (
         "  Lua files loaded [7]: verbose check file status with '/evo status files'"
     )
@@ -794,7 +794,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.12.0"
+    assert lines[1] == "[EVO] EVO 0.13.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -999,12 +999,75 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.12.0"
+    assert hello["payload"]["plugin_version"] == "0.13.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
     ]
     assert hello["char"] == "Tester" and hello["v"] == 1
+
+
+GEAR_STUBS = r"""
+merch = {
+  { itemid = 11, name = "Vulture", type = "ship", price = 2000, price2 = 3, locallyproduced = true,
+    desc = "Vulture Light Fighter", extendeddesc = "Armor: 8300/8300\n\nA \127ff0000fine\127ffffff ship\128",
+    longdesc = "A fine ship", neededlevels = { 2, 1, "-", "-", "-" }, volume = 150, mass = 4.2,
+    prereqs = { factionstanding = { [9] = { 49151 } }, accomplishments = { mentor = 3 } } },
+  { itemid = 12, name = "Free Power Cell", type = "battery", price = 0, sortgroup = "Battery" },
+  { itemid = 13, name = "Dyes", type = "commodities", price = 5, longdesc = "Colours" },
+}
+"""
+
+
+def of_type(ingest, kind):
+    return [m for m in ingest.lines if m["type"] == kind]
+
+
+def test_docking_sends_ships_and_equipment(live, ingest):
+    live.execute(GEAR_STUBS)
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: of_type(ingest, "item_details") and outbox_count(live) == 0)
+    (info,) = of_type(ingest, "station_info")
+    assert info["v"] == 4 and info["payload"]["station_id"] == 215809
+    vulture, cell = info["payload"]["gear"]
+    assert vulture == {
+        "item_type_id": 11,
+        "name": "Vulture",
+        "kind": "ship",
+        "buy_price": 2000,
+        "buy_crystals": 3,
+        "locally_produced": True,
+        "needed_levels": [2, 1, 0, 0, 0],
+        "prereqs": {"factionstanding": {"9": [49151]}, "accomplishments": {"mentor": 3}},
+    }
+    assert cell["locally_produced"] is False and "needed_levels" not in cell
+    (details,) = of_type(ingest, "item_details")
+    items = details["payload"]["items"]
+    assert [i["name"] for i in items] == ["Vulture", "Dyes"]  # the cell has no texts
+    # Colour codes and bytes that are not text are gone; line breaks stay.
+    assert items[0]["extendeddesc"] == "Armor: 8300/8300\n\nA fine ship"
+    if parse_message:
+        parse_message(info)
+        parse_message(details)
+
+    # Docking again: the offers once more, the texts not.
+    live.globals().fire("ENTERED_STATION")
+    assert pump(live, lambda: len(of_type(ingest, "station_info")) == 2)
+    assert pump(live, lambda: outbox_count(live) == 0)
+    assert len(of_type(ingest, "item_details")) == 1
+
+
+def test_item_details_come_in_batches(live, ingest):
+    live.execute("for _, m in ipairs(merch) do m.longdesc = 'x' end")
+    live.execute("EVO.capture.DETAILS_PER_MESSAGE = 5")
+    assert live.eval("EVO.capture.ItemDetails()") == 12
+    assert pump(live, lambda: len(of_type(ingest, "item_details")) == 3)
+    assert [len(m["payload"]["items"]) for m in of_type(ingest, "item_details")] == [5, 5, 2]
+
+
+def test_a_capital_ship_sends_no_station_info(live, ingest):
+    live.execute(GEAR_STUBS + 'function GetStationType() return "trident" end')
+    assert live.eval("EVO.capture.StationInfo()") is None
 
 
 CHARACTER_STUBS = (
@@ -1140,7 +1203,7 @@ def test_docking_sends_docked_and_snapshot(live, ingest):
 def test_only_commodities_are_captured(live, ingest):
     live.execute('merch[3].type = "ship"; sellable[501].type = "lightweapon"')
     live.globals().fire("ENTERED_STATION")
-    assert pump(live, lambda: len(ingest.lines) == 3)
+    assert pump(live, lambda: len(ingest.lines) == 4)  # the ship goes in station_info
     p = ingest.lines[2]["payload"]
     assert len(p["merch"]) == 11 and "Item 3" not in [m["name"] for m in p["merch"]]
     assert p["sellable"] == {} or p["sellable"] == []

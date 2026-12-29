@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** plugin, protocol, back end (database, API), web UI
 - **Roadmap:** Core [Phase 5](../epics/core/phase-5.md), steps 2 to 4
-- **Status:** Draft, 2026-12-29. Character and factions are built (0.12.0); the rest waits for Blair's review
+- **Status:** Draft, 2026-12-29. Character and factions (0.12.0) and the data of ships and equipment (0.13.0) are built; the pages and missions wait for Blair's review
 
 ## Goal
 
@@ -17,9 +17,9 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 
 | `type` | When | Payload |
 |---|---|---|
-| `item_details` | After docking, for item types not yet sent since the plugin loaded | `items`: `[{item_type_id, name, kind, sortgroup, desc, extendeddesc, longdesc, volume, mass, icon}]` |
-| `station_info` | Once per docking, fixed stations only | `station_id`; `gear`: `[{item_type_id, buy_price, buy_crystals, locally_produced, neededlevels, prereqs}]`. Missions get a message of their own, see [Missions](#missions) |
-| `character` | Entering the game and docking, when something changed since the last one | See [protocol v4](../protocol.md#protocol-v4-character-phase-5) (built in 0.12.0) |
+| `item_details` | After docking, for item types not yet sent since the plugin loaded | See [protocol v4](../protocol.md#protocol-v4-character-ships-and-equipment-phase-5) (built in 0.13.0) |
+| `station_info` | Once per docking, fixed stations only | As above. Missions get a message of their own, see [Missions](#missions) |
+| `character` | Entering the game and docking, when something changed since the last one | See [protocol v4](../protocol.md#protocol-v4-character-ships-and-equipment-phase-5) (built in 0.12.0) |
 
 - **Why the texts are separate:** a station sells about 100 ships and components, and their descriptions come to roughly 100 kB. Sending them once per session keeps each docking small.
 - `kind` is the game's merch type (`ship`, `lightweapon`, `heavyweapon`, `turretweapon`, `battery`). Trade goods and ores are sent in `item_details` too, for their descriptions.
@@ -30,8 +30,8 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 
 | Table | Key | Holds |
 |---|---|---|
-| `gear` | `item_type_id` | Ships and equipment: name, kind, `sortgroup`, short description, story text, statistics, volume, mass, first and last seen |
-| `gear_offers` | `station_id`, `item_type_id`, `observed_at` | Price, crystal price, licence levels and other requirements at that station. A new row only when one of them changes; `last_seen_at` moves otherwise |
+| `gear` | `item_type_id` | Ships and equipment: name, kind, `sortgroup`, the game's texts, volume, mass, first and last seen |
+| `gear_offers` | `station_id`, `item_type_id`, `observed_at` | Price, crystal price, licence levels and other requirements at that station. A new row only when one of them changes; `last_seen_at` moves otherwise. `gone_at` is set when the station no longer sells it |
 | `factions` | `faction_id` | Short name, full name, description |
 | `character_licences` | `char`, `licence`, `observed_at` | Level, experience, and the experience the current and the next level take |
 | `character_standings` | `char`, `faction_id`, `observed_at` | Raw standing and the game's word for it |
@@ -46,7 +46,7 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 
 ### Statistics
 
-The game gives lines of text (`Cargo Capacity: 34 cu`). Ingest stores each as a label, a number, a unit and the original text, in the game's order. A line it cannot read as a number keeps its text, so a new or odd line is shown rather than lost. The parser runs in the back end, so it can be corrected and rerun over `raw_events` without a plugin update.
+The game gives lines of text (`Cargo Capacity: 34 cu`). The API gives each as a label, a number, a unit and the original text, in the game's order. A line it cannot read as a number keeps its text, so a new or odd line is shown rather than lost. The texts are stored as they are and read when asked for (`evo/gear.py`), so the parser can be corrected without touching stored data or the plugin.
 
 ### Ship class and type
 
@@ -96,7 +96,7 @@ Not needed for now: the game itself gives every description and statistic of wha
 
 | Endpoint | Returns |
 |---|---|
-| `GET /gear?kind=&q=` | Ships and equipment, with the cheapest known station |
+| `GET /gear?kind=&q=&station_id=` | Ships and equipment, with the cheapest known station |
 | `GET /gear/{item_type_id}` | Everything about one: statistics, story, where sold, price, requirements, and whether your character meets them |
 | `GET /factions`, `GET /factions/{id}` | Factions with your standing; one with its stations |
 | `GET /character?char=` | Licences, standings and achievements |
@@ -116,7 +116,7 @@ One page each for a ship or component, a trade good or ore, a faction, and your 
 One pull request each:
 
 1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4. Built in 0.12.0.
-2. **Ships and equipment:** `item_details`, `station_info`, tables and API.
+2. **Ships and equipment:** `item_details`, `station_info`, tables and API. Built in 0.13.0. Mission trees an item needs are shown by the game's internal name, and count as "cannot tell".
 3. **Pages** for ships, equipment, trade goods and ores.
 4. **Missions**, read from the Mission Board's window.
 

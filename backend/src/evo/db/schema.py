@@ -119,6 +119,7 @@ commodities = Table(
     Column("volume_cu", Float),
     Column("mass_kg", Float),
     Column("trade_xp", Integer),
+    Column("description", Text),  # migration 0013; from the game
     Column("from_seed", Boolean, nullable=False, server_default="false"),
 )
 
@@ -314,6 +315,46 @@ character_achievements = Table(
     Column("progress", BigInteger),
     Column("goal", BigInteger),
     PrimaryKeyConstraint("char", "type"),
+)
+
+# Ships and equipment (migration 0013): what each one is. The texts are kept as
+# the game gives them; evo.gear reads the statistics out of them.
+gear = Table(
+    "gear",
+    metadata,
+    Column("item_type_id", BigInteger, primary_key=True, autoincrement=False),
+    Column("name", Text, nullable=False),
+    Column("kind", Text, nullable=False),  # ship, lightweapon, heavyweapon, battery, ...
+    Column("sortgroup", Text),
+    Column("short_desc", Text),
+    Column("extended_desc", Text),
+    Column("long_desc", Text),
+    Column("volume_cu", Float),
+    Column("mass_kg", Float),
+    Column("icon", Text),
+    Column("first_seen", DateTime(timezone=True), nullable=False),
+    Column("last_seen", DateTime(timezone=True), nullable=False),
+)
+
+# Where they are sold: one row per change of price or requirements. The newest
+# row of a station and item is current, unless gone_at says the station
+# stopped selling it.
+gear_offers = Table(
+    "gear_offers",
+    metadata,
+    Column("station_id", Integer, ForeignKey("stations.station_id"), nullable=False),
+    Column("item_type_id", BigInteger, ForeignKey("gear.item_type_id"), nullable=False),
+    Column("observed_at", DateTime(timezone=True), nullable=False),
+    Column("last_seen_at", DateTime(timezone=True), nullable=False),
+    Column("gone_at", DateTime(timezone=True)),
+    Column("buy_price", BigInteger, nullable=False),  # what the station charges
+    Column("buy_crystals", Integer, nullable=False, server_default="0"),
+    Column("locally_produced", Boolean),
+    Column("needed_levels", JSONB, nullable=False),  # five licence levels, 0 for none
+    Column("prereqs", JSONB, nullable=False),
+    Column("char", Text, nullable=False),
+    PrimaryKeyConstraint("station_id", "item_type_id", "observed_at"),
+    Index("ix_gear_offers_item", "item_type_id"),
 )
 
 # Views. Kept in their own MetaData so Alembic does not try to create them

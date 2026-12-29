@@ -41,6 +41,8 @@ LIVE_TYPES = {
     "sector_changed",
     "crystals",
     "character",
+    "station_info",
+    "item_details",
 }
 
 

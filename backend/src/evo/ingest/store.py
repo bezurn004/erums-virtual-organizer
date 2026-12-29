@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from evo import config, ids, seed
+from evo import gear as gear_texts
 from evo.db.schema import (
     best_price_observations,
     character_achievements,
@@ -25,6 +26,8 @@ from evo.db.schema import (
     crystal_changes,
     desired_items,
     factions,
+    gear,
+    gear_offers,
     inventory_items,
     inventory_snapshots,
     price_observations,
@@ -43,8 +46,10 @@ from evo.models.messages import (
     Docked,
     Hello,
     InventorySnapshot,
+    ItemDetails,
     Message,
     SectorChanged,
+    StationInfo,
     StationSnapshot,
     Transaction,
 )
@@ -103,6 +108,10 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _crystals(conn, msg)
         case Character():
             await _character(conn, msg)
+        case StationInfo():
+            await _station_info(conn, msg)
+        case ItemDetails():
+            await _item_details(conn, msg)
     return True
 
 
@@ -540,6 +549,118 @@ async def _sector_changed(conn: AsyncConnection, msg: SectorChanged) -> None:
             },
         )
     )
+
+
+# Ships and equipment (Phase 5) ------------------------------------------------
+
+
+async def _see_gear(
+    conn: AsyncConnection, at: datetime, item_type_id: int, name: str, kind: str, **texts
+) -> None:
+    """Add or update one item. Texts the message leaves out keep their value."""
+    known = {k: v for k, v in texts.items() if v is not None}
+    await conn.execute(
+        insert(gear)
+        .values(
+            item_type_id=item_type_id, name=name, kind=kind, first_seen=at, last_seen=at, **known
+        )
+        .on_conflict_do_update(
+            index_elements=["item_type_id"],
+            set_={
+                "name": name,
+                "kind": kind,
+                "last_seen": func.greatest(gear.c.last_seen, at),
+                **known,
+            },
+        )
+    )
+
+
+async def _item_details(conn: AsyncConnection, msg: ItemDetails) -> None:
+    at = _time(msg.ts)
+    for i in msg.payload.items:
+        if i.kind == "commodities":
+            _, story = gear_texts.read_texts(i.extendeddesc, i.longdesc)
+            if story:
+                await _ensure_commodity(conn, i.item_type_id, i.name, {"volume_cu": i.volume})
+                await conn.execute(
+                    update(commodities)
+                    .where(commodities.c.item_type_id == i.item_type_id)
+                    .values(description=story)
+                )
+            continue
+        await _see_gear(
+            conn,
+            at,
+            i.item_type_id,
+            i.name,
+            i.kind,
+            sortgroup=i.sortgroup,
+            short_desc=i.desc,
+            extended_desc=i.extendeddesc,
+            long_desc=i.longdesc,
+            volume_cu=i.volume,
+            mass_kg=round(i.mass * 1000, 3) if i.mass is not None else None,
+            icon=i.icon,
+        )
+
+
+async def _station_info(conn: AsyncConnection, msg: StationInfo) -> None:
+    """What a station sells: a new row per change, and gone_at for what it dropped."""
+    p, at, go = msg.payload, _time(msg.ts), gear_offers
+    station_id = await _fixed_station(conn, p.station_id)
+    if station_id is None or not p.gear:
+        return
+    newest = (
+        select(go)
+        .where(go.c.station_id == station_id)
+        .ext(distinct_on(go.c.item_type_id))
+        .order_by(go.c.item_type_id, go.c.observed_at.desc())
+    )
+    before = {r.item_type_id: r for r in (await conn.execute(newest)).all()}
+    if any(r.last_seen_at > at for r in before.values()):
+        return  # an old message, sent late: what is stored is newer
+    offers = {i.item_type_id: i for i in p.gear}
+    for item_type_id, i in offers.items():
+        await _see_gear(conn, at, item_type_id, i.name, i.kind)
+        values = {
+            "buy_price": i.buy_price,
+            "buy_crystals": i.buy_crystals or 0,
+            "locally_produced": i.locally_produced,
+            "needed_levels": i.needed_levels,
+            "prereqs": i.prereqs or {},
+        }
+        old = before.get(item_type_id)
+        if old and old.gone_at is None and all(getattr(old, k) == v for k, v in values.items()):
+            await conn.execute(
+                update(go)
+                .where(
+                    go.c.station_id == station_id,
+                    go.c.item_type_id == item_type_id,
+                    go.c.observed_at == old.observed_at,
+                )
+                .values(last_seen_at=at)
+            )
+            continue
+        row = {**values, "last_seen_at": at, "gone_at": None, "char": msg.char}
+        await conn.execute(
+            insert(go)
+            .values(station_id=station_id, item_type_id=item_type_id, observed_at=at, **row)
+            .on_conflict_do_update(
+                index_elements=["station_id", "item_type_id", "observed_at"], set_=row
+            )
+        )
+    dropped = [i for i, r in before.items() if r.gone_at is None and i not in offers]
+    if dropped:
+        await conn.execute(
+            update(go)
+            .where(
+                go.c.station_id == station_id,
+                go.c.item_type_id.in_(dropped),
+                go.c.gone_at.is_(None),
+            )
+            .values(gone_at=at)
+        )
 
 
 # Phase 2: transaction, inventory_snapshot, best_price -----------------------

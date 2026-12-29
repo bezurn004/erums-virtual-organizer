@@ -90,3 +90,22 @@ Results: [x]
    - 3: the web ui and in game values match, some of the acheivements are one time events, so have no "to next level value" instead a conspicuous em dash.
    - 4: the web ui displays the details on the faction as expected. I would suggest adding a column for System and have the System / Sector information listed there, so it can be sorted. No need to make a column for Sector, as it can carry in-line with system as it currently does. Also the text field for the story feels like it is cropped too tight with too many line breaks. Would suggest to let it flow the width of the page and allow the user to collapse it.
    - 5: this works as expected when completing a combat mission
+
+## Ships and equipment: the data (0.13.0)
+
+The pages come in the next pull request, so this checks the raw answers of the back end.
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build` (it changes the database), double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.13.0`.
+
+1. Dock at a station that sells ships and equipment. **Expect:** no pause you can notice when docking. Say so if there is one: the plugin now sends more.
+2. Open http://127.0.0.1:8000/gear?kind=ship. **Expect:** every ship the station sells, with its price.
+3. Open http://127.0.0.1:8000/docs, choose `GET /gear/{item_type_id}`, then "Try it out", and enter the `item_type_id` of a ship from step 2. **Expect:** the same statistics, licences and price as in game, and under `needs` what your character has.
+4. Do the same with a weapon or battery from http://127.0.0.1:8000/gear. **Expect:** the same.
+5. Dock at a station of another faction. **Expect:** ships sold at both stations now have `"stations": 2` in step 2's list.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:

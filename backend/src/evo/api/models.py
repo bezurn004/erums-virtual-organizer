@@ -333,3 +333,79 @@ class CharacterResponse(BaseModel):
     licences: list[LicenceLevel]
     standings: list[FactionSummary]
     achievements: list[AchievementEntry]
+
+
+class GearItem(BaseModel):
+    item_type_id: int
+    name: str
+    kind: str = Field(
+        description="The game's kind: ship, lightweapon, heavyweapon, turretweapon, battery"
+    )
+    group: str | None = Field(
+        description='The game\'s group, e.g. "Laser" or "MiningGun"; ships have none'
+    )
+    short_desc: str | None
+    volume_cu: float | None
+    mass_kg: float | None
+
+
+class GearSummary(GearItem):
+    stations: int = Field(description="How many stations are known to sell it")
+    buy_price: int | None = Field(description="The lowest price a station charges")
+    buy_crystals: int | None = Field(description="Crystals charged on top at that station")
+    station: StationRef | None = Field(description="The station with that price")
+    last_seen_at: str | None
+
+
+class GearStat(BaseModel):
+    label: str | None = Field(description="Null for a line that is only text")
+    text: str = Field(description='As the game writes it, e.g. "210 m/s"')
+    number: float | None
+    unit: str | None
+
+
+class NeededLicence(BaseModel):
+    licence: int
+    name: str
+    level: int
+    have: int | None
+    met: bool | None
+
+
+class NeededStanding(BaseModel):
+    faction_id: int | None
+    name: str
+    standing: int = Field(description="The least standing, -1000 to 1000")
+    have: int | None
+    met: bool | None
+
+
+class NeededMission(BaseModel):
+    name: str = Field(description="The game's internal name of the mission tree")
+    level: int | None
+
+
+class GearNeeds(BaseModel):
+    licences: list[NeededLicence]
+    standings: list[NeededStanding]
+    missions: list[NeededMission]
+    met: bool | None = Field(
+        description="Whether your character may use it; null when EVO cannot tell, "
+        "such as with a mission tree"
+    )
+
+
+class GearOffer(BaseModel):
+    station: StationRef
+    buy_price: int
+    buy_crystals: int
+    locally_produced: bool | None
+    since: str = Field(description="When this price and these requirements were first seen")
+    last_seen_at: str
+    needs: GearNeeds
+
+
+class GearDetail(GearItem):
+    stats: list[GearStat]
+    story: str | None
+    offers: list[GearOffer]

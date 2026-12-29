@@ -302,6 +302,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gear
+         * @description Ships and equipment, with the cheapest known station.
+         */
+        get: operations["gear_gear_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gear/{item_type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gear Item
+         * @description One ship or component: statistics, story, where it is sold and what it needs.
+         */
+        get: operations["gear_item_gear__item_type_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/factions": {
         parameters: {
             query?: never;
@@ -551,6 +591,126 @@ export interface components {
             /** Exclude Items */
             exclude_items?: string[];
         };
+        /** GearDetail */
+        GearDetail: {
+            /** Item Type Id */
+            item_type_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description The game's kind: ship, lightweapon, heavyweapon, turretweapon, battery
+             */
+            kind: string;
+            /**
+             * Group
+             * @description The game's group, e.g. "Laser" or "MiningGun"; ships have none
+             */
+            group: string | null;
+            /** Short Desc */
+            short_desc: string | null;
+            /** Volume Cu */
+            volume_cu: number | null;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /** Stats */
+            stats: components["schemas"]["GearStat"][];
+            /** Story */
+            story: string | null;
+            /** Offers */
+            offers: components["schemas"]["GearOffer"][];
+        };
+        /** GearNeeds */
+        GearNeeds: {
+            /** Licences */
+            licences: components["schemas"]["NeededLicence"][];
+            /** Standings */
+            standings: components["schemas"]["NeededStanding"][];
+            /** Missions */
+            missions: components["schemas"]["NeededMission"][];
+            /**
+             * Met
+             * @description Whether your character may use it; null when EVO cannot tell, such as with a mission tree
+             */
+            met: boolean | null;
+        };
+        /** GearOffer */
+        GearOffer: {
+            station: components["schemas"]["StationRef"];
+            /** Buy Price */
+            buy_price: number;
+            /** Buy Crystals */
+            buy_crystals: number;
+            /** Locally Produced */
+            locally_produced: boolean | null;
+            /**
+             * Since
+             * @description When this price and these requirements were first seen
+             */
+            since: string;
+            /** Last Seen At */
+            last_seen_at: string;
+            needs: components["schemas"]["GearNeeds"];
+        };
+        /** GearStat */
+        GearStat: {
+            /**
+             * Label
+             * @description Null for a line that is only text
+             */
+            label: string | null;
+            /**
+             * Text
+             * @description As the game writes it, e.g. "210 m/s"
+             */
+            text: string;
+            /** Number */
+            number: number | null;
+            /** Unit */
+            unit: string | null;
+        };
+        /** GearSummary */
+        GearSummary: {
+            /** Item Type Id */
+            item_type_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description The game's kind: ship, lightweapon, heavyweapon, turretweapon, battery
+             */
+            kind: string;
+            /**
+             * Group
+             * @description The game's group, e.g. "Laser" or "MiningGun"; ships have none
+             */
+            group: string | null;
+            /** Short Desc */
+            short_desc: string | null;
+            /** Volume Cu */
+            volume_cu: number | null;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /**
+             * Stations
+             * @description How many stations are known to sell it
+             */
+            stations: number;
+            /**
+             * Buy Price
+             * @description The lowest price a station charges
+             */
+            buy_price: number | null;
+            /**
+             * Buy Crystals
+             * @description Crystals charged on top at that station
+             */
+            buy_crystals: number | null;
+            /** @description The station with that price */
+            station: components["schemas"]["StationRef"] | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -695,6 +855,45 @@ export interface components {
              * @description The experience the next level takes
              */
             xp_next: number | null;
+        };
+        /** NeededLicence */
+        NeededLicence: {
+            /** Licence */
+            licence: number;
+            /** Name */
+            name: string;
+            /** Level */
+            level: number;
+            /** Have */
+            have: number | null;
+            /** Met */
+            met: boolean | null;
+        };
+        /** NeededMission */
+        NeededMission: {
+            /**
+             * Name
+             * @description The game's internal name of the mission tree
+             */
+            name: string;
+            /** Level */
+            level: number | null;
+        };
+        /** NeededStanding */
+        NeededStanding: {
+            /** Faction Id */
+            faction_id: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @description The least standing, -1000 to 1000
+             */
+            standing: number;
+            /** Have */
+            have: number | null;
+            /** Met */
+            met: boolean | null;
         };
         /** Preferences */
         Preferences: {
@@ -1631,6 +1830,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CharacterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gear_gear_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                /** @description Words in the name, in any order */
+                q?: string | null;
+                /** @description Only what it sells */
+                station_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GearSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gear_item_gear__item_type_id__get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path: {
+                item_type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GearDetail"];
                 };
             };
             /** @description Validation Error */
