@@ -19,8 +19,12 @@ Step 1 of [Phase 5](phase-5.md). `/evod probe entities` asks the game and writes
 5. Take a screenshot of the faction standings on your character screen, with your name cropped out. The probe reads the same standings as raw numbers, so this shows how they translate.
 6. Upload `settings/<character>/system4773notes.txt` and the screenshot to the project chat. **Do not commit the file:** the probe leaves out your name, character IDs and other players' names, but this repository is public and the file should be read through first.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
+Results: [x]
+   - 1: All but missions populated with captured data, missions recorded 0.
+   - 2: The licenses are in the correct order
+   - 3: Still the same results for missions, 0.
+   - 4: 
+      - Ship bought
+      - Deferring mission work until mission probe is showing active missions
+      - Bought some black market goods using the /sendmoney command
+      - Deferring mission work untl mission probe is showing active missions
