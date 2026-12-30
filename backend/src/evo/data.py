@@ -7,6 +7,7 @@ and the /evo commands give the same numbers (docs/specs/web-ui.md).
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -27,6 +28,7 @@ from evo.db.schema import (
     factions,
     gear,
     gear_offers,
+    gear_prices,
     inventory_items,
     inventory_snapshots,
     latest_prices,
@@ -589,28 +591,85 @@ async def _current_offers(conn: AsyncConnection, item_type_id: int | None = None
     return [r for r in (await conn.execute(q)).all() if r.gone_at is None]
 
 
+@dataclass
+class _Priced:
+    """An offer at the price of the chosen character, else of the last one there."""
+
+    offer: Any
+    buy_price: int
+    buy_crystals: int
+    last_seen_at: datetime
+    yours: bool
+
+
+async def _priced_offers(
+    conn: AsyncConnection, char: str | None, item_type_id: int | None = None
+) -> list[_Priced]:
+    """What each station sells now, and at what price (issue #78)."""
+    gp = gear_prices
+    q = (
+        select(gp)
+        .ext(distinct_on(gp.c.station_id, gp.c.item_type_id))
+        .where(gp.c.char == char)
+        .order_by(gp.c.station_id, gp.c.item_type_id, desc(gp.c.observed_at))
+    )
+    if item_type_id is not None:
+        q = q.where(gp.c.item_type_id == item_type_id)
+    mine = {(r.station_id, r.item_type_id): r for r in (await conn.execute(q)).all()}
+    out = []
+    for o in await _current_offers(conn, item_type_id):
+        p = mine.get((o.station_id, o.item_type_id))
+        seen = p or o
+        out.append(_Priced(o, seen.buy_price, seen.buy_crystals, seen.last_seen_at, p is not None))
+    return out
+
+
+# The game's cannotbuyreason for a missing mission (api-findings pattern 21).
+NEEDS_MISSION = 12
+
+
 class _Character:
     """What a character may use, to judge requirements."""
 
-    def __init__(self, licences: dict[int, int], standings: dict[int, int], names: dict[int, str]):
+    def __init__(
+        self,
+        licences: dict[int, int],
+        standings: dict[int, int],
+        names: dict[int, str],
+        missions_done: dict[int, bool] | None = None,
+    ):
         self.licences, self.standings, self.names = licences, standings, names
+        # By item: whether the game let the character past its missions.
+        self.missions_done = missions_done or {}
 
     @classmethod
     async def load(cls, conn: AsyncConnection, char: str | None) -> _Character:
         licences = await _newest(conn, character_licences, "licence", char)
         standings = await _newest(conn, character_standings, "faction_id", char)
         known = (await conn.execute(select(factions.c.faction_id, factions.c.name))).all()
+        gp = gear_prices
+        # Another reason, such as standing, says nothing about the missions.
+        reasons = (
+            select(gp.c.item_type_id, gp.c.cannot_buy_reason)
+            .where(gp.c.char == char, gp.c.cannot_buy_reason.in_([0, NEEDS_MISSION]))
+            .ext(distinct_on(gp.c.item_type_id))
+            .order_by(gp.c.item_type_id, desc(gp.c.last_seen_at))
+        )
+        done = {
+            r.item_type_id: r.cannot_buy_reason == 0 for r in (await conn.execute(reasons)).all()
+        }
         return cls(
             {r.licence: r.level for r in licences},
             {r.faction_id: r.standing for r in standings},
             {r.faction_id: r.name for r in known},
+            done,
         )
 
     def judge(self, offer, station_faction_id: int | None) -> dict:
         """The offer's requirements, each with what the character has.
 
-        met is null where EVO cannot tell: an unknown character, or a mission
-        tree, whose name in the game's data matches no achievement we can read.
+        met is null where EVO cannot tell: nothing known about the character.
+        A mission counts as missing until the game says otherwise (issue #80).
         """
         needs = gear_texts.requirements(offer.needed_levels, offer.prereqs, station_faction_id)
         licences = [
@@ -633,8 +692,9 @@ class _Character:
             }
             for f, least in needs["standings"]
         ]
-        missions = [{"name": name, "level": level} for name, level in needs["missions"]]
-        met = [x["met"] for x in licences + standings] + [None] * len(missions)
+        done = self.missions_done.get(offer.item_type_id, False) if self.licences else None
+        missions = [{"name": n, "level": level, "met": done} for n, level in needs["missions"]]
+        met = [x["met"] for x in licences + standings + missions]
         return {
             "licences": licences,
             "standings": standings,
@@ -716,10 +776,22 @@ async def gear_list(
     me = await _Character.load(conn, char)
     owners = await _station_owners(conn, me)
     ship_info = await _ship_info(conn)
-    offers: dict[int, list] = {}
-    for o in await _current_offers(conn):
-        if station_id is None or o.station_id == station_id:
-            offers.setdefault(o.item_type_id, []).append(o)
+    offers: dict[int, list[_Priced]] = {}
+    for p in await _priced_offers(conn, char):
+        if station_id is None or p.offer.station_id == station_id:
+            offers.setdefault(p.offer.item_type_id, []).append(p)
+
+    def summary(sold: list[_Priced]) -> dict:
+        best = min(sold, key=lambda p: (p.buy_price, p.offer.station_id), default=None)
+        return {
+            "stations": len(sold),
+            "buy_price": best.buy_price if best else None,
+            "buy_crystals": best.buy_crystals if best else None,
+            "station": names.station(best.offer.station_id) if best else None,
+            "last_seen_at": _iso(best.last_seen_at) if best else None,
+            "yours": best.yours if best else None,
+        }
+
     words = (q or "").lower().split()
     out = []
     for r in (await conn.execute(select(gear).order_by(gear.c.name))).all():
@@ -728,19 +800,17 @@ async def gear_list(
         sold = offers.get(r.item_type_id, [])
         if station_id is not None and not sold:
             continue
-        best = min(sold, key=lambda o: (o.buy_price, o.station_id), default=None)
-        met = [me.judge(o, owners.get(o.station_id))["met"] for o in sold]
+        met = [me.judge(p.offer, owners.get(p.offer.station_id))["met"] for p in sold]
+        # One station that lets you is enough.
+        any_met = True if True in met else None if None in met or not met else False
         out.append(
             {
                 **_gear_row(r),
                 "ship": ship_info.get(r.item_type_id),
-                # One station that lets you is enough.
-                "met": True if True in met else None if None in met or not met else False,
-                "stations": len(sold),
-                "buy_price": best.buy_price if best else None,
-                "buy_crystals": best.buy_crystals if best else None,
-                "station": names.station(best.station_id) if best else None,
-                "last_seen_at": _iso(best.last_seen_at) if best else None,
+                "met": any_met,
+                **summary(sold),
+                # The same, without the stations that would refuse you (#79).
+                "usable": summary([p for p, m in zip(sold, met, strict=True) if m is not False]),
             }
         )
     return out
@@ -758,18 +828,39 @@ async def gear_detail(conn: AsyncConnection, item_type_id: int, char: str | None
     stats, story = gear_texts.read_texts(r.extended_desc, r.long_desc)
     offers = [
         {
-            "station": names.station(o.station_id),
-            "buy_price": o.buy_price,
-            "buy_crystals": o.buy_crystals,
-            "locally_produced": o.locally_produced,
-            "since": _iso(o.observed_at),
-            "last_seen_at": _iso(o.last_seen_at),
-            "needs": me.judge(o, owners.get(o.station_id)),
+            "station": names.station(p.offer.station_id),
+            "buy_price": p.buy_price,
+            "buy_crystals": p.buy_crystals,
+            "yours": p.yours,
+            "locally_produced": p.offer.locally_produced,
+            "last_seen_at": _iso(p.last_seen_at),
+            "needs": me.judge(p.offer, owners.get(p.offer.station_id)),
         }
-        for o in await _current_offers(conn, item_type_id)
+        for p in await _priced_offers(conn, char, item_type_id)
     ]
     offers.sort(key=lambda o: (o["buy_price"], o["station"]["name"] or ""))
-    return {**_gear_row(r), "ship": ship, "stats": stats, "story": story, "offers": offers}
+    gp = gear_prices
+    q = select(gp).where(gp.c.item_type_id == item_type_id).order_by(desc(gp.c.last_seen_at))
+    prices = [
+        {
+            "station": names.station(s.station_id),
+            "char": s.char,
+            "standing": shown_standing(s.standing) if s.standing is not None else None,
+            "buy_price": s.buy_price,
+            "buy_crystals": s.buy_crystals,
+            "observed_at": _iso(s.observed_at),
+            "last_seen_at": _iso(s.last_seen_at),
+        }
+        for s in (await conn.execute(q)).all()
+    ]
+    return {
+        **_gear_row(r),
+        "ship": ship,
+        "stats": stats,
+        "story": story,
+        "offers": offers,
+        "prices": prices,
+    }
 
 
 # Trade goods and ores (Phase 5) -------------------------------------------------

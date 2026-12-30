@@ -4,6 +4,22 @@ import { Equipment, Ships } from "./Gear";
 import { Goods } from "./Goods";
 import { ItemPage } from "./ItemPage";
 
+const SALE = {
+  stations: 2,
+  buy_price: 2000,
+  buy_crystals: 0,
+  station: STATION,
+  last_seen_at: "2026-12-29T09:00:00Z",
+  yours: true,
+};
+const NO_SALE = {
+  stations: 0,
+  buy_price: null,
+  buy_crystals: null,
+  station: null,
+  last_seen_at: null,
+  yours: null,
+};
 const VULTURE = {
   item_type_id: 1,
   name: "Vulture",
@@ -21,17 +37,15 @@ const VULTURE = {
     fight_score: 47,
   },
   met: true,
-  stations: 1,
-  buy_price: 2000,
-  buy_crystals: 0,
-  station: STATION,
-  last_seen_at: "2026-12-29T09:00:00Z",
+  ...SALE,
+  usable: { ...SALE, stations: 1, buy_price: 2300, yours: false },
 };
 const ATLAS = {
   ...VULTURE,
   item_type_id: 2,
   name: "Atlas X",
   met: false,
+  usable: NO_SALE,
   ship: { ...VULTURE.ship, type: "Medium Transport", ship_class: "Hauler", borderline: true },
 };
 const CANNON = {
@@ -66,8 +80,13 @@ test("ships by class, by name and by what you can use", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Hauler (1)" }));
   expect(names("ships")).toEqual(["Atlas X"]);
   fireEvent.click(screen.getByRole("button", { name: "All (2)" }));
+  expect(screen.getByRole("table", { name: "ships" })).toHaveTextContent("2,000");
+  expect(screen.queryByText("other character")).not.toBeInTheDocument();
+  // Only the station that sells it to you is left, with its price.
   fireEvent.click(screen.getByRole("checkbox"));
   expect(names("ships")).toEqual(["Vulture"]);
+  expect(screen.getByRole("table", { name: "ships" })).toHaveTextContent(/2,300.*other character/);
+  expect(screen.getByRole("table", { name: "ships" })).not.toHaveTextContent("2,000");
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "atlas" } });
   expect(screen.getByText("No ship matches.")).toBeInTheDocument();
 });
@@ -78,7 +97,7 @@ test("equipment leaves ships out and filters by kind", async () => {
   renderWithClient(<Equipment />);
   await screen.findByRole("table", { name: "equipment" });
   expect(names("equipment")).toEqual(["Plasma Cannon", "Power Cell"]);
-  fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "battery" } });
+  fireEvent.click(screen.getByRole("button", { name: "Battery (1)" }));
   expect(names("equipment")).toEqual(["Power Cell"]);
 });
 
@@ -97,15 +116,26 @@ test("a ship's page compares what it needs with your character", async () => {
           station: STATION,
           buy_price: 2000,
           buy_crystals: 0,
+          yours: true,
           locally_produced: true,
-          since: "2026-12-29T09:00:00Z",
           last_seen_at: "2026-12-29T09:00:00Z",
           needs: {
             licences: [{ licence: 1, name: "Combat", level: 2, have: 1, met: false }],
             standings: [{ faction_id: 5, name: "BioCom", standing: 499, have: 600, met: true }],
-            missions: [{ name: "mentor", level: 3 }],
+            missions: [{ name: "mentor", level: 3, met: false }],
             met: false,
           },
+        },
+      ],
+      prices: [
+        {
+          station: STATION,
+          char: "Trader",
+          standing: -200,
+          buy_price: 2400,
+          buy_crystals: 0,
+          observed_at: "2026-12-29T09:00:00Z",
+          last_seen_at: "2026-12-29T09:00:00Z",
         },
       ],
     },
@@ -115,7 +145,9 @@ test("a ship's page compares what it needs with your character", async () => {
   expect(screen.getByRole("table", { name: "statistics" })).toHaveTextContent("8300/8300");
   expect(screen.getByText("Combat 2 (you: 1)")).toHaveClass("neg");
   expect(screen.getByText("BioCom standing +499 (you: +600)")).toHaveClass("pos");
-  expect(screen.getByText("mission mentor 3")).toBeInTheDocument();
+  expect(screen.getByText("mission mentor 3")).toHaveClass("neg");
+  const seen = screen.getByRole("table", { name: "prices seen", hidden: true });
+  expect(seen).toHaveTextContent("Trader-2002,400");
   expect(screen.getByText("A popular fighter.")).toBeInTheDocument();
 });
 

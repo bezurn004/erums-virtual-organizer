@@ -218,6 +218,9 @@ class GearOffer(_Model):
     #  "accomplishments": {"mentor": 3}} (api-findings pattern 21).
     needed_levels: Annotated[list[int], LuaList] = Field(default_factory=list)
     prereqs: Any = None
+    # Since 0.15.0. Why this character may not buy it, licences aside: 12 a
+    # mission, 14 standing; 0 when nothing stands in the way.
+    cannot_buy_reason: int | None = None
 
 
 class StationInfoPayload(_Model):
