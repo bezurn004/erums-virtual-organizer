@@ -55,3 +55,25 @@ export const SOURCE_LABEL: Record<string, string> = {
   price_update: "docked (update)",
   best_price: "best-price report",
 };
+
+/** Every word typed appears somewhere in the name, in any order:
+ * "ore prem" finds "Premium Ferric Ore". */
+export function nameMatches(name: string | null | undefined, search: string): boolean {
+  const n = (name ?? "").toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((w) => n.includes(w));
+}
+
+/** The game's kinds of merchandise, and EVO's two kinds of goods. */
+export const KIND_LABEL: Record<string, string> = {
+  ship: "Ship",
+  lightweapon: "Small port",
+  heavyweapon: "Large port",
+  turretweapon: "Turret",
+  battery: "Battery",
+  trade_goods: "Trade good",
+  ores: "Ore",
+};

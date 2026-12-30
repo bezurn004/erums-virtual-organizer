@@ -275,7 +275,7 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.13.0" in text
+    assert "EVO 0.14.0" in text
     for name in (
         "json.lua",
         "outbox.lua",
@@ -290,7 +290,7 @@ def test_all_files_load(game):
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.13.0"
+    assert lines[0] == "EVO 0.14.0"
     assert lines[1] == (
         "  Lua files loaded [7]: verbose check file status with '/evo status files'"
     )
@@ -794,7 +794,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.13.0"
+    assert lines[1] == "[EVO] EVO 0.14.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -999,7 +999,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.13.0"
+    assert hello["payload"]["plugin_version"] == "0.14.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -1055,6 +1055,38 @@ def test_docking_sends_ships_and_equipment(live, ingest):
     assert pump(live, lambda: len(of_type(ingest, "station_info")) == 2)
     assert pump(live, lambda: outbox_count(live) == 0)
     assert len(of_type(ingest, "item_details")) == 1
+
+
+def test_logging_in_docked_sends_what_the_station_sells(live, ingest):
+    # The list may come later than PLAYER_ENTERED_GAME.
+    live.execute(GEAR_STUBS + "ready, merch = merch, {}")
+    live.globals().fire("PLAYER_ENTERED_GAME")
+    assert not of_type(ingest, "station_info")
+    live.execute("merch = ready")
+    assert pump(live, lambda: len(of_type(ingest, "item_details")) == 1, timers=True)
+    assert pump(live, lambda: outbox_count(live) == 0, timers=True)
+    assert len(of_type(ingest, "station_info")) == 1
+    assert "docked" not in ingest.types()
+
+
+def test_logging_in_docked_stops_asking(live, ingest):
+    live.execute(GEAR_STUBS + "ready, merch = merch, {}\nEVO.capture.LOGIN_TRIES = 3")
+    live.globals().fire("PLAYER_ENTERED_GAME")
+    for _ in range(3):
+        live.globals().fire_timers()
+    live.execute("merch = ready")
+    live.globals().fire_timers()
+    assert live.eval("EVO.outbox.Count()") == 0 and not of_type(ingest, "station_info")
+    # Nothing is asked for in space, and a docking ends the asking.
+    live.execute("docked = false")
+    assert live.eval("EVO.capture.StationAtLogin(3)") is None
+    live.execute("docked, merch = true, {}")
+    live.globals().fire("PLAYER_ENTERED_GAME")
+    live.execute("merch = ready")
+    live.globals().fire("ENTERED_STATION")
+    live.globals().fire_timers()
+    assert pump(live, lambda: of_type(ingest, "item_details") and outbox_count(live) == 0)
+    assert len(of_type(ingest, "station_info")) == 1
 
 
 def test_item_details_come_in_batches(live, ingest):

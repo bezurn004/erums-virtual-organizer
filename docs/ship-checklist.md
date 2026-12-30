@@ -1,10 +1,10 @@
 # Ship checklist
 
-Which ships the plugin has seen, and which are still to find. The game's own data is what EVO stores; the wiki only tells us which names to look for. When ships are stored (core [Phase 5](epics/core/phase-5.md)), a page in EVO replaces this file and ticks itself off.
+Which ships the plugin has seen, and which are still to find. The game's own data is what EVO stores; the wiki only tells us which names to look for. Since 0.14.0 (core [Phase 5](epics/core/phase-5.md)) the Ships page lists what is still to find by itself; this file is where that list came from.
 
-## Seen in game (38)
+## Seen in game (44)
 
-All at Corvus Hold (Odia M-14), 2026-12-29. The list includes ships the character may not buy, so a missing licence or standing does not hide a ship from the plugin there.
+38 at Corvus Hold (Odia M-14), 2026-12-29, and the Valkyries and the Centurion Itani Border Guardian at Jallik Watch (Jallik E-15), 2026-12-30. The list includes ships the character may not buy, so a missing licence or standing does not hide a ship from the plugin there.
 
 | Seen | Ship | The game's description |
 |---|---|---|
@@ -46,10 +46,16 @@ All at Corvus Hold (Odia M-14), 2026-12-29. The list includes ships the characte
 | [x] | Warthog MkII | Warthog Small Attack Ship (Upgraded) |
 | [x] | Warthog MkIII | Warthog Small Attack Ship (Cargo Transport Variant) |
 | [x] | Warthog MkIV | Warthog Small Attack Ship (Armored Variant) |
+| [x] | Centurion Itani Border Guardian | Centurion Light Fighter (Advanced Assault Variant) |
+| [x] | IDF Valkyrie Vigilant | Valkyrie Advanced Fighter (Assault Variant) |
+| [x] | Itani Valkyrie | Valkyrie Advanced Fighter |
+| [x] | Valkyrie Rune | Valkyrie Advanced Fighter (Increased Hold) |
+| [x] | Valkyrie Vengeance | Valkyrie Advanced Fighter (Armored Variant) |
+| [x] | Valkyrie X-1 | Valkyrie X-1 Prototype Test Fighter |
 
-## Still to find (37)
+## Still to find (31)
 
-From the wiki's [table of ships](https://vo-wiki.com/wiki/General_ships_table), copied by Blair on 2026-12-29. It has 72 ships; 35 of them are in the list above. The other three seen (two Anniversary Editions and the Camo Edition) are not in the table, so expect more special editions.
+From the wiki's [table of ships](https://vo-wiki.com/wiki/General_ships_table), copied by Blair on 2026-12-29. It has 72 ships; 41 of them are in the list above. The other three seen (two Anniversary Editions and the Camo Edition) are not in the table, so expect more special editions.
 
 The maker is a hint for where to look first, not a promise: the table does not say which stations sell a ship.
 
@@ -60,12 +66,6 @@ The maker is a hint for where to look first, not a promise: the table does not s
 | [ ] | Axia | Guardian Wraith (the wiki calls the Wraith phased out) |
 | [ ] | Axia | Marauder MkII |
 | [ ] | BioCom | Vulture XT |
-| [ ] | Itani | Valkyrie |
-| [ ] | Itani | Valkyrie Vigilant (IDF) |
-| [ ] | Itani | Valkyrie Rune |
-| [ ] | Itani | Valkyrie Vengeance |
-| [ ] | Itani | Valkyrie X-1 (prototype) |
-| [ ] | Itani | Centurion Itani Border Guardian |
 | [ ] | Orion | Centurion Rev C |
 | [ ] | Orion | Hornet Convoy Guardian |
 | [ ] | Serco | Prometheus |

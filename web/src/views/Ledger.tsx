@@ -2,6 +2,7 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { useState } from "react";
 import { useApi, type S } from "../api/client";
 import { DataTable } from "../components/DataTable";
+import { ItemLink } from "../components/ItemLink";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, dateTime, signed } from "../lib/format";
@@ -17,7 +18,11 @@ const col = createColumnHelper<S["LedgerEntry"]>();
 const columns = [
   col.accessor("ts", { header: "When", cell: (c) => dateTime(c.getValue()) }),
   col.accessor("kind", { header: "Kind" }),
-  col.accessor("item_name", { header: "Item", cell: (c) => c.getValue() ?? "—" }),
+  col.accessor("item_name", {
+    header: "Item",
+    cell: (c) =>
+      c.getValue() ? <ItemLink id={c.row.original.item_type_id}>{c.getValue()}</ItemLink> : "—",
+  }),
   col.accessor("quantity", { header: "Qty", cell: (c) => c.getValue() ?? "—" }),
   col.accessor("unit_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
   col.accessor("credits_change", {

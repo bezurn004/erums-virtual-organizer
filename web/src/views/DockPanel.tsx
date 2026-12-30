@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ApiError, useApi, type S } from "../api/client";
 import { Age, Price } from "../components/Age";
+import { ItemLink } from "../components/ItemLink";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { credits, signed } from "../lib/format";
@@ -164,7 +165,9 @@ export function DockPanel() {
                   bestPrice > herePrice;
                 return (
                   <tr key={`${c.item_type_id}-${i}`}>
-                    <td>{c.item_name ?? "?"}</td>
+                    <td>
+                      <ItemLink id={c.item_type_id}>{c.item_name ?? "?"}</ItemLink>
+                    </td>
                     <td>{c.quantity ?? "?"}</td>
                     {atStation && (
                       <td>

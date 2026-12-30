@@ -349,7 +349,35 @@ class GearItem(BaseModel):
     mass_kg: float | None
 
 
+class ShipInfo(BaseModel):
+    type: str | None = Field(description='The game\'s own type, e.g. "Light Fighter"')
+    ship_class: str | None = Field(description="Fighter, Assault, General or Hauler")
+    why: str = Field(description="What decided the class")
+    borderline: bool = Field(description="A number that decided is within 5% of the cut-off")
+    cargo_cu: float | None
+    fight_score: int | None = Field(
+        description="0 to 100: average percentile among the ships seen, for acceleration, "
+        "spin, turbo speed, weapon ports and armour"
+    )
+
+
+class ShipToFind(BaseModel):
+    name: str
+    maker: str | None = Field(description="A hint for where to look, from the wiki")
+
+
+class ShipsToFind(BaseModel):
+    seen: int = Field(description="Ships recorded, special editions included")
+    expected: int
+    missing: list[ShipToFind]
+
+
 class GearSummary(GearItem):
+    ship: ShipInfo | None = Field(description="Null for equipment")
+    met: bool | None = Field(
+        description="Whether your character may use it from some known station; "
+        "null when EVO cannot tell"
+    )
     stations: int = Field(description="How many stations are known to sell it")
     buy_price: int | None = Field(description="The lowest price a station charges")
     buy_crystals: int | None = Field(description="Crystals charged on top at that station")
@@ -406,6 +434,41 @@ class GearOffer(BaseModel):
 
 
 class GearDetail(GearItem):
+    ship: ShipInfo | None = Field(description="Null for equipment")
     stats: list[GearStat]
     story: str | None
     offers: list[GearOffer]
+
+
+class GoodsItem(BaseModel):
+    item_type_id: int
+    name: str
+    kind: str = Field(description="trade_goods or ores")
+    category: str | None = Field(description="From the seed list, null if it is not in there")
+    volume_cu: float | None
+    mass_kg: float | None
+
+
+class GoodsSummary(GoodsItem):
+    buy_price: int | None = Field(description="The lowest price a station charges you")
+    buy_observed_at: str | None
+    buy_at: StationRef | None
+    sell_price: int | None = Field(description="The highest price a station pays you")
+    sell_observed_at: str | None
+    sell_source: str | None = Field(description="dock, price_update or best_price")
+    sell_at: StationRef | None
+
+
+class GoodsPrice(BaseModel):
+    station: StationRef
+    buy_price: int | None
+    buy_observed_at: str | None
+    sell_price: int | None
+    sell_observed_at: str | None
+    sell_source: str | None = Field(description="dock, price_update or best_price")
+
+
+class GoodsDetail(GoodsItem):
+    trade_xp: int | None
+    description: str | None = Field(description="The game's text")
+    prices: list[GoodsPrice]

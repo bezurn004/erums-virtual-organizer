@@ -1,0 +1,73 @@
+name,levels,armor,cargo,small,large,mass,thrust,spin,turbo_speed,class
+Atlas,0/0/0/2/0,8000,32,1,1,10000,325,8.5,180,Hauler
+Atlas B,1/0/1/4/0,8200,36,1,1,9600,340,10,200,Hauler
+Atlas MkII,0/0/0/3/0,8000,34,1,1,9500,350,9.5,200,Hauler
+Atlas MkIII,0/0/0/4/0,8400,34,1,1,9500,350,10,200,Hauler
+Atlas X,1/0/1/4/0,8500,38,1,1,9200,375,12,210,Hauler
+Behemoth,0/0/0/8/4,20000,120,0,2,30000,500,19,160,Hauler
+Behemoth Heavy Miner,0/0/0/1/2,10000,140,1,2,30000,500,19,160,Hauler
+Behemoth Heavy Miner MkII,0/0/0/10/12,10000,160,0,3,30000,500,19,160,Hauler
+Behemoth Light,0/0/0/5/0,15000,80,0,1,28000,500,19,175,Hauler
+Behemoth XC,0/0/0/9/4,10000,200,0,0,30000,350,14,160,Hauler
+Centaur,1/0/3/4/0,15000,48,1,2,15000,390,9,200,Hauler
+Centaur Aggresso,3/1/5/5/0,17500,50,1,2,15000,500,15,200,Hauler
+Centaur MkII,2/0/4/4/0,18000,48,1,2,15000,400,11,200,Hauler
+Centaur MkIII,2/1/4/5/0,15000,44,1,2,14000,480,14,200,Hauler
+Centurion,1/0/0/0/0,6500,8,1,0,4200,210,6,220,Fighter
+Centurion Itani Border Guardian,2/3/0/0/0,7200,4,2,0,3000,218,7,220,Fighter
+Centurion MkII,1/2/0/0/0,6500,11,1,0,4800,200,6.5,220,Fighter
+Centurion MkIII,2/3/0/0/0,6700,8,1,0,4200,215,7,220,Fighter
+Centurion Rev C,1/2/0/0/0,7000,6,2,0,3200,218,7,220,Fighter
+Centurion Superlight,0/0/0/0/0,6500,2,1,0,3000,218,7.2,218,Fighter
+Corvus Greyhound,5/5/5/0/0,7500,3,2,0,5000,190,5.5,225,Fighter
+Corvus Marauder Mercenary,5/1/0/5/0,10000,28,3,0,4000,210,7,220,General
+Corvus Vulturius,2/2/0/0/0,8900,2,2,0,3800,230,7.5,220,Fighter
+EC-101,1/1/0/0/0,6500,18,1,0,4500,190,6.5,180,General
+EC-101 MkII,1/1/0/0/0,6500,14,2,0,3800,210,7,200,General
+EC-101 Type B,1/1/0/1/0,6200,22,2,0,4000,210,7,200,General
+EC-104,0/0/0/0/0,6500,26,1,0,4500,190,6.5,200,General
+EC-107,0/0/0/0/0,6800,12,2,0,3700,210,7,210,General
+EC-88,0/0/0/0/0,6000,18,1,0,4200,140,5.5,150,General
+EC-89,0/0/0/0/0,6000,18,1,0,4200,140,5.5,150,General
+EC-98,0/0/0/0/0,6000,18,1,0,4000,140,5.5,170,General
+Guardian Wraith,1/0/0/2/0,13500,16,2,1,9000,350,9.5,200,General
+Hornet,3/3/0/0/0,11000,15,4,0,6000,230,7,200,Assault
+Hornet Convoy Guardian,4/5/1/0/0,13000,15,4,0,5600,240,7,220,Assault
+Hornet MkII,4/3/0/0/0,11500,26,4,0,6000,230,7,220,Assault
+Hornet MkIII,4/4/0/0/0,12000,18,4,0,5800,240,7,220,Assault
+Marauder,0/0/0/8/0,10000,48,3,0,4800,210,7,200,General
+Marauder B,4/1/0/8/0,12000,48,3,0,4500,210,7,200,General
+Marauder MkII,7/1/0/8/0,12500,44,3,0,5000,210,7,200,General
+Marauder Rev B,8/0/0/13/0,12500,56,3,0,5200,210,7,200,General
+Marauder X,5/1/0/9/0,10500,42,3,0,4000,210,7,200,General
+Mineral Marauder,0/0/0/0/2,7500,60,1,2,5500,200,7,180,Hauler
+Prometheus,8/3/8/1/0,18000,32,2,1,10000,480,9.5,200,Assault
+Prometheus MkII,8/4/9/1/0,18000,40,2,1,10200,505,11,200,Assault
+Prometheus MkIII,9/5/9/1/0,16500,28,2,1,9500,505,11.5,210,Assault
+Ragnarok,4/0/1/0/0,16000,18,3,2,16000,380,8.5,200,Assault
+Ragnarok MkII,5/1/4/0/0,14500,18,3,2,16000,400,9.5,200,Assault
+Ragnarok MkIII,5/1/5/0/0,19000,16,3,2,16000,425,10,200,Assault
+Raptor,4/4/0/0/0,8300,8,2,0,3900,200,8.5,220,Fighter
+Raptor MkII,4/4/0/0/0,8500,8,2,0,3900,215,8.5,220,Fighter
+Raptor UDV,9/9/6/1/0,12000,6,0,2,3800,225,8.5,225,Fighter
+Revenant,0/0/0/1/0,11000,22,2,1,10000,350,8.5,180,General
+Revenant MkII,1/2/0/1/0,12000,26,2,1,10000,350,8.5,200,General
+Revenant MkIII,1/2/1/1/0,12500,22,2,1,9800,350,9.5,200,General
+SkyCommand Prometheus,9/6/10/1/0,21000,18,2,1,10000,525,11.5,220,Assault
+Valkyrie,8/5/5/1/0,9500,2,3,0,3000,220,7,225,Fighter
+Valkyrie Rune,8/9/5/5/0,9500,6,3,0,2900,220,7,220,Fighter
+Valkyrie Vengeance,8/9/5/1/0,11600,2,3,0,3100,225,7,225,Fighter
+Valkyrie Vigilant,9/9/6/1/0,11000,2,3,0,2900,225,7,225,Fighter
+Valkyrie X-1,9/9/6/1/0,11600,2,3,0,3100,225,7,225,Fighter
+Vulture,2/1/0/0/0,8300,2,2,0,4200,190,7,210,Fighter
+Vulture Guardian,4/4/0/0/0,9000,2,2,0,3800,235,7.5,225,Fighter
+Vulture MkII,3/2/0/0/0,8400,2,2,0,4200,200,7,210,Fighter
+Vulture MkIII,3/3/0/0/0,8600,2,2,0,4000,220,7,220,Fighter
+Vulture MkIV,4/3/0/0/0,8900,2,2,0,3900,220,7,220,Fighter
+Vulture XT,4/4/0/0/0,8900,2,2,0,3900,220,7,220,Fighter
+Warthog,2/1/0/0/0,9400,8,1,1,6000,220,7,180,Assault
+Warthog Mineral Extractor,0/0/0/0/2,9100,24,1,1,6000,230,7,190,Hauler
+Warthog MkII,2/2/0/0/0,9400,8,1,1,5700,230,7.2,220,Assault
+Warthog MkIII,2/2/1/0/0,9500,14,1,1,5500,235,7.2,210,Assault
+Warthog MkIV,2/2/2/0/0,10000,6,1,1,5600,235,7.2,220,Assault
+Warthog Territorial Defender,2/2/2/0/0,11000,2,1,1,5300,275,8,220,Assault

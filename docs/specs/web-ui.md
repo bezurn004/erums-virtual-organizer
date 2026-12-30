@@ -37,7 +37,8 @@ Run a play session with the browser open beside the game, and see at a glance wh
 5. **Producer map** (`#/producers`): the API's classes (produces, sells, buys, pays a premium), filtered by item name and system. Since Phase 4 it is a tree: one row per item with the number of stations in each class, opening to the classes, and each class to its stations with their price ([shared-filters.md](shared-filters.md#part-2-tree-layout)). Before that it was a commodity × station grid, too wide for a window beside the game.
 6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value (since Phase 4 grouped by trade goods, ores and gear with totals, and a name search where words match in any order); trades and totals over the last day, 7 days, 30 days or everything. The ledger's Sector column shows the station and its sector when docked, and only the sector in space.
 7. **Character** (`#/character`) **and factions** (`#/factions`, one with `?id=`): licences with the experience to the next level, standings and achievements; each faction with its story, your standing and its stations (0.12.0, [entity-data.md](entity-data.md)).
-8. Later: a **universe map** ([Universe U0](../epics/universe/phase-u0.md)) under a Universe drop-down in the menu. Routes drawn on it come with [assisted trading A3](../epics/assisted-trading/phase-a3.md).
+8. **Goods** (`#/goods`), **ships** (`#/ships`) **and equipment** (`#/equipment`): lists with a name search, ships by class; one item of any kind at `#/item?id=`, opened from its name on these pages and on Dock, Stock and Ledger (0.14.0, [entity-data.md](entity-data.md#pages)).
+9. Later: a **universe map** ([Universe U0](../epics/universe/phase-u0.md)) under a Universe drop-down in the menu. Routes drawn on it come with [assisted trading A3](../epics/assisted-trading/phase-a3.md).
 
 ## Shared filters and tree layout (Phase 4)
 

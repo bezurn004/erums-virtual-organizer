@@ -322,6 +322,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ships/to-find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To Find
+         * @description Ships the wiki names that no station you visited sells.
+         */
+        get: operations["to_find_ships_to_find_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goods
+         * @description Trade goods and ores, with the lowest and highest price known, of any age.
+         */
+        get: operations["goods_goods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goods/{item_type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goods Item
+         * @description One trade good or ore: description, and each station's newest prices.
+         */
+        get: operations["goods_item_goods__item_type_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gear/{item_type_id}": {
         parameters: {
             query?: never;
@@ -613,6 +673,8 @@ export interface components {
             volume_cu: number | null;
             /** Mass Kg */
             mass_kg: number | null;
+            /** @description Null for equipment */
+            ship: components["schemas"]["ShipInfo"] | null;
             /** Stats */
             stats: components["schemas"]["GearStat"][];
             /** Story */
@@ -691,6 +753,13 @@ export interface components {
             volume_cu: number | null;
             /** Mass Kg */
             mass_kg: number | null;
+            /** @description Null for equipment */
+            ship: components["schemas"]["ShipInfo"] | null;
+            /**
+             * Met
+             * @description Whether your character may use it from some known station; null when EVO cannot tell
+             */
+            met: boolean | null;
             /**
              * Stations
              * @description How many stations are known to sell it
@@ -710,6 +779,95 @@ export interface components {
             station: components["schemas"]["StationRef"] | null;
             /** Last Seen At */
             last_seen_at: string | null;
+        };
+        /** GoodsDetail */
+        GoodsDetail: {
+            /** Item Type Id */
+            item_type_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description trade_goods or ores
+             */
+            kind: string;
+            /**
+             * Category
+             * @description From the seed list, null if it is not in there
+             */
+            category: string | null;
+            /** Volume Cu */
+            volume_cu: number | null;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /** Trade Xp */
+            trade_xp: number | null;
+            /**
+             * Description
+             * @description The game's text
+             */
+            description: string | null;
+            /** Prices */
+            prices: components["schemas"]["GoodsPrice"][];
+        };
+        /** GoodsPrice */
+        GoodsPrice: {
+            station: components["schemas"]["StationRef"];
+            /** Buy Price */
+            buy_price: number | null;
+            /** Buy Observed At */
+            buy_observed_at: string | null;
+            /** Sell Price */
+            sell_price: number | null;
+            /** Sell Observed At */
+            sell_observed_at: string | null;
+            /**
+             * Sell Source
+             * @description dock, price_update or best_price
+             */
+            sell_source: string | null;
+        };
+        /** GoodsSummary */
+        GoodsSummary: {
+            /** Item Type Id */
+            item_type_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @description trade_goods or ores
+             */
+            kind: string;
+            /**
+             * Category
+             * @description From the seed list, null if it is not in there
+             */
+            category: string | null;
+            /** Volume Cu */
+            volume_cu: number | null;
+            /** Mass Kg */
+            mass_kg: number | null;
+            /**
+             * Buy Price
+             * @description The lowest price a station charges you
+             */
+            buy_price: number | null;
+            /** Buy Observed At */
+            buy_observed_at: string | null;
+            buy_at: components["schemas"]["StationRef"] | null;
+            /**
+             * Sell Price
+             * @description The highest price a station pays you
+             */
+            sell_price: number | null;
+            /** Sell Observed At */
+            sell_observed_at: string | null;
+            /**
+             * Sell Source
+             * @description dock, price_update or best_price
+             */
+            sell_source: string | null;
+            sell_at: components["schemas"]["StationRef"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1071,6 +1229,58 @@ export interface components {
                 [key: string]: number;
             };
             filters: components["schemas"]["AppliedFilters"];
+        };
+        /** ShipInfo */
+        ShipInfo: {
+            /**
+             * Type
+             * @description The game's own type, e.g. "Light Fighter"
+             */
+            type: string | null;
+            /**
+             * Ship Class
+             * @description Fighter, Assault, General or Hauler
+             */
+            ship_class: string | null;
+            /**
+             * Why
+             * @description What decided the class
+             */
+            why: string;
+            /**
+             * Borderline
+             * @description A number that decided is within 5% of the cut-off
+             */
+            borderline: boolean;
+            /** Cargo Cu */
+            cargo_cu: number | null;
+            /**
+             * Fight Score
+             * @description 0 to 100: average percentile among the ships seen, for acceleration, spin, turbo speed, weapon ports and armour
+             */
+            fight_score: number | null;
+        };
+        /** ShipToFind */
+        ShipToFind: {
+            /** Name */
+            name: string;
+            /**
+             * Maker
+             * @description A hint for where to look, from the wiki
+             */
+            maker: string | null;
+        };
+        /** ShipsToFind */
+        ShipsToFind: {
+            /**
+             * Seen
+             * @description Ships recorded, special editions included
+             */
+            seen: number;
+            /** Expected */
+            expected: number;
+            /** Missing */
+            missing: components["schemas"]["ShipToFind"][];
         };
         /** ShortageList */
         ShortageList: {
@@ -1851,6 +2061,7 @@ export interface operations {
                 q?: string | null;
                 /** @description Only what it sells */
                 station_id?: number | null;
+                char?: string | null;
             };
             header?: never;
             path?: never;
@@ -1865,6 +2076,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GearSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    to_find_ships_to_find_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsToFind"];
+                };
+            };
+        };
+    };
+    goods_goods_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsSummary"][];
+                };
+            };
+        };
+    };
+    goods_item_goods__item_type_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsDetail"];
                 };
             };
             /** @description Validation Error */

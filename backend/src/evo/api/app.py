@@ -36,12 +36,15 @@ from evo.data import (
     factions_data,
     gear_detail,
     gear_list,
+    goods_detail,
+    goods_list,
     last_cargo_max,
     last_event,
     ledger_data,
     load_links,
     load_quotes,
     load_system_links,
+    ships_to_find,
     station_faction,
     stockpile_data,
 )
@@ -982,9 +985,28 @@ def _add_routes(app: FastAPI) -> None:
         kind: str | None = None,
         q: Annotated[str | None, Query(description="Words in the name, in any order")] = None,
         station_id: Annotated[int | None, Query(description="Only what it sells")] = None,
+        char: str | None = None,
     ) -> list[models.GearSummary]:
         """Ships and equipment, with the cheapest known station."""
-        return await gear_list(conn, kind, q, station_id)
+        return await gear_list(conn, kind, q, station_id, await default_char(conn, char))
+
+    @app.get("/ships/to-find", tags=["gear"])
+    async def to_find(conn: Conn) -> models.ShipsToFind:
+        """Ships the wiki names that no station you visited sells."""
+        return await ships_to_find(conn)
+
+    @app.get("/goods", tags=["goods"])
+    async def goods(conn: Conn) -> list[models.GoodsSummary]:
+        """Trade goods and ores, with the lowest and highest price known, of any age."""
+        return await goods_list(conn)
+
+    @app.get("/goods/{item_type_id}", tags=["goods"])
+    async def goods_item(conn: Conn, item_type_id: int) -> models.GoodsDetail:
+        """One trade good or ore: description, and each station's newest prices."""
+        found = await goods_detail(conn, item_type_id)
+        if found is None:
+            raise HTTPException(404, f"no trade good or ore {item_type_id}")
+        return found
 
     @app.get("/gear/{item_type_id}", tags=["gear"])
     async def gear_item(
