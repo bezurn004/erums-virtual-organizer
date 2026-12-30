@@ -103,9 +103,9 @@ The pages come in the next pull request, so this checks the raw answers of the b
 4. Do the same with a weapon or battery from http://127.0.0.1:8000/gear. **Expect:** the same.
 5. Dock at a station of another faction. **Expect:** ships sold at both stations now have `"stations": 2` in step 2's list.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
+Results: [x]
+   - 1: There was no noticably spike in performance while selling a single ship and two components in sequence. I did notice on the ledger that the component sales did show their item type, but the ship sale reported as an "other" category.
+   - 2: This loaded as expected, though I needed to undock and redock for it to trigger, as I was logged in while docked. Only the docked event populated the JSON data, whereas before it was blank
+   - 3: This worked as expected
+   - 4: This worked as expected
+   - 5: This worked as expected

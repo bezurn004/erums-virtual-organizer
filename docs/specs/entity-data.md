@@ -75,6 +75,43 @@ First version, from the 38 ships sold at Corvus Hold, for Blair to correct:
 
 The variant (`Cargo Transport Variant`, `Mining Variant`) is shown but does not change the class.
 
+#### Classification Equation Rules
+To classify ships in Vendetta Online into Combat, General Purpose, and Hauler, the clearest approach is combining hard constraints (port counts and cargo floors) with normalized physics ratios rather than raw top speeds alone. [1] (https://www.vendetta-online.com/x/msgboard/16/35916), [2] (https://vo-wiki.com/w/index.php?title=EC&mobileaction=toggle_view_desktop)
+
+##### 1. Core Metrics & Equations
+
+In Vendetta Online, a ship's handling and combat viability depend on thrust-to-mass and torque-to-mass ratios, while firepower depends on port geometry. [1] (https://www.vendetta-online.com/x/msgboard/16/35916), [2] (https://vo-wiki.com/w/index.php?title=EC&mobileaction=toggle_view_desktop)
+• Linear Acceleration (\(A\)): Raw max speed (\(65\text{–}80\text{ m/s}\)) and turbo speed (\(180\text{–}235\text{ m/s}\)) cluster tightly across light and medium hulls, so acceleration defines true agility:
+\(A=\frac{\text{Thrust\ (or\ Turbo\ Thrust)}}{\text{Dry\ Mass}+\text{Cargo\ Mass}+\text{Equipment\ Mass}}\)
+(Note: On the Vendetta Online Wiki, this is often tracked inversely as the Mass/Thrust Ratio; lower mass-to-thrust equals higher combat agility).
+• Rotational Agility (\(R\)): Determines how quickly a ship tracks targets in dogfights:
+\(R=\frac{\text{Spin\ Torque}}{\text{Total\ Mass}}\)
+• Effective Weapon Score (\(W\)): Large ports mount heavy missiles, railguns, and mining beams, whereas small ports mount primary dogfighting energy/plasma weapons. A simple weighting separates interceptors from bombers/armed freighters:
+\(W=(1.0\times \text{Small\ Ports})+(1.5\times \text{Large\ Ports})+(1.2\times \text{Turrets})\)
+• Cargo Efficiency Ratio (\(C_{\text{ratio}}\)): Compares cargo volume (\(\text{cu}\)) against baseline hull mass (\(\text{kg}\)) to spot dedicated transports: [1] (https://vo-wiki.com/wiki/Ships), [2] (https://vo-wiki.com/w/index.php?title=EC&mobileaction=toggle_view_desktop)
+\(C_{\text{ratio}}=\frac{\text{Cargo\ Capacity\ (cu)}}{\text{Dry\ Mass\ (kg)}/1000}\)
+
+##### 2. Classification Thresholds & Constraints
+
+Using those equations, you can separate almost every ship variant in the game (excluding capital ships like the Trident and Goliath) into three tiers:
+
+Category	Cargo Capacity (\(\text{cu}\))	Weapon Score (\(W\)) & Ports	Movement & Agility Constraints	Representative Ships
+Combat	\(0\text{–}16\text{ cu}\) (Hard cap; trading is impractical)	\(W \ge 2.0\) (Typically \(2\text{–}4\) Small ports, or specialized Large ports with high spin)	High Acceleration & Spin: Turbo \(\ge 200\text{ m/s}\); dry Mass/Thrust \(\le 18\text{ kg/N}\); high Spin Torque/Mass.	Centurion, Vulture, Valkyrie, Prometheus, Hornet, Raptor
+General Purpose	\(18\text{–}45\text{ cu}\) (Enough for light trade runs or mining)	\(W \ge 2.5\) (Usually mixes Small + Large ports, e.g., \(2\text{S} + 1\text{L}\) or \(3\text{S} + 2\text{L}\))	Moderate Agility: Turbo \(185\text{–}210\text{ m/s}\); dry Mass/Thrust \(18\text{–}26\text{ kg/N}\); noticeable slowdown when fully loaded.	Revenant, Warthog, Marauder, Ragnarok, Wraith
+Hauler	\(\ge 40\text{ cu}\) (Scaling up to \(120\text{–}200+\text{ cu}\) on heavy variants)	\(W \le 4.0\) with low Spin Torque (Ports are defensive or for mining beams)	Low Agility: Turbo \(\le 195\text{ m/s}\); dry Mass/Thrust \(> 25\text{ kg/N}\); low Spin Torque/Mass; \(C_{\text{ratio}} > 3.5\).	Atlas, Centaur, Behemoth, EC-101 Type B
+
+2. Classification Thresholds & ConstraintsExport to Sheets
+
+3. Edge-Case Tie-Breakers
+
+Because several Vendetta Online ships blur roles depending on their sub-variant (e.g., Miner, Assault, Cargo Transport, or XC), apply three tie-breaker rules when building a classifier or script:
+1. The "Large Port + Low Spin" Rule (Ragnarok vs. Behemoth): Both carry heavy cargo and large ports, so Spin Torque and Small Port count separate them. If a heavy hull has \(\ge 3\) Small ports (like the Ragnarok), classify it as General Purpose / Heavy Gunship; if it relies almost entirely on Large ports with sluggish turn rates (like the Behemoth or Centaur), classify it as a Hauler.
+2. The "40 cu Overlap" Rule (Marauder vs. Atlas): Both sit near the \(40\text{–}50\text{ cu}\) mark. Use Turbo Speed and Spin Torque as the tie-breaker—the Marauder retains fighter-like turbo speeds and agility for smuggling/piracy, keeping it in General Purpose, whereas the Atlas sacrifices speed and turn rate for hull durability and cargo efficiency, putting it in Hauler.
+3. Loaded vs. Unloaded Mass: Always evaluate movement equations at 50% to 100% cargo load (assuming standard \(1\text{ cu} \approx 500\text{–}1000\text{ kg}\) depending on ore/trade good). Combat ships barely change handling at full cargo, whereas Haulers suffer steep drops in linear acceleration. [1] (https://vo-wiki.com/wiki/Ships)
+If you are building a spreadsheet, database, or Lua plugin for this, I can help you:
+Write a classification function in Lua or Python using these exact thresholdsPull the specific dry mass, thrust, and cargo stats for individual ship variants to test the formula
+
+
 ### Which ships are still missing
 
 A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, family, where to look), is compared with `gear`. The Ships page shows "38 of N found" and lists the rest with the hint. A ship ticks itself off the first time any character docks where it is sold. The wiki gives names and hints only, never statistics. A ship the game shows that is not on the list is simply added. Until then, [ship-checklist.md](../ship-checklist.md) is kept by hand.
@@ -133,5 +170,11 @@ One pull request each:
 ## Open questions
 
 1. **Which type goes in which class:** the first version of the list is for Blair to correct, see [Ship class and type](#ship-class-and-type).
+    The initial mapping of types to class types looks good. I am thinking of splitting up combat into two different classes. Fighter and Assault. Fighters are quick and nimble combat vessels that typically have a high speed, lower mass, and low cargo. Assault ships are more heavily armored, heavier, generally slower in top speed, lower mass to thrust ration. General ships are ones in the EC class and lower license levels, needing no special faction ratings. Haulers are any ship marked for transport or mining, except for the EC classes, and should have at least 15 cu of space for transporting cargo. Their combat characteristics should be lower than the median for similiar license levels in their respective field.
+    
+    See the **Classification Equation Rules** on how we could quantify a ship's fighting and cargo carrying capacity so we can create metric's that help us decide which class a specific ship model should be assigned.
+
 2. **Safe routes (`-s`):** below which standing do stations refuse docking or shoot? The game gives the standing, not the rule. To find out before `-s` is built.
+    A character faction rating of -600 or lower is considered kill on sight by the NPC's of that faction and docking at those station types is not permitted. At -599 and above the NPC and docking process is normal
 3. **Other characters' data:** each character has its own licences and standings. Pages follow the character chosen in the web UI, as the filters do.
+    Yes, user's will have multiple characters, even if they run the repository locally, so the data should tie into the character. During the Users epic we will create mechanisms for a user to switch their active character.
