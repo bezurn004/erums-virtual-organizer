@@ -25,6 +25,10 @@
     character           licences, standings and achievements: entering the game,
                         ENTERED_STATION, and PLAYER_UPDATE_FACTIONSTANDINGS
                         while docked; only when something changed
+  Phase 5 messages (0.13.0, protocol v4), on ENTERED_STATION:
+    station_info        ships and equipment a fixed station sells, with prices
+                        and requirements
+    item_details        texts of everything on sale, once per item and session
 
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
@@ -48,6 +52,7 @@ local capture = {
 	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
 	unclaimed = {}, -- payments told in chat since then: { credits, at }
 	CLAIM_SECONDS = 10, -- the back end's PAYMENT_WINDOW
+	detailed = {},  -- item type ID -> true once item_details told of it
 	best = {},      -- scope .. inventory ID -> "price@station" last sent
 }
 
@@ -311,6 +316,92 @@ function capture.Snapshot(reason)
 		sellable = sellable_list(),
 		desired = desired_list(),
 	})
+end
+
+-- station_info and item_details -------------------------------------------
+
+capture.DETAILS_PER_MESSAGE = 20 -- about 20 kB; a station sells about 130 things
+
+-- A text of the game without colour codes and bytes that are not plain text,
+-- which JSON could not carry. Line breaks stay: they separate the statistics.
+local function clean(v)
+	v = text(v)
+	return v and text((EVO.Plain(v):gsub("[^\n\32-\126]", "")))
+end
+
+-- The five licence levels an item needs, 0 for none (the game says "-").
+local function needed_levels(info)
+	if type(info.neededlevels) ~= "table" then return nil end
+	local list = {}
+	for i = 1, 5 do list[i] = tonumber(info.neededlevels[i]) or 0 end
+	return list
+end
+
+-- Everything on sale here, goods included. fn(info) is called for each.
+local function each_merch(fn)
+	for i = 1, get(GetNumStationMerch) or 0 do
+		local info = get(GetStationMerchInfo, i)
+		if type(info) == "table" and number(info.itemid) and text(info.name) and text(info.type) then
+			fn(info)
+		end
+	end
+end
+
+-- The ships and equipment on sale. Not sent in a capital ship, which moves,
+-- and not without any: the list may not have been ready.
+function capture.StationInfo()
+	local station = fixed_station()
+	if not station then return nil end
+	local gear = {}
+	each_merch(function(info)
+		if info.type ~= "commodities" and number(info.price) then
+			gear[#gear + 1] = {
+				item_type_id = info.itemid,
+				name = info.name,
+				kind = info.type,
+				buy_price = info.price,
+				buy_crystals = number(info.price2),
+				locally_produced = info.locallyproduced == true,
+				needed_levels = needed_levels(info),
+				prereqs = type(info.prereqs) == "table" and info.prereqs or nil,
+			}
+		end
+	end)
+	if #gear == 0 then return nil end
+	return emit("station_info", { station_id = station, gear = gear }, 4)
+end
+
+-- The texts and statistics of what is on sale, for the items not told of yet.
+function capture.ItemDetails()
+	local batch, ids, sent = {}, {}, 0
+	local function flush()
+		if #batch == 0 then return end
+		if emit("item_details", { items = batch }, 4) then
+			for _, id in ipairs(ids) do capture.detailed[id] = true end
+			sent = sent + #batch
+		end
+		batch, ids = {}, {}
+	end
+	each_merch(function(info)
+		local extended, long = clean(info.extendeddesc), clean(info.longdesc)
+		if capture.detailed[info.itemid] or not (extended or long) then return end
+		ids[#ids + 1] = info.itemid
+		batch[#batch + 1] = {
+			item_type_id = info.itemid,
+			name = info.name,
+			kind = info.type,
+			sortgroup = text(info.sortgroup),
+			desc = clean(info.desc),
+			extendeddesc = extended,
+			longdesc = long,
+			volume = number(info.volume),
+			mass = number(info.mass),
+			icon = text(info.icon),
+		}
+		if #batch >= capture.DETAILS_PER_MESSAGE then flush() end
+	end)
+	flush()
+	return sent
 end
 
 -- character ---------------------------------------------------------------
@@ -769,6 +860,8 @@ function capture.listener:OnEvent(event, a, b, c)
 			capture.Snapshot("dock")
 			capture.Inventory("dock")
 			capture.Character()
+			capture.StationInfo()
+			capture.ItemDetails()
 		elseif event == "PLAYER_UPDATE_FACTIONSTANDINGS" then
 			-- In space this fires with every kill: the next docking tells.
 			if dock() then capture.Character() end

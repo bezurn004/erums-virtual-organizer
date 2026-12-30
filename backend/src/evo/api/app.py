@@ -34,6 +34,8 @@ from evo.data import (
     character_data,
     default_char,
     factions_data,
+    gear_detail,
+    gear_list,
     last_cargo_max,
     last_event,
     ledger_data,
@@ -973,6 +975,26 @@ def _add_routes(app: FastAPI) -> None:
     async def character(conn: Conn, char: str | None = None) -> models.CharacterResponse:
         """Your licences, standings and achievements, as the game last showed them."""
         return await character_data(conn, await default_char(conn, char))
+
+    @app.get("/gear", tags=["gear"])
+    async def gear(
+        conn: Conn,
+        kind: str | None = None,
+        q: Annotated[str | None, Query(description="Words in the name, in any order")] = None,
+        station_id: Annotated[int | None, Query(description="Only what it sells")] = None,
+    ) -> list[models.GearSummary]:
+        """Ships and equipment, with the cheapest known station."""
+        return await gear_list(conn, kind, q, station_id)
+
+    @app.get("/gear/{item_type_id}", tags=["gear"])
+    async def gear_item(
+        conn: Conn, item_type_id: int, char: str | None = None
+    ) -> models.GearDetail:
+        """One ship or component: statistics, story, where it is sold and what it needs."""
+        found = await gear_detail(conn, item_type_id, await default_char(conn, char))
+        if found is None:
+            raise HTTPException(404, f"no ship or equipment {item_type_id}")
+        return found
 
     @app.get("/factions", tags=["factions"])
     async def factions(conn: Conn, char: str | None = None) -> list[models.FactionSummary]:

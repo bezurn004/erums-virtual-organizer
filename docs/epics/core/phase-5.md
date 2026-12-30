@@ -41,13 +41,14 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 ### 2. Capture and store
 
 - [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md), waiting for Blair's review.
-- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0).
-- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences are done (0.12.0).
+- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0), ships and equipment too (0.13.0).
+- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences are done (0.12.0), ships and addons too (0.13.0).
+- [ ] Plugin: send the station's data at login too when you log in docked. Until 0.13.0 it waits for the next docking (Blair's test, 2026-12-30).
 - [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
 
 ### 3. Use the new data in what exists
 
-- [ ] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out.
+- [ ] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out: those of a faction where your standing is -600 or lower (Blair, 2026-12-30).
 - [ ] `stock -t` and `-t sc`: filter by item category.
 - [ ] Ledger categories for ship purchases, missions and donations. Repairs and ammo refills are in [Phase 8](phase-8.md).
 

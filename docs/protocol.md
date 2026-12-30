@@ -77,13 +77,15 @@ v3 adds one type, `crystals`, for the payments the game announces: crystals, its
 
 A sale or purchase also sends its own `transaction`. The two are not linked in the messages; the ledger matches them by credits and time, and counts the credits once. The plugin leaves a payment the game gave no transaction for out of the next transaction's `credits_change`.
 
-## Protocol v4: character (Phase 5)
+## Protocol v4: character, ships and equipment (Phase 5)
 
-v4 adds one type, `character`. Only this type is sent as `"v": 4`; the server accepts v1 to v4, and nacks a `character` with a lower version. An older server nacks it, so the plugin drops it and nothing else is lost; the next connection sends it again.
+v4 adds `character` (0.12.0), `station_info` and `item_details` (0.13.0). Only these are sent as `"v": 4`; the server accepts v1 to v4, and nacks these types with a lower version. An older server nacks them, so the plugin drops them and nothing else is lost. `character` is sent again on the next connection, `station_info` on the next docking, and `item_details` after the plugin is reloaded.
 
 | `type` | When | Payload |
 |---|---|---|
 | `character` | Entering the game, `ENTERED_STATION`, and `PLAYER_UPDATE_FACTIONSTANDINGS` while docked, when something changed since the last one sent; once more after each new connection | `faction_id` (your nation); `licences`: `[{`**`licence`**`, `**`level`**`, xp, xp_level, xp_next}]`, `licence` 1 to 5 = combat, light weapons, heavy weapons, trade, mining, `xp` the total, `xp_level` and `xp_next` the totals the current and next level take; `standings`: `[{`**`faction_id`**`, `**`standing`**`, word}]`, `standing` the game's raw number (0 to 65535), `word` its word for it; `achievements`: `[{`**`type`**`, `**`level`**`, name, title, category, progress, goal}]` |
+| `station_info` | `ENTERED_STATION` at a fixed station that sells ships or equipment | **`station_id`**; `gear`: `[{`**`item_type_id`**`, `**`name`**`, `**`kind`**`, `**`buy_price`**`, buy_crystals, locally_produced, needed_levels, prereqs}]`. `kind` is the game's merch type (`ship`, `lightweapon`, `heavyweapon`, `turretweapon`, `battery`); `needed_levels` the five licence levels, 0 for none; `prereqs` the game's own table ([api-findings](api-findings.md#summary-of-patterns), pattern 21), in which Lua's number keys arrive as an object or, when they run from 1, as a list |
+| `item_details` | `ENTERED_STATION`, for everything on sale (goods too) that has a text and was not sent since the plugin loaded; 20 items per message | `items`: `[{`**`item_type_id`**`, `**`name`**`, `**`kind`**`, sortgroup, desc, extendeddesc, longdesc, volume, mass, icon}]`, the game's texts without colour codes; `mass` in tonnes |
 
 `hello` gains `factions`: `[{`**`faction_id`**`, `**`name`**`, full_name, description}]`, the game's own list. It stays v1, as an added optional field.
 
@@ -106,3 +108,4 @@ Changes to the protocol must bump `v` and be documented here, with the server ac
 | 1, 2 | 2026-12-27 | Plugin and back end 0.10.0: `dock_kind`, `ship_type`, `dynamic_economy` in `docked`, `dock_kind` in `station_snapshot` and the query context, `sector_id` in `transaction`. No bump: added optional fields. |
 | 3 | 2026-12-28 | Plugin and back end 0.11.0: `crystals` is also sent for credits alone, with `crystals_change` 0. No bump: the fields are the same, and an older server ignores these lines. |
 | 4 | 2026-12-29 | Plugin and back end 0.12.0: `character`, and `factions` in `hello` (which stays v1). The server accepts v1 to v4. |
+| 4 | 2026-12-29 | Plugin and back end 0.13.0: `station_info` and `item_details`. No bump: no server accepted them before, and one that does not know them only drops them. |

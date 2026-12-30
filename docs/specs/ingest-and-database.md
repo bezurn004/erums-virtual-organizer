@@ -61,6 +61,8 @@ Phase 2 tables (migrations `0002` and `0003`):
 | `factions` | `faction_id`, `name`, `full_name`, `description` | The game's factions, from `hello` (migration `0012`) |
 | `character_licences`, `character_standings` | `char`, `licence` or `faction_id`, `observed_at`, and the values | From `character` (migration `0012`): one row per change, so the newest is current. See [entity-data.md](entity-data.md#tables) |
 | `character_achievements` | `char`, `type`, `level`, `name`, `title`, `category`, `progress`, `goal` | From `character` (migration `0012`), the latest only |
+| `gear` | `item_type_id`, `name`, `kind`, `sortgroup`, the texts, `volume_cu`, `mass_kg`, `icon`, `first_seen`, `last_seen` | Ships and equipment, from `item_details` and `station_info` (migration `0013`). The description of goods goes to `commodities.description` |
+| `gear_offers` | `station_id`, `item_type_id`, `observed_at`, `last_seen_at`, `gone_at`, `buy_price`, `buy_crystals`, `locally_produced`, `needed_levels`, `prereqs`, `char` | From `station_info` (migration `0013`): one row per change; the newest is current unless `gone_at` is set |
 | `inventory_snapshots` | `char`, `taken_at`, `reason`, `msg_id` | One row per `inventory_snapshot`; the newest per character is the current stockpile |
 | `inventory_items` | `snapshot_id`, `inventory_id`, `item_type_id`, `item_name`, `item_kind`, `quantity`, `location_station_id` (null = in the ship), `unit_cost` | The snapshot's items, ships and weapons included |
 

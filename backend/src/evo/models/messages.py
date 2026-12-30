@@ -5,7 +5,8 @@ Phase 2 types: transaction, inventory_snapshot, best_price.
 Protocol v2 (Phase 3) adds query: a question from a /evo command,
 answered on the connection and never stored. Events stay valid as v1.
 Protocol v3 (Phase 4) adds crystals: a payment that included crystals.
-Protocol v4 (Phase 5) adds character: licences, standings, achievements.
+Protocol v4 (Phase 5) adds character (licences, standings, achievements),
+station_info and item_details (ships, equipment and the texts of all goods).
 Any other type gets a nack.
 """
 
@@ -18,7 +19,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 SUPPORTED_VERSIONS = (1, 2, 3, 4)
 QUERY_MIN_VERSION = 2
 CRYSTALS_MIN_VERSION = 3
-CHARACTER_MIN_VERSION = 4
+V4_TYPES = {"character", "station_info", "item_details"}
 
 
 def _list_or_empty(value: Any) -> Any:
@@ -205,6 +206,42 @@ class CharacterPayload(_Model):
     achievements: Annotated[list[Achievement], LuaList] = Field(default_factory=list)
 
 
+class GearOffer(_Model):
+    item_type_id: int
+    name: str
+    kind: str  # the game's merch type: ship, lightweapon, battery, ...
+    buy_price: int
+    buy_crystals: int | None = None
+    locally_produced: bool | None = None
+    # Licence levels by number, 0 for none. The game calls the rest prereqs:
+    # {"factionstanding": {"9": [49151]}, "localstanding": [32768],
+    #  "accomplishments": {"mentor": 3}} (api-findings pattern 21).
+    needed_levels: Annotated[list[int], LuaList] = Field(default_factory=list)
+    prereqs: Any = None
+
+
+class StationInfoPayload(_Model):
+    station_id: int
+    gear: Annotated[list[GearOffer], LuaList] = Field(default_factory=list)
+
+
+class ItemDetail(_Model):
+    item_type_id: int
+    name: str
+    kind: str
+    sortgroup: str | None = None
+    desc: str | None = None
+    extendeddesc: str | None = None
+    longdesc: str | None = None
+    volume: float | None = None
+    mass: float | None = None  # tonnes
+    icon: str | None = None
+
+
+class ItemDetailsPayload(_Model):
+    items: Annotated[list[ItemDetail], LuaList] = Field(default_factory=list)
+
+
 class _Envelope(_Model):
     v: int
     id: Annotated[str, Field(min_length=1, max_length=100)]
@@ -258,6 +295,16 @@ class Character(_Envelope):
     payload: CharacterPayload
 
 
+class StationInfo(_Envelope):
+    type: Literal["station_info"]
+    payload: StationInfoPayload
+
+
+class ItemDetails(_Envelope):
+    type: Literal["item_details"]
+    payload: ItemDetailsPayload
+
+
 Message = Annotated[
     Hello
     | Docked
@@ -267,7 +314,9 @@ Message = Annotated[
     | InventorySnapshot
     | BestPrice
     | Crystals
-    | Character,
+    | Character
+    | StationInfo
+    | ItemDetails,
     Field(discriminator="type"),
 ]
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)
@@ -334,8 +383,8 @@ def parse_message(data: Any) -> Message | Query:
             return query_adapter.validate_python(data)
         if data.get("type") == "crystals" and data["v"] < CRYSTALS_MIN_VERSION:
             raise MessageError("crystals needs protocol v3", msg_id)
-        if data.get("type") == "character" and data["v"] < CHARACTER_MIN_VERSION:
-            raise MessageError("character needs protocol v4", msg_id)
+        if data.get("type") in V4_TYPES and data["v"] < 4:
+            raise MessageError(f"{data['type']} needs protocol v4", msg_id)
         return message_adapter.validate_python(data)
     except ValueError as exc:
         first = exc.errors()[0] if hasattr(exc, "errors") else None
