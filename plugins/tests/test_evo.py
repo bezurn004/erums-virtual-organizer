@@ -2131,7 +2131,9 @@ def test_the_mission_board_is_sent_once_the_player_opens_it(live, ingest):
 
 
 def test_only_a_changed_board_is_sent_again(live, ingest):
-    live.execute(BOARD_STUBS + "now = 1000\nos.time = function() return now end\nshow_board(1, rows)")
+    live.execute(
+        BOARD_STUBS + "now = 1000\nos.time = function() return now end\nshow_board(1, rows)"
+    )
     live.globals().fire("ENTERED_STATION")
     look(live)
     count = "EVO.capture.sent.mission_board"
