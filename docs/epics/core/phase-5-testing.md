@@ -142,10 +142,10 @@ Results: [x]
 5. Open a ship and choose "Every price seen, by character and standing". **Expect:** your visits since 0.13.0, with your standing at the time.
 6. Dock with a second character, whose standing differs, at a station the first one visited. **Expect:** the same list has a line for each of them. Write down whether the prices differ.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
-   - 6:
+Results: [x]
+   - 1: This works as expected
+   - 2: This works as expected
+   - 3: This works as expected
+   - 4: None applicable that I know of
+   - 5: This works as expected
+   - 6: The price for the Warthog was the same between my Itani character and UIT character. (1462 credits)
