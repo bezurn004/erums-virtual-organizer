@@ -4,9 +4,9 @@ import { Age, Price } from "../components/Age";
 import { DataTable } from "../components/DataTable";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
-import { credits, KIND_LABEL, signed } from "../lib/format";
+import { credits, dateTime, KIND_LABEL, signed } from "../lib/format";
 import { buildHash, useHash } from "../lib/router";
-import { Met, ShipClass } from "./Gear";
+import { Met, OtherCharacter, ShipClass } from "./Gear";
 
 type Offer = S["GearOffer"];
 
@@ -66,7 +66,11 @@ function Needs({ needs }: { needs: S["GearNeeds"] }) {
       </li>
     )),
     ...needs.missions.map((m) => (
-      <li key={`m${m.name}`} className="muted" title="The game's internal name; EVO cannot check it">
+      <li
+        key={`m${m.name}`}
+        className={mark(m.met)}
+        title="The game's internal name of the mission. It counts as missing until a station that sells this lets you buy it."
+      >
         mission {m.name}
         {m.level !== null && ` ${m.level}`}
       </li>
@@ -82,7 +86,15 @@ const offerColumns = [
     header: "Station",
     cell: (c) => <Station s={c.row.original.station} />,
   }),
-  off.accessor("buy_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
+  off.accessor("buy_price", {
+    header: "Price",
+    cell: (c) => (
+      <>
+        {credits(c.getValue())}
+        <OtherCharacter yours={c.row.original.yours} />
+      </>
+    ),
+  }),
   off.accessor("buy_crystals", {
     header: "Crystals",
     cell: (c) => (c.getValue() ? credits(c.getValue()) : "—"),
@@ -98,6 +110,29 @@ const offerColumns = [
     header: "Needs",
     cell: (c) => <Needs needs={c.row.original.needs} />,
   }),
+];
+
+const seen = createColumnHelper<S["GearPrice"]>();
+const seenColumns = [
+  seen.accessor((p) => p.station.name, {
+    id: "station",
+    header: "Station",
+    cell: (c) => <Station s={c.row.original.station} />,
+  }),
+  seen.accessor("char", { header: "Character" }),
+  seen.accessor((p) => p.standing ?? undefined, {
+    id: "standing",
+    header: "Standing there",
+    cell: (c) => signed(c.getValue()),
+    sortUndefined: "last",
+  }),
+  seen.accessor("buy_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
+  seen.accessor("buy_crystals", {
+    header: "Crystals",
+    cell: (c) => (c.getValue() ? credits(c.getValue()) : "—"),
+  }),
+  seen.accessor("observed_at", { header: "First seen", cell: (c) => dateTime(c.getValue()) }),
+  seen.accessor("last_seen_at", { header: "Last seen", cell: (c) => dateTime(c.getValue()) }),
 ];
 
 function GearView({ g }: { g: S["GearDetail"] }) {
@@ -147,6 +182,12 @@ function GearView({ g }: { g: S["GearDetail"] }) {
         <Empty>No station you visited sells it now.</Empty>
       ) : (
         <DataTable data={g.offers} columns={offerColumns} label="where it is sold" />
+      )}
+      {g.prices.length > 0 && (
+        <details className="to-find">
+          <summary>Every price seen, by character and standing ({g.prices.length})</summary>
+          <DataTable data={g.prices} columns={seenColumns} label="prices seen" />
+        </details>
       )}
       <Story text={g.story} />
     </section>

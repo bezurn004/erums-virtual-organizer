@@ -28,6 +28,7 @@ from evo.db.schema import (
     factions,
     gear,
     gear_offers,
+    gear_prices,
     inventory_items,
     inventory_snapshots,
     price_observations,
@@ -44,6 +45,7 @@ from evo.models.messages import (
     Character,
     Crystals,
     Docked,
+    GearOffer,
     Hello,
     InventorySnapshot,
     ItemDetails,
@@ -609,12 +611,69 @@ async def _item_details(conn: AsyncConnection, msg: ItemDetails) -> None:
         )
 
 
+async def _gear_prices(
+    conn: AsyncConnection, station_id: int, char: str, at: datetime, offers: dict[int, GearOffer]
+) -> None:
+    """What this character is charged, with their standing with the owner."""
+    gp, cs = gear_prices, character_standings
+    s = (
+        await conn.execute(
+            select(stations.c.faction_id, factions.c.faction_id.label("named"))
+            .outerjoin(factions, factions.c.name == stations.c.faction)
+            .where(stations.c.station_id == station_id)
+        )
+    ).first()
+    owner = s.faction_id if s.faction_id is not None else s.named
+    standing = (
+        await conn.execute(
+            select(cs.c.standing)
+            .where(cs.c.char == char, cs.c.faction_id == owner, cs.c.observed_at <= at)
+            .order_by(cs.c.observed_at.desc())
+            .limit(1)
+        )
+    ).scalar()
+    newest = (
+        select(gp)
+        .where(gp.c.station_id == station_id, gp.c.char == char)
+        .ext(distinct_on(gp.c.item_type_id))
+        .order_by(gp.c.item_type_id, gp.c.observed_at.desc())
+    )
+    before = {r.item_type_id: r for r in (await conn.execute(newest)).all()}
+    for item_type_id, i in offers.items():
+        values = {
+            "buy_price": i.buy_price,
+            "buy_crystals": i.buy_crystals or 0,
+            "standing": standing,
+            "cannot_buy_reason": i.cannot_buy_reason,
+        }
+        old = before.get(item_type_id)
+        if old and old.last_seen_at > at:
+            continue  # an old message, sent late
+        key = {"station_id": station_id, "item_type_id": item_type_id, "char": char}
+        if old and all(getattr(old, k) == v for k, v in values.items()):
+            mine = [gp.c[k] == v for k, v in key.items()]
+            await conn.execute(
+                update(gp).where(*mine, gp.c.observed_at == old.observed_at).values(last_seen_at=at)
+            )
+            continue
+        row = {**values, "last_seen_at": at}
+        await conn.execute(
+            insert(gp)
+            .values(**key, observed_at=at, **row)
+            .on_conflict_do_update(index_elements=[*key, "observed_at"], set_=row)
+        )
+
+
 async def _station_info(conn: AsyncConnection, msg: StationInfo) -> None:
     """What a station sells: a new row per change, and gone_at for what it dropped."""
     p, at, go = msg.payload, _time(msg.ts), gear_offers
     station_id = await _fixed_station(conn, p.station_id)
     if station_id is None or not p.gear:
         return
+    offers = {i.item_type_id: i for i in p.gear}
+    for i in offers.values():
+        await _see_gear(conn, at, i.item_type_id, i.name, i.kind)
+    await _gear_prices(conn, station_id, msg.char, at, offers)
     newest = (
         select(go)
         .where(go.c.station_id == station_id)
@@ -624,9 +683,7 @@ async def _station_info(conn: AsyncConnection, msg: StationInfo) -> None:
     before = {r.item_type_id: r for r in (await conn.execute(newest)).all()}
     if any(r.last_seen_at > at for r in before.values()):
         return  # an old message, sent late: what is stored is newer
-    offers = {i.item_type_id: i for i in p.gear}
     for item_type_id, i in offers.items():
-        await _see_gear(conn, at, item_type_id, i.name, i.kind)
         values = {
             "buy_price": i.buy_price,
             "buy_crystals": i.buy_crystals or 0,

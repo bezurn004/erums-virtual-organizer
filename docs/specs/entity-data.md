@@ -32,6 +32,7 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 |---|---|---|
 | `gear` | `item_type_id` | Ships and equipment: name, kind, `sortgroup`, the game's texts, volume, mass, first and last seen |
 | `gear_offers` | `station_id`, `item_type_id`, `observed_at` | Price, crystal price, licence levels and other requirements at that station. A new row only when one of them changes; `last_seen_at` moves otherwise. `gone_at` is set when the station no longer sells it |
+| `gear_prices` | `station_id`, `item_type_id`, `char`, `observed_at` | What each character was charged, with their standing with the station's faction then and the game's reason for a refusal. A new row when one of them changes (0.15.0, [#78](https://github.com/bezurn004/erums-virtual-organizer/issues/78)) |
 | `factions` | `faction_id` | Short name, full name, description |
 | `character_licences` | `char`, `licence`, `observed_at` | Level, experience, and the experience the current and the next level take |
 | `character_standings` | `char`, `faction_id`, `observed_at` | Raw standing and the game's word for it |
@@ -40,6 +41,8 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 - **One table for ships and equipment:** they have the same fields in the game, so two tables would repeat every query. `kind` tells them apart, and each kind still gets its own page.
 - `commodities` stays as it is and gains a `description`.
 - **Requirements belong to the offer, not the item.** The Atlas MkII sold at Pelatus O-15 asks for standing with Ineubis, the owner of that station, so another station probably asks for its own faction. To check with a second station's data.
+- **Prices belong to a character.** Whether standing changes them is not known yet; `gear_prices` is there to find out. Pages show the chosen character's newest price at a station, else the newest of anyone, marked "other character".
+- **A mission counts as missing** until the game says otherwise (Blair, [#80](https://github.com/bezurn004/erums-virtual-organizer/issues/80)): `cannot_buy_reason` 0 means it is done, 12 that it is not. The newest answer for an item holds at every station that sells it.
 - **A station's faction** is the number the game gave when you docked there, else the seed list's name.
 - **Licences and standings keep their history:** one row per change is little data, and it lets the ledger and the Missions epic show what a mission did.
 - When the newest `station_info` of a station leaves out an item, the station no longer sells it.
@@ -175,7 +178,7 @@ One page each for a ship or component, a trade good or ore, a faction, and your 
 One pull request each:
 
 1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4. Built in 0.12.0.
-2. **Ships and equipment:** `item_details`, `station_info`, tables and API. Built in 0.13.0. Mission trees an item needs are shown by the game's internal name, and count as "cannot tell".
+2. **Ships and equipment:** `item_details`, `station_info`, tables and API. Built in 0.13.0. Mission trees an item needs are shown by the game's internal name.
 3. **Pages** for ships, equipment, trade goods and ores. Built in 0.14.0.
 4. **Missions**, read from the Mission Board's window.
 

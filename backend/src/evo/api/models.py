@@ -372,17 +372,25 @@ class ShipsToFind(BaseModel):
     missing: list[ShipToFind]
 
 
-class GearSummary(GearItem):
+class GearSale(BaseModel):
+    stations: int = Field(description="How many stations are known to sell it")
+    buy_price: int | None = Field(
+        description="The lowest price: at each station the one your character saw, "
+        "else the last one another character saw"
+    )
+    buy_crystals: int | None = Field(description="Crystals charged on top at that station")
+    station: StationRef | None = Field(description="The station with that price")
+    last_seen_at: str | None
+    yours: bool | None = Field(description="False when another character saw this price")
+
+
+class GearSummary(GearItem, GearSale):
     ship: ShipInfo | None = Field(description="Null for equipment")
     met: bool | None = Field(
         description="Whether your character may use it from some known station; "
         "null when EVO cannot tell"
     )
-    stations: int = Field(description="How many stations are known to sell it")
-    buy_price: int | None = Field(description="The lowest price a station charges")
-    buy_crystals: int | None = Field(description="Crystals charged on top at that station")
-    station: StationRef | None = Field(description="The station with that price")
-    last_seen_at: str | None
+    usable: GearSale = Field(description="The same, without the stations that would refuse you")
 
 
 class GearStat(BaseModel):
@@ -411,6 +419,9 @@ class NeededStanding(BaseModel):
 class NeededMission(BaseModel):
     name: str = Field(description="The game's internal name of the mission tree")
     level: int | None
+    met: bool | None = Field(
+        description="No until the game lets your character past it at a station that sells the item"
+    )
 
 
 class GearNeeds(BaseModel):
@@ -427,10 +438,22 @@ class GearOffer(BaseModel):
     station: StationRef
     buy_price: int
     buy_crystals: int
+    yours: bool = Field(description="False when only another character saw this price")
     locally_produced: bool | None
-    since: str = Field(description="When this price and these requirements were first seen")
     last_seen_at: str
     needs: GearNeeds
+
+
+class GearPrice(BaseModel):
+    station: StationRef
+    char: str
+    standing: int | None = Field(
+        description="The character's standing with the station's faction then, -1000 to 1000"
+    )
+    buy_price: int
+    buy_crystals: int
+    observed_at: str = Field(description="When this price was first seen with this standing")
+    last_seen_at: str
 
 
 class GearDetail(GearItem):
@@ -438,6 +461,9 @@ class GearDetail(GearItem):
     stats: list[GearStat]
     story: str | None
     offers: list[GearOffer]
+    prices: list[GearPrice] = Field(
+        description="Every price seen, by character and standing, newest first"
+    )
 
 
 class GoodsItem(BaseModel):

@@ -72,6 +72,7 @@ Universe map (migration `0004`):
 
 | Table | Key columns | Notes |
 |---|---|---|
+| `gear_prices` | see [entity-data.md](entity-data.md#tables) | What each character was charged for ships and equipment, with their standing |
 | `system_links` | `system_a_id`, `system_b_id` (key, `a < b`) | Which systems border each other, seeded from `system_links.csv`. Route system counts use these as well as `sector_links` |
 
 **Views:**

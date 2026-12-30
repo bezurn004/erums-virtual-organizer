@@ -16,7 +16,7 @@ export const SHIP_CLASSES = ["Fighter", "Assault", "General", "Hauler"];
 export function Met({ met }: { met: boolean | null }) {
   if (met === null)
     return (
-      <span className="muted" title="EVO cannot tell: your licences are not known, or a mission is needed">
+      <span className="muted" title="EVO cannot tell: your licences are not known yet, or no station sells it now">
         ?
       </span>
     );
@@ -32,6 +32,17 @@ export function ShipClass({ ship }: { ship: S["ShipInfo"] }) {
   );
 }
 
+/** A price another character saw may not be yours: it can depend on standing. */
+export function OtherCharacter({ yours }: { yours: boolean | null }) {
+  if (yours !== false) return null;
+  return (
+    <span className="muted small" title="Seen by another character; your price may differ">
+      {" "}
+      other character
+    </span>
+  );
+}
+
 const col = createColumnHelper<Gear>();
 const name = col.accessor("name", {
   header: "Name",
@@ -42,7 +53,12 @@ const sales = [
   col.accessor((g) => g.buy_price ?? undefined, {
     id: "buy_price",
     header: "Cheapest",
-    cell: (c) => <Price value={c.getValue()} at={c.row.original.last_seen_at} />,
+    cell: (c) => (
+      <>
+        <Price value={c.getValue()} at={c.row.original.last_seen_at} />
+        <OtherCharacter yours={c.row.original.yours} />
+      </>
+    ),
     sortUndefined: "last",
   }),
   col.accessor((g) => g.buy_crystals ?? undefined, {
@@ -110,7 +126,8 @@ function Search({ value, onChange }: { value: string; onChange: (v: string) => v
   );
 }
 
-/** Name search and "only what I can use", kept in the address. */
+/** Name search and "hide what I cannot use", kept in the address. The latter
+ * also leaves out the stations that would refuse you (issue #79). */
 function useGearFilters() {
   const { query, set } = useHash();
   const q = query.get("q") ?? "";
@@ -118,11 +135,14 @@ function useGearFilters() {
   return {
     query,
     set,
-    keep: (g: Gear) => nameMatches(g.name, q) && (!mine || g.met !== false),
+    pick: (list: Gear[]) =>
+      list
+        .filter((g) => nameMatches(g.name, q) && (!mine || g.usable.stations > 0))
+        .map((g) => (mine ? { ...g, ...g.usable } : g)),
     boxes: (
       <>
         <Search value={q} onChange={(v) => set({ q: v || undefined })} />
-        <label className="check" title="Hides what your licences or standings rule out">
+        <label className="check" title="Leaves out ships and equipment you cannot buy, and the stations that would not sell them to you">
           <input
             type="checkbox"
             checked={mine}
@@ -139,10 +159,10 @@ const NOTHING_YET =
   "Nothing recorded yet. Ships and equipment are read when you dock at a station that sells them.";
 
 export function Ships() {
-  const { query, set, keep, boxes } = useGearFilters();
+  const { query, set, pick, boxes } = useGearFilters();
   const res = useApi<Gear[]>("/gear", { kind: "ship" });
   const cls = query.get("class");
-  const named = (res.data ?? []).filter(keep);
+  const named = pick(res.data ?? []);
   const count = (c: string) => named.filter((g) => g.ship?.ship_class === c).length;
   const shown = named.filter((g) => !cls || g.ship?.ship_class === cls);
   return (
@@ -201,29 +221,32 @@ function ToFind() {
 }
 
 export function Equipment() {
-  const { query, set, keep, boxes } = useGearFilters();
+  const { query, set, pick, boxes } = useGearFilters();
   const res = useApi<Gear[]>("/gear");
   const kind = query.get("kind") ?? "";
   const all = (res.data ?? []).filter((g) => g.kind !== "ship");
-  const kinds = [...new Set(all.map((g) => g.kind))].sort();
-  const shown = all.filter((g) => keep(g) && (!kind || g.kind === kind));
+  // The game's kinds in a fixed order; one it adds later comes last.
+  const order = Object.keys(KIND_LABEL);
+  const rank = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
+  const kinds = [...new Set(all.map((g) => g.kind))].sort((a, b) => rank(a) - rank(b));
+  const named = pick(all);
+  const shown = named.filter((g) => !kind || g.kind === kind);
   return (
     <section>
       <h1>Equipment</h1>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
         {boxes}
-        <label>
-          Kind
-          <select value={kind} onChange={(e) => set({ kind: e.target.value || undefined })}>
-            <option value="">All kinds</option>
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k] ?? k}
-              </option>
-            ))}
-          </select>
-        </label>
       </form>
+      <div className="segmented">
+        <button type="button" aria-pressed={!kind} onClick={() => set({ kind: undefined })}>
+          All ({named.length})
+        </button>
+        {kinds.map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => set({ kind: k })}>
+            {KIND_LABEL[k] ?? k} ({named.filter((g) => g.kind === k).length})
+          </button>
+        ))}
+      </div>
       <ErrorBox error={res.error} />
       {res.isLoading && <Loading />}
       {res.data &&

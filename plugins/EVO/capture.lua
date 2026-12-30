@@ -365,6 +365,8 @@ function capture.StationInfo()
 				locally_produced = info.locallyproduced == true,
 				needed_levels = needed_levels(info),
 				prereqs = type(info.prereqs) == "table" and info.prereqs or nil,
+				-- 12 a mission, 14 standing (api-findings pattern 21).
+				cannot_buy_reason = number(info.cannotbuyreason) or 0,
 			}
 		end
 	end)
@@ -913,6 +915,8 @@ capture.LOGIN_TRIES = 10
 
 function capture.StationAtLogin(tries_left)
 	if not fixed_station() then return nil end
+	-- First, so the prices are stored with the standing of now.
+	capture.Character(true)
 	if capture.StationInfo() then
 		capture.ItemDetails()
 		return true

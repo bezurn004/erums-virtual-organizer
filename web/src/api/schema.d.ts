@@ -681,6 +681,11 @@ export interface components {
             story: string | null;
             /** Offers */
             offers: components["schemas"]["GearOffer"][];
+            /**
+             * Prices
+             * @description Every price seen, by character and standing, newest first
+             */
+            prices: components["schemas"]["GearPrice"][];
         };
         /** GearNeeds */
         GearNeeds: {
@@ -703,16 +708,65 @@ export interface components {
             buy_price: number;
             /** Buy Crystals */
             buy_crystals: number;
+            /**
+             * Yours
+             * @description False when only another character saw this price
+             */
+            yours: boolean;
             /** Locally Produced */
             locally_produced: boolean | null;
-            /**
-             * Since
-             * @description When this price and these requirements were first seen
-             */
-            since: string;
             /** Last Seen At */
             last_seen_at: string;
             needs: components["schemas"]["GearNeeds"];
+        };
+        /** GearPrice */
+        GearPrice: {
+            station: components["schemas"]["StationRef"];
+            /** Char */
+            char: string;
+            /**
+             * Standing
+             * @description The character's standing with the station's faction then, -1000 to 1000
+             */
+            standing: number | null;
+            /** Buy Price */
+            buy_price: number;
+            /** Buy Crystals */
+            buy_crystals: number;
+            /**
+             * Observed At
+             * @description When this price was first seen with this standing
+             */
+            observed_at: string;
+            /** Last Seen At */
+            last_seen_at: string;
+        };
+        /** GearSale */
+        GearSale: {
+            /**
+             * Stations
+             * @description How many stations are known to sell it
+             */
+            stations: number;
+            /**
+             * Buy Price
+             * @description The lowest price: at each station the one your character saw, else the last one another character saw
+             */
+            buy_price: number | null;
+            /**
+             * Buy Crystals
+             * @description Crystals charged on top at that station
+             */
+            buy_crystals: number | null;
+            /** @description The station with that price */
+            station: components["schemas"]["StationRef"] | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Yours
+             * @description False when another character saw this price
+             */
+            yours: boolean | null;
         };
         /** GearStat */
         GearStat: {
@@ -733,6 +787,30 @@ export interface components {
         };
         /** GearSummary */
         GearSummary: {
+            /**
+             * Stations
+             * @description How many stations are known to sell it
+             */
+            stations: number;
+            /**
+             * Buy Price
+             * @description The lowest price: at each station the one your character saw, else the last one another character saw
+             */
+            buy_price: number | null;
+            /**
+             * Buy Crystals
+             * @description Crystals charged on top at that station
+             */
+            buy_crystals: number | null;
+            /** @description The station with that price */
+            station: components["schemas"]["StationRef"] | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Yours
+             * @description False when another character saw this price
+             */
+            yours: boolean | null;
             /** Item Type Id */
             item_type_id: number;
             /** Name */
@@ -760,25 +838,8 @@ export interface components {
              * @description Whether your character may use it from some known station; null when EVO cannot tell
              */
             met: boolean | null;
-            /**
-             * Stations
-             * @description How many stations are known to sell it
-             */
-            stations: number;
-            /**
-             * Buy Price
-             * @description The lowest price a station charges
-             */
-            buy_price: number | null;
-            /**
-             * Buy Crystals
-             * @description Crystals charged on top at that station
-             */
-            buy_crystals: number | null;
-            /** @description The station with that price */
-            station: components["schemas"]["StationRef"] | null;
-            /** Last Seen At */
-            last_seen_at: string | null;
+            /** @description The same, without the stations that would refuse you */
+            usable: components["schemas"]["GearSale"];
         };
         /** GoodsDetail */
         GoodsDetail: {
@@ -1036,6 +1097,11 @@ export interface components {
             name: string;
             /** Level */
             level: number | null;
+            /**
+             * Met
+             * @description No until the game lets your character past it at a station that sells the item
+             */
+            met: boolean | null;
         };
         /** NeededStanding */
         NeededStanding: {

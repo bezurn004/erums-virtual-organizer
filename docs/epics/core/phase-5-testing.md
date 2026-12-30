@@ -130,3 +130,22 @@ Results: [x]
    - 5: This works as expected, a bug issue #80 opened, feature issues #81 opened
    - 6: This works as expected, the items I checked really didn't have a story or description. Not all items do.
    - 7: This works as expected
+
+## Prices and availability for your own character (0.15.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build` (it changes the database), double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.15.0`.
+
+1. Dock at Edras Command and open the Ships page. Tick "hide what I cannot use". **Expect:** the Warthog MkIII with 1 station, Jallik Watch, instead of 2 (issue 79).
+2. Open the Equipment page and look for the Advanced Mineral Scanner. **Expect:** "no" under "You can use it", and the mission in red on its page (issue 80).
+3. **Expect:** boxes for Small port, Large port, Battery and so on, in place of the dropdown (issue 81).
+4. If one of your characters has finished a mission that a ship or component needs, dock with them where it is sold. **Expect:** "yes" for that item, if its licences and standing are met too.
+5. Open a ship and choose "Every price seen, by character and standing". **Expect:** your visits since 0.13.0, with your standing at the time.
+6. Dock with a second character, whose standing differs, at a station the first one visited. **Expect:** the same list has a line for each of them. Write down whether the prices differ.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:
+   - 6:

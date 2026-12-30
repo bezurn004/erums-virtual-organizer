@@ -357,6 +357,27 @@ gear_offers = Table(
     Index("ix_gear_offers_item", "item_type_id"),
 )
 
+# What each character was charged, with their standing with the station's
+# faction then (issue #78, migration 0014): one row per change. gear_offers
+# says what is sold and what it asks for; this says at what price, for whom.
+gear_prices = Table(
+    "gear_prices",
+    metadata,
+    Column("station_id", Integer, ForeignKey("stations.station_id"), nullable=False),
+    Column("item_type_id", BigInteger, ForeignKey("gear.item_type_id"), nullable=False),
+    Column("char", Text, nullable=False),
+    Column("observed_at", DateTime(timezone=True), nullable=False),
+    Column("last_seen_at", DateTime(timezone=True), nullable=False),
+    Column("buy_price", BigInteger, nullable=False),
+    Column("buy_crystals", Integer, nullable=False, server_default="0"),
+    Column("standing", Integer),  # 0 to 65535, null when not known
+    # The game's cannotbuyreason: 12 a mission, 14 standing, 0 none of them;
+    # null from plugins before 0.15.0, which did not send it.
+    Column("cannot_buy_reason", Integer),
+    PrimaryKeyConstraint("station_id", "item_type_id", "char", "observed_at"),
+    Index("ix_gear_prices_item", "item_type_id"),
+)
+
 # Views. Kept in their own MetaData so Alembic does not try to create them
 # as tables; migration 0002 creates them.
 views = MetaData()

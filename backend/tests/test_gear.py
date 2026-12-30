@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
 import sys
 
 import pytest
 from conftest import REPO, needs_db
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from test_character import LINES as CHARACTER
 from test_character import get, send
 
-from evo.db.schema import commodities, gear_offers
+from evo.db.schema import commodities, gear_offers, gear_prices, stations
 from evo.gear import read_texts, requirements
 from evo.models.messages import MessageError, parse_message
 
@@ -146,9 +147,10 @@ async def test_detail_compares_requirements_with_the_character(engine):
         {"faction_id": 5, "name": "BioCom", "standing": 499, "have": -200, "met": False}
     ]
     assert needs["met"] is False
-    # Licences are met, but a mission tree cannot be checked.
+    # Licences are met, but the mission counts as missing (issue #80).
     needs = (await get(engine, f"/gear/{VULTURE}"))["offers"][0]["needs"]
-    assert needs["missions"] == [{"name": "keypromo0", "level": None}] and needs["met"] is None
+    assert needs["missions"] == [{"name": "keypromo0", "level": None, "met": False}]
+    assert needs["met"] is False
     assert (await get(engine, f"/gear/{CELL}"))["offers"][0]["needs"]["met"] is True
     await get(engine, "/gear/1", status=404)
 
@@ -190,7 +192,7 @@ async def test_ships_have_a_class_and_equipment_has_none(engine):
     assert ship["ship_class"] == "Fighter" and ship["type"] == "Light Fighter"
     assert ship["cargo_cu"] == 2 and ship["fight_score"] == 50  # the only ship known
     assert listed[CANNON]["ship"] is None and listed[CANNON]["met"] is False
-    assert listed[CELL]["met"] is True and listed[VULTURE]["met"] is None
+    assert listed[CELL]["met"] is True and listed[VULTURE]["met"] is False
     assert (await get(engine, f"/gear/{VULTURE}"))["ship"] == ship
     # No longer sold, still the same ship.
     await send(engine, shop("without", 60, lambda gear: gear[1:]))
@@ -198,6 +200,124 @@ async def test_ships_have_a_class_and_equipment_has_none(engine):
     assert again["ship"] == ship and again["met"] is None
     found = await get(engine, "/ships/to-find")
     assert found["seen"] == 1 and found["expected"] == 75 and len(found["missing"]) == 74
+
+
+def reason(why: int):
+    def change(gear):
+        return [{**g, "cannot_buy_reason": why} for g in gear]
+
+    return change
+
+
+@needs_db
+async def test_the_game_says_whether_a_mission_is_done(engine):
+    await send(engine, *CHARACTER, INFO, DETAILS)
+
+    async def met():
+        return (await get(engine, "/gear", kind="ship"))[0]["met"]
+
+    assert await met() is False
+    await send(engine, shop("done", 60, reason(0)))
+    assert await met() is True
+    # Refused for standing: that says nothing about the mission.
+    await send(engine, shop("standing", 120, reason(14)))
+    assert await met() is True
+    await send(engine, shop("mission", 180, reason(12)))
+    assert await met() is False
+
+
+def seen_by(msg: dict, char: str, station: int | None = None) -> dict:
+    msg = copy.deepcopy(msg)
+    msg["char"], msg["id"] = char, f"{char}-{msg['id']}"
+    if station:
+        msg["payload"]["station_id"] = station
+    return msg
+
+
+def price(n: int):
+    return lambda gear: [{**g, "buy_price": n} for g in gear]
+
+
+ELLIAS = 208641
+
+
+async def two_characters(engine):
+    """Sample and Friend, each charged differently at Deneb Meditation."""
+    await send(engine, *CHARACTER, INFO, DETAILS)
+    await send(engine, seen_by(shop("dear", 60, price(3000)), "Friend"))
+    await send(engine, seen_by(shop("ellias", 60, price(2500)), "Friend", ELLIAS))
+    await send(engine, shop("again", 120))
+
+
+@needs_db
+async def test_each_character_sees_their_own_price(engine):
+    await two_characters(engine)
+    mine = await get(engine, f"/gear/{VULTURE}", char="Sample")
+    assert [(o["buy_price"], o["yours"]) for o in mine["offers"]] == [(2000, True), (2500, False)]
+    theirs = await get(engine, f"/gear/{VULTURE}", char="Friend")
+    assert [(o["buy_price"], o["yours"]) for o in theirs["offers"]] == [(2500, True), (3000, True)]
+    (ship,) = await get(engine, "/gear", kind="ship", char="Friend")
+    assert ship["buy_price"] == 2500 and ship["yours"] is True
+    # Every price seen, with the standing of the character then.
+    seen = {(p["char"], p["buy_price"]): p for p in mine["prices"]}
+    assert set(seen) == {("Sample", 2000), ("Friend", 3000), ("Friend", 2500)}
+    assert seen["Sample", 2000]["standing"] is not None
+    assert seen["Friend", 3000]["standing"] is None  # nothing known of them
+    assert seen["Sample", 2000]["observed_at"] < seen["Sample", 2000]["last_seen_at"]
+
+
+@needs_db
+async def test_a_changed_standing_starts_a_new_row(engine):
+    await send(engine, *CHARACTER, INFO)
+    async with engine.connect() as conn:
+        owner = (
+            await conn.execute(select(stations.c.faction_id).where(stations.c.station_id == 215809))
+        ).scalar()
+    better = {**CHARACTER[-1], "id": "better", "ts": INFO["ts"] + 30}
+    better["payload"] = copy.deepcopy(better["payload"])
+    better["payload"]["standings"] = [{"faction_id": owner or 1, "standing": 65000, "word": "x"}]
+    await send(engine, better, shop("later", 60))
+    prices = (await get(engine, f"/gear/{VULTURE}"))["prices"]
+    assert len(prices) == 2 and prices[0]["standing"] == 983
+    assert prices[0]["buy_price"] == prices[1]["buy_price"]
+
+
+@needs_db
+async def test_hiding_what_i_cannot_use_drops_the_stations_too(engine):
+    # Issue #79: the ship is for sale twice, once out of reach.
+    def strict(gear):
+        return [{**g, "needed_levels": [16, 0, 0, 0, 0], "prereqs": {}} for g in price(1000)(gear)]
+
+    await two_characters(engine)
+    await send(engine, seen_by(shop("strict", 90, strict), "Friend", ELLIAS))
+    cell = next(g for g in await get(engine, "/gear", char="Sample") if g["item_type_id"] == CELL)
+    assert cell["stations"] == 2 and cell["buy_price"] == 1000
+    assert cell["usable"]["stations"] == 1 and cell["usable"]["buy_price"] == 2208
+    assert cell["usable"]["station"]["station_id"] == 215809
+    cannon = (await get(engine, "/gear", q="plasma", char="Sample"))[0]
+    assert cannon["usable"]["stations"] == 0 and cannon["usable"]["buy_price"] is None
+
+
+@needs_db
+async def test_migration_fills_prices_from_raw_events(engine):
+    path = REPO / "backend/src/evo/db/migrations/versions/0014_gear_prices.py"
+    spec = importlib.util.spec_from_file_location("m0014", path)
+    m0014 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0014)
+    await two_characters(engine)
+    await send(engine, shop("reason", 180, reason(12)), shop("back", 240))
+
+    async def stored():
+        async with engine.connect() as conn:
+            rows = (await conn.execute(select(gear_prices))).all()
+        return sorted(tuple(map(str, r)) for r in rows)
+
+    before = await stored()
+    assert len(before) == 3 * 5  # Sample at one station three times, Friend at two
+    async with engine.begin() as conn:
+        await conn.execute(delete(gear_prices))
+        await conn.execute(text(m0014.REFILL))
+    assert await stored() == before
 
 
 @needs_db
