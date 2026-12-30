@@ -122,11 +122,11 @@ Results: [x]
 6. Open the Goods page and choose a trade good, then an ore. **Expect:** the game's description, and the last price at each station you visited.
 7. Click an item's name on the Dock, Stock and Ledger pages. **Expect:** its page opens.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
-   - 6:
-   - 7:
+Results: [x]
+   - 1: This works as expected
+   - 2: This works as expected
+   - 3: This works as expected, a bug issue #79 opened
+   - 4: This works as expected
+   - 5: This works as expected, a bug issue #80 opened, feature issues #81 opened
+   - 6: This works as expected, the items I checked really didn't have a story or description. Not all items do.
+   - 7: This works as expected
