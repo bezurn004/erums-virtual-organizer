@@ -1,3 +1,3 @@
 """EVO (Erum's Virtual Organizer) back end: ingest service, database and API."""
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"

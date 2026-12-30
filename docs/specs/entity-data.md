@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** plugin, protocol, back end (database, API), web UI
 - **Roadmap:** Core [Phase 5](../epics/core/phase-5.md), steps 2 to 4
-- **Status:** Character and factions (0.12.0), the data of ships and equipment (0.13.0) and the pages (0.14.0) are built; missions are next
+- **Status:** Character and factions (0.12.0), the data of ships and equipment (0.13.0) the pages (0.14.0) and missions (0.16.0) are built
 
 ## Goal
 
@@ -37,6 +37,8 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 | `character_licences` | `char`, `licence`, `observed_at` | Level, experience, and the experience the current and the next level take |
 | `character_standings` | `char`, `faction_id`, `observed_at` | Raw standing and the game's word for it |
 | `character_achievements` | `char`, `type` | Level, name, title, category, progress, goal; the latest only |
+| `missions` | `mission_id`; one per `station_id`, `place` and `name` | Type, first and last seen (0.16.0) |
+| `mission_offers` | `mission_id`, `description`, `char` | First and last seen, the board it was read from, and `gone_at` once a full board no longer has it |
 
 - **One table for ships and equipment:** they have the same fields in the game, so two tables would repeat every query. `kind` tells them apart, and each kind still gets its own page.
 - `commodities` stays as it is and gains a `description`.
@@ -141,12 +143,16 @@ A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, maker), is 
 
 ### Missions
 
-The plugin reads the Mission Board's window (pattern 30 in the [findings](../api-findings.md)) and sends name, description, icon and the place shown.
+Built in 0.16.0. The plugin reads the Mission Board's window (pattern 30 in the [findings](../api-findings.md)) and sends each row's name, description, icon and place.
 
-- **A mission belongs to the station that offers it,** not to the station where the board was read. No place means the docked station. A place is matched to `stations` by its name and sector.
-- **The category filter hides missions,** so the message says which category was shown. Only a board read with All can tell that a mission is gone; any other category only adds missions.
-- **Not known yet:** whether the board fills before the player opens it (at Fenos Outpost it was missing in one run and there 39 s later, probably for that reason), how to recognise a mission that changes its amount or price in the text, and how the Clandestine icon relates to the board's categories.
-- **Category:** each mission's icon names it (`icon_mission_combat.dds`): combat, general, manufacturing, mining, research, trade, training or clandestine at Corvus Hold.
+- **When it is read:** the game fills the board when the player opens it. While you are docked at a fixed station the plugin looks every 3 seconds, uses a list once it reads the same twice, and sends it when it changed. The same category goes out at most once a minute, because skirmishes come and go all the time. Right after docking, a list equal to the last station's is ignored: the window may still hold it.
+- **A mission is a name at a station.** Its description carries the amounts and targets ("Offering 350/cu"), so each text is one offer of that mission. When a mining contract pays more, the old offer moves to "Earlier offers". Countdowns such as `(59:52)` are left out.
+- **A mission belongs to the station that offers it,** not to the station where the board was read. A place is matched to `stations` by its sector and name. A place EVO does not know is kept as text.
+- **No place** means the docked station, as long as no other station's mission came before it on the board. After those come races and convoys without a place; they get no station. This follows the order seen at Corvus Hold and is a guess for other boards.
+- **The category filter hides missions.** Only a board read with All, with as many rows as its own count, can tell that an offer is gone, and only for the same character and for what that station's board showed before.
+- **Offers are kept per character,** because boards may differ between characters. Missions of all characters are listed together.
+- **Type** is the game's category, from the icon (`icon_mission_combat.dds`): combat, general, manufacturing, mining, research, trade, training or clandestine at Corvus Hold. EVO's own classes on top of it belong to the [Missions epic](../epics/missions/README.md), S0.
+- **Not known yet:** how the Clandestine icon relates to the board's categories, and which missions of other stations a board shows.
 
 ### Filling gaps from the wiki
 
@@ -160,6 +166,7 @@ Not needed for now: the game itself gives every description and statistic of wha
 | `GET /gear/{item_type_id}` | Everything about one: statistics, story, where sold, price, requirements, and whether your character meets them |
 | `GET /ships/to-find` | Expected ships no visited station sells |
 | `GET /goods`, `GET /goods/{item_type_id}` | Trade goods and ores with the best prices known; one with its description and each station's prices |
+| `GET /missions`, `GET /missions/{id}` | Missions with the station that offers each; one with every text it was offered with |
 | `GET /factions`, `GET /factions/{id}` | Factions with your standing; one with its stations |
 | `GET /character?char=` | Licences, standings and achievements |
 
@@ -180,7 +187,7 @@ One pull request each:
 1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4. Built in 0.12.0.
 2. **Ships and equipment:** `item_details`, `station_info`, tables and API. Built in 0.13.0. Mission trees an item needs are shown by the game's internal name.
 3. **Pages** for ships, equipment, trade goods and ores. Built in 0.14.0.
-4. **Missions**, read from the Mission Board's window.
+4. **Missions**, read from the Mission Board's window. Built in 0.16.0.
 
 `-s` (safe routes) and the ledger categories (Phase 5, step 3) follow, each on its own.
 

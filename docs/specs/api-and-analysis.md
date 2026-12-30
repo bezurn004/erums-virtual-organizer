@@ -38,6 +38,7 @@ Every price filter uses `max_age_days` (default 7): older prices are left out.
 | `GET /gear?kind=&q=&station_id=`, `GET /gear/{item_type_id}?char=` | Ships and equipment with the cheapest known station; one with its statistics, story, and every station that sells it, with what that asks for and whether your character has it (0.13.0). Ships have a class, the game's type, cargo and a fight score (0.14.0). Prices are those your character saw, else another's (`yours: false`); `usable` gives the same without the stations that would refuse you, and one item lists every price seen by character and standing (0.15.0) |
 | `GET /ships/to-find` | Ships EVO knows by name that no station you visited sells (0.14.0) |
 | `GET /goods`, `GET /goods/{item_type_id}` | Trade goods and ores with the lowest and highest price known, of any age and outside your filters too; one with its description and each station's newest price (0.14.0) |
+| `GET /missions?char=`, `GET /missions/{id}?char=` | Missions seen on a Mission Board, with the station that offers each and the number of texts on offer; one with every text, by character (0.16.0) |
 | `GET /state?char=` | Where you are (docked at a station or in a capital ship, `dock_kind`, or the last sector), credits, ship, cargo size and the goods in your ship, from the newest events |
 | `WS /live` | A short event each time ingest stores a docking, snapshot, trade, inventory, best price or jump (details in [web-ui.md](web-ui.md#api-additions)) |
 

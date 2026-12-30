@@ -13,12 +13,14 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     MetaData,
     PrimaryKeyConstraint,
     Table,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -376,6 +378,40 @@ gear_prices = Table(
     Column("cannot_buy_reason", Integer),
     PrimaryKeyConstraint("station_id", "item_type_id", "char", "observed_at"),
     Index("ix_gear_prices_item", "item_type_id"),
+)
+
+# Missions from the Mission Board (migration 0015). A mission is a name at a
+# station; station_id is null when the board does not say whose it is (races,
+# convoys), place holds the board's text when it matches no known sector.
+missions = Table(
+    "missions",
+    metadata,
+    Column("mission_id", Integer, Identity(), primary_key=True),
+    Column("station_id", Integer, ForeignKey("stations.station_id")),
+    Column("place", Text, nullable=False, server_default=""),
+    Column("name", Text, nullable=False),
+    Column("type", Text),  # the game's category, from the icon
+    Column("first_seen_at", DateTime(timezone=True), nullable=False),
+    Column("last_seen_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint(
+        "station_id", "place", "name", name="uq_missions", postgresql_nulls_not_distinct=True
+    ),
+)
+
+# What a mission offered: its description, with the amounts and targets in it.
+# One row per text and character; gone_at once a full board no longer has it.
+mission_offers = Table(
+    "mission_offers",
+    metadata,
+    Column("mission_id", Integer, ForeignKey("missions.mission_id"), nullable=False),
+    Column("description", Text, nullable=False),
+    Column("char", Text, nullable=False),
+    # Where the board was read last, which need not be the mission's station.
+    Column("board_station_id", Integer, ForeignKey("stations.station_id")),
+    Column("first_seen_at", DateTime(timezone=True), nullable=False),
+    Column("last_seen_at", DateTime(timezone=True), nullable=False),
+    Column("gone_at", DateTime(timezone=True)),
+    PrimaryKeyConstraint("mission_id", "description", "char"),
 )
 
 # Views. Kept in their own MetaData so Alembic does not try to create them

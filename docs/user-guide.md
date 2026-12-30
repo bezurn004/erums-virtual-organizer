@@ -84,8 +84,9 @@ docker compose exec db psql -U evo -d evo -c "select type, count(*) from raw_eve
 | `/stockpile` shows no items | No inventory snapshot yet | Dock, or type `/evo sync`. If sync says the game gave no inventory list, report it: the game's inventory call did not work |
 | `/routes` says `cargo_cu is needed` | No dock with a known cargo size is recorded yet | Dock once, or add `?cargo_cu=60` to the address |
 | `/routes` lists nothing | Not enough fresh prices: a route needs one station selling an item and another paying more for it, within `max_age_days` (7 by default) | Dock at more stations, carry some goods (a dock only shows what a station pays for goods you own), or add `&max_age_days=30` |
+| The Missions page is empty or lacks missions | The game fills its Mission Board only when you open it, and shows one category at a time | While docked, open the Mission Board, choose All and wait about ten seconds. `/evo status` then lists `mission_board` under "captured this session" |
 | Every command answers twice, or `/vtrade` does not say "is now" | The old `VendettaTrade` folder is still in the game's `plugins` folder, so both plugins run | Delete the `VendettaTrade` folder from the game's `plugins` folder and type `/lua ReloadInterface()` |
-| The plugin's files did not load | A copy problem in the plugins folder | `/evo status files` lists each file. All of `main.lua`, `json.lua`, `outbox.lua`, `net.lua`, `capture.lua`, `probe.lua`, `probe_entities.lua` and `query.lua` must be in `plugins/EVO` |
+| The plugin's files did not load | A copy problem in the plugins folder | `/evo status files` lists each file. All of `main.lua`, `json.lua`, `outbox.lua`, `net.lua`, `capture.lua`, `missions.lua`, `probe.lua`, `probe_entities.lua` and `query.lua` must be in `plugins/EVO` |
 | Docker Desktop will not start | WSL 2 problem | Restart Windows, then Docker Desktop. In PowerShell, `wsl --status` should show version 2 |
 
 When asking for help, these give the most information:
@@ -143,8 +144,8 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.15.0
-  Lua files loaded [7]: verbose check file status with '/evo status files'
+EVO 0.16.0
+  Lua files loaded [8]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)
   capture: on, debug (dump on dock): off, events display: off, event records 40
@@ -153,7 +154,7 @@ EVO 0.15.0
 
 | Line | Meaning |
 |---|---|
-| `Lua files loaded [7]` | All seven extra files loaded. `FAILED [n]` means some did not: see `/evo status files` |
+| `Lua files loaded [8]` | All eight extra files loaded. `FAILED [n]` means some did not: see `/evo status files` |
 | `connection:` | `connected`, `connecting`, `waiting to retry` (back end not reachable; the last error follows) or `off` (capture off, or after `/evo disconnect`) |
 | `acks` | Messages the back end confirmed it stored, and how long ago the last one was |
 | `refused` | Messages the back end rejected. A `last refused:` line follows with the reason |

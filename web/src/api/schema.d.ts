@@ -402,6 +402,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/missions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missions
+         * @description Every mission seen on a Mission Board; offers is 0 for those no longer there.
+         */
+        get: operations["missions_missions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/missions/{mission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mission
+         * @description One mission, with every text it was offered with.
+         */
+        get: operations["mission_missions__mission_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/factions": {
         parameters: {
             query?: never;
@@ -1074,6 +1114,101 @@ export interface components {
              * @description The experience the next level takes
              */
             xp_next: number | null;
+        };
+        /** MissionDetail */
+        MissionDetail: {
+            /** Mission Id */
+            mission_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @description The game's category: combat, trade, mining, ...
+             */
+            type: string | null;
+            /** @description Whose mission it is; null when not known */
+            station: components["schemas"]["StationRef"] | null;
+            /**
+             * Place
+             * @description The board's text, for a place EVO does not know
+             */
+            place: string | null;
+            /**
+             * Offers
+             * @description How many texts of it are on offer now
+             */
+            offers: number;
+            /**
+             * Description
+             * @description The newest text
+             */
+            description: string | null;
+            /** Last Seen At */
+            last_seen_at: string;
+            /**
+             * Yours
+             * @description Your character saw it on a board
+             */
+            yours: boolean;
+            /**
+             * Offer List
+             * @description On offer first, then the newest
+             */
+            offer_list: components["schemas"]["MissionOffer"][];
+        };
+        /** MissionItem */
+        MissionItem: {
+            /** Mission Id */
+            mission_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @description The game's category: combat, trade, mining, ...
+             */
+            type: string | null;
+            /** @description Whose mission it is; null when not known */
+            station: components["schemas"]["StationRef"] | null;
+            /**
+             * Place
+             * @description The board's text, for a place EVO does not know
+             */
+            place: string | null;
+            /**
+             * Offers
+             * @description How many texts of it are on offer now
+             */
+            offers: number;
+            /**
+             * Description
+             * @description The newest text
+             */
+            description: string | null;
+            /** Last Seen At */
+            last_seen_at: string;
+            /**
+             * Yours
+             * @description Your character saw it on a board
+             */
+            yours: boolean;
+        };
+        /** MissionOffer */
+        MissionOffer: {
+            /** Description */
+            description: string;
+            /** Char */
+            char: string;
+            /** @description Where the board was read last */
+            board: components["schemas"]["StationRef"] | null;
+            /** First Seen At */
+            first_seen_at: string;
+            /** Last Seen At */
+            last_seen_at: string;
+            /**
+             * Gone At
+             * @description When the board no longer had it
+             */
+            gone_at: string | null;
         };
         /** NeededLicence */
         NeededLicence: {
@@ -2246,6 +2381,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GearDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missions_missions_get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mission_missions__mission_id__get: {
+        parameters: {
+            query?: {
+                char?: string | null;
+            };
+            header?: never;
+            path: {
+                mission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionDetail"];
                 };
             };
             /** @description Validation Error */

@@ -21,7 +21,7 @@ Give every kind of thing a player meets in a station (an **entity**) its data in
 | Addons (small, large, other) | as ships | as ships | As ships |
 | Factions | name, description | your standing | Only a station's faction number |
 | Character | none | licences, standings, achievements | Name, credits and ship |
-| Missions | name, category, description | which stations offer them | Nothing yet |
+| Missions | name, category, description | which stations offer them | Read from the Mission Board (0.16.0) |
 
 ## Steps
 
@@ -41,8 +41,8 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 ### 2. Capture and store
 
 - [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md), waiting for Blair's review.
-- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0), ships and equipment too (0.13.0).
-- [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences are done (0.12.0), ships and addons too (0.13.0).
+- [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0), ships and equipment (0.13.0) and missions (0.16.0) too.
+- [x] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences (0.12.0), ships and addons (0.13.0), missions when you open the board (0.16.0).
 - [x] Plugin: send the ships and equipment at login too when you log in docked (Blair's test, 2026-12-30). Built in 0.14.0.
 - [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
 
@@ -54,7 +54,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 ### 4. Web UI pages
 
-- [ ] One page template per entity type, reached from any item name in the web UI. The character and faction pages are done (0.12.0), ships, equipment, trade goods and ores too (0.14.0); missions are left.
+- [ ] One page template per entity type, reached from any item name in the web UI. The character and faction pages are done (0.12.0), ships, equipment, trade goods and ores (0.14.0) and missions (0.16.0) too. Mission names elsewhere, such as in a ship's needs, are still the game's internal names without a link.
 - [ ] Decide which live data belongs on each page.
 
 No new in-game commands: the game already shows these things as the player meets them.

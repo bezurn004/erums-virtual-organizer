@@ -24,6 +24,7 @@
     outbox.lua   messages waiting for the back end, saved to a cache file
     net.lua      back-end client, and the /evod ping test
     capture.lua  game events -> protocol messages
+    missions.lua the station's Mission Board -> protocol messages
     probe.lua    debug probes (/evod dump, events)
     probe_entities.lua  debug probes for Phase 5 (/evod probe entities)
     query.lua    /evot routes, between, here, best; /evo stock, ledger, more
@@ -41,7 +42,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.15.0"
+EVO.version = "0.16.0"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -474,6 +475,7 @@ load_file("json.lua")
 load_file("outbox.lua")
 load_file("net.lua")
 load_file("capture.lua")
+load_file("missions.lua")
 load_file("probe.lua")
 load_file("probe_entities.lua")
 load_file("query.lua")
@@ -809,6 +811,7 @@ function EVO.StartCapture()
 		msg(n .. " unsent updates from last time will be sent to the back end.")
 	end
 	EVO.capture.Start()
+	if EVO.missions then pcall(EVO.missions.Watch) end
 	if EVO.settings.capture_enabled == "YES" then
 		EVO.net.client.Connect()
 	else
@@ -873,6 +876,9 @@ RegisterEvent(EVO, "UNLOAD_INTERFACE")
 RegisterEvent(EVO, "ENTERED_STATION")
 if EVO.capture then
 	EVO.capture.RegisterEvents()
+end
+if EVO.missions then
+	EVO.missions.RegisterEvents()
 end
 if EVO.probe then
 	EVO.probe.RegisterEvents()

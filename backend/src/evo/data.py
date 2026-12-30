@@ -32,6 +32,8 @@ from evo.db.schema import (
     inventory_items,
     inventory_snapshots,
     latest_prices,
+    mission_offers,
+    missions,
     raw_events,
     sector_links,
     stations,
@@ -942,3 +944,61 @@ async def goods_detail(conn: AsyncConnection, item_type_id: int) -> dict | None:
         "description": r.description,
         "prices": prices,
     }
+
+
+# Missions ---------------------------------------------------------------------
+
+
+async def _missions(
+    conn: AsyncConnection, char: str | None, mission_id: int | None = None
+) -> list[tuple[dict, list]]:
+    """Missions with their offers, those on offer first, then the newest."""
+    names = await Names(conn).load()
+    q, oq = select(missions), select(mission_offers)
+    if mission_id is not None:
+        q = q.where(missions.c.mission_id == mission_id)
+        oq = oq.where(mission_offers.c.mission_id == mission_id)
+    offers: dict[int, list] = {}
+    for o in (await conn.execute(oq)).all():
+        offers.setdefault(o.mission_id, []).append(o)
+    out = []
+    for m in (await conn.execute(q.order_by(missions.c.name, missions.c.mission_id))).all():
+        mine = sorted(offers.get(m.mission_id, []), key=lambda o: o.description)
+        mine.sort(key=lambda o: o.last_seen_at, reverse=True)
+        mine.sort(key=lambda o: o.gone_at is not None)
+        row = {
+            "mission_id": m.mission_id,
+            "name": m.name,
+            "type": m.type,
+            "station": names.station(m.station_id),
+            "place": m.place or None,
+            "offers": len({o.description for o in mine if o.gone_at is None}),
+            "description": mine[0].description or None if mine else None,
+            "last_seen_at": _iso(m.last_seen_at),
+            "yours": any(o.char == char for o in mine),
+        }
+        out.append((row, [_mission_offer(o, names) for o in mine]))
+    return out
+
+
+def _mission_offer(o, names: Names) -> dict:
+    return {
+        "description": o.description,
+        "char": o.char,
+        "board": names.station(o.board_station_id),
+        "first_seen_at": _iso(o.first_seen_at),
+        "last_seen_at": _iso(o.last_seen_at),
+        "gone_at": _iso(o.gone_at),
+    }
+
+
+async def missions_list(conn: AsyncConnection, char: str | None) -> list[dict]:
+    """Every mission a Mission Board showed, also those no longer offered."""
+    return [row for row, _ in await _missions(conn, char)]
+
+
+async def mission_detail(conn: AsyncConnection, mission_id: int, char: str | None) -> dict | None:
+    """One mission, with every text it was offered with."""
+    for row, offers in await _missions(conn, char, mission_id):
+        return {**row, "offer_list": offers}
+    return None
