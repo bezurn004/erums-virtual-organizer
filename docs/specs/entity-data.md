@@ -112,6 +112,42 @@ If you are building a spreadsheet, database, or Lua plugin for this, I can help 
 Write a classification function in Lua or Python using these exact thresholdsPull the specific dry mass, thrust, and cargo stats for individual ship variants to test the formula
 
 
+#### Proposal: licences first, then statistics (Claude, 2026-12-30, awaiting Blair)
+
+The thresholds above were tried on the 72 ships of the wiki's table, all three conditions of a class together. With normal thrust, 49 of 72 ships fit no class; with turbo thrust, 42. Among them are the basic Vulture, every Hornet and every Centaur. The main reasons: the conditions leave gaps between the classes (cargo 17 cu, or a Vulture at 22 kg/N), and one cargo ratio cannot serve both a 4 t and a 30 t hull.
+
+What separates the ships better is the licences they ask for, which the game's designers chose and EVO already stores. Fighting ships ask for combat and weapon licences, transports for trade or mining. **Combat share** = combat + light + heavy weapon levels, divided by all five levels.
+
+The first rule that fits decides:
+
+| # | Rule | Class |
+|---|---|---|
+| 1 | EC family | General |
+| 2 | Asks for a mining licence, and holds 15 cu or more | Hauler |
+| 3 | Combat share 0.9 or more, or holds less than 15 cu; mass up to 5,200 kg | Fighter |
+| 4 | The same, but heavier | Assault |
+| 5 | Holds 30 cu or more, and spin torque is below 1.33 Nm per tonne | Hauler |
+| 6 | Anything else | General |
+
+On the wiki's table this gives:
+
+- **Fighter (22):** every Centurion, Vulture, Valkyrie and Raptor, and the Corvus Greyhound.
+- **Assault (16):** every Warthog except the Mineral Extractor, and every Hornet, Ragnarok and Prometheus.
+- **General (18):** every EC, Revenant and Marauder except the Mineral Marauder, and the Guardian Wraith.
+- **Hauler (16):** every Atlas, Centaur and Behemoth, the Mineral Marauder and the Warthog Mineral Extractor.
+
+Limits of this test:
+
+- The cut-offs were chosen on the same 72 ships, so the match shows that the rules are consistent, not that they are right for new ships.
+- Two cut-offs are tight: mass (heaviest Fighter 5,000 kg, lightest Assault 5,300 kg) and spin per tonne (Marauder Rev B 1.35, Atlas X 1.30).
+- The wiki's numbers differ a little from the game's (Valkyrie Rune: 2,900 kg there, 3,000 kg in game). EVO will use the game's.
+
+A ship close to a cut-off is marked "borderline", and `ship_class_overrides.csv` always wins. This replaces `ship_types.csv`; type is still shown.
+
+**Scores within a class:** the equations above suit ranking better than sorting. Each ship gets a fight score (acceleration, spin per tonne, turbo speed, weapon score, armour) and a haul score (cargo, acceleration when loaded). Each is its average percentile among the ships EVO knows, 0 to 100, so no unit or threshold has to be chosen.
+
+**To confirm:** Blair's written rule, "any ship marked for transport", would make Marauder (`Advanced Transport`) and Revenant (`Assault/Transport`) Haulers. They stay General here, as in the first table.
+
 ### Which ships are still missing
 
 A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, family, where to look), is compared with `gear`. The Ships page shows "38 of N found" and lists the rest with the hint. A ship ticks itself off the first time any character docks where it is sold. The wiki gives names and hints only, never statistics. A ship the game shows that is not on the list is simply added. Until then, [ship-checklist.md](../ship-checklist.md) is kept by hand.
