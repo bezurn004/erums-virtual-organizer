@@ -4,7 +4,7 @@
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.13.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character and the factions first; ships and equipment are recorded, and get their pages next. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+**Status:** v0.14.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character, factions, ships, equipment and goods done and missions next. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
 > **Upgrading from VendettaTrade?** Version 0.6.0 renamed the project (plugin folder `plugins/EVO`, commands `/evo`, `/evot` and `/evod`, a new database volume). Follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once, so your recorded data comes with you. `/vtrade` still works for one release and tells you each command's new name.
 
@@ -143,6 +143,9 @@ Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window bes
 | Producers | Which stations sell an item cheaply, and which pay a premium: one row per item, opening to the stations |
 | Stock | What you own and where, and what it is worth, by type (trade goods, ores, gear), with a name search |
 | Ledger | Your trades, credits spent and earned, and profit, over a day, a week, a month or everything |
+| Goods | Every trade good and ore, with the lowest and highest price known; open one for its description and each station's prices |
+| Ships | Every ship seen for sale, by class (Fighter, Assault, General, Hauler), with cargo space, a fight score, the cheapest station and whether you can use it; open one for its statistics, needs and story. Also lists the ships still to find |
+| Equipment | Weapons, batteries and other equipment, in the same way |
 | Character | Your licences and how far the next level is, your standing with each faction, and your achievements |
 | Factions | Every faction with your standing; open one for its story and stations |
 
@@ -158,6 +161,7 @@ The same data is available as JSON from the API. Open http://127.0.0.1:8000/docs
 | http://127.0.0.1:8000/character | Your licences, standings and achievements |
 | http://127.0.0.1:8000/factions | Every faction with your standing |
 | http://127.0.0.1:8000/gear | Ships and equipment, and the cheapest station for each |
+| http://127.0.0.1:8000/goods | Trade goods and ores, with the best prices known |
 | http://127.0.0.1:8000/prices/latest?item=Optics | The latest prices for one item at every station |
 | http://127.0.0.1:8000/stations?confirmed=true | Stations you have docked at |
 

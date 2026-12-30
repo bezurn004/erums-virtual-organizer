@@ -2,10 +2,11 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useApi, type S } from "../api/client";
 import { Age } from "../components/Age";
+import { ItemLink } from "../components/ItemLink";
 import { Station } from "../components/Station";
 import { Empty, ErrorBox, Loading } from "../components/Status";
 import { TreeTable } from "../components/TreeTable";
-import { credits } from "../lib/format";
+import { credits, nameMatches } from "../lib/format";
 import { useHash } from "../lib/router";
 
 type Item = S["StockItem"];
@@ -28,17 +29,6 @@ type Node = {
   worth: number | null;
   children?: Node[];
 };
-
-/** Every word typed appears somewhere in the name, in any order:
- * "ore prem" finds "Premium Ferric Ore". */
-export function nameMatches(name: string | null | undefined, search: string): boolean {
-  const n = (name ?? "").toLowerCase();
-  return search
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => n.includes(w));
-}
 
 const worth = (i: Item) => (i.best_sell_price ?? 0) * (i.quantity ?? 0) || null;
 const sum = (xs: (number | null)[]) =>
@@ -83,7 +73,7 @@ const columns = [
     header: "Item",
     cell: (c) =>
       c.row.original.item ? (
-        c.getValue()
+        <ItemLink id={c.row.original.item.item_type_id}>{c.getValue()}</ItemLink>
       ) : (
         <strong>
           {c.getValue()}{" "}

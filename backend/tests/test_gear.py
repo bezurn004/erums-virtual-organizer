@@ -180,3 +180,35 @@ async def test_a_capital_ship_is_not_a_station(engine):
     msg["payload"]["station_id"] = 3_000_000_00
     await send(engine, msg)
     assert await get(engine, "/gear") == []
+
+
+@needs_db
+async def test_ships_have_a_class_and_equipment_has_none(engine):
+    await send(engine, INFO, DETAILS, *CHARACTER)
+    listed = {g["item_type_id"]: g for g in await get(engine, "/gear")}
+    ship = listed[VULTURE]["ship"]
+    assert ship["ship_class"] == "Fighter" and ship["type"] == "Light Fighter"
+    assert ship["cargo_cu"] == 2 and ship["fight_score"] == 50  # the only ship known
+    assert listed[CANNON]["ship"] is None and listed[CANNON]["met"] is False
+    assert listed[CELL]["met"] is True and listed[VULTURE]["met"] is None
+    assert (await get(engine, f"/gear/{VULTURE}"))["ship"] == ship
+    # No longer sold, still the same ship.
+    await send(engine, shop("without", 60, lambda gear: gear[1:]))
+    again = (await get(engine, "/gear", kind="ship"))[0]
+    assert again["ship"] == ship and again["met"] is None
+    found = await get(engine, "/ships/to-find")
+    assert found["seen"] == 1 and found["expected"] == 75 and len(found["missing"]) == 74
+
+
+@needs_db
+async def test_goods_with_their_text_and_prices(engine):
+    lines = fake_client.read_lines([str(REPO / "samples/*.ndjson")])
+    await send(engine, *(json.loads(x) for x in lines))
+    listed = {g["name"]: g for g in await get(engine, "/goods")}
+    metals = listed["Precious Metals"]
+    assert metals["sell_price"] and metals["sell_at"]["name"]
+    assert "Vulture - Anniversary Edition" not in listed
+    one = await get(engine, f"/goods/{metals['item_type_id']}")
+    assert one["description"] == "Extracted in small quantities from other ores"
+    assert one["prices"][0]["sell_price"] == metals["sell_price"]
+    await get(engine, f"/goods/{VULTURE}", status=404)

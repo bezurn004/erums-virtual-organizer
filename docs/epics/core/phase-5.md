@@ -43,7 +43,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 - [ ] A spec for the entity data: tables, messages and API. Draft: [entity-data.md](../../specs/entity-data.md), waiting for Blair's review.
 - [ ] Database: a table for each entity type, keyed on the game's own IDs ([decision 0006](../../decisions/0006-game-ids-as-keys.md)). Factions, licences, standings and achievements are done (0.12.0), ships and equipment too (0.13.0).
 - [ ] Plugin and protocol: send ships, addons, missions, standings and licences, once per docking. Standings and licences are done (0.12.0), ships and addons too (0.13.0).
-- [ ] Plugin: send the station's data at login too when you log in docked. Until 0.13.0 it waits for the next docking (Blair's test, 2026-12-30).
+- [x] Plugin: send the ships and equipment at login too when you log in docked (Blair's test, 2026-12-30). Built in 0.14.0.
 - [ ] Fill the gaps in bulk from the VO wiki or the prototype spreadsheet's reference tables, marking where each row came from. The game's own data wins where both exist. Check the wiki's licence before importing its text.
 
 ### 3. Use the new data in what exists
@@ -54,7 +54,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 ### 4. Web UI pages
 
-- [ ] One page template per entity type, reached from any item name in the web UI. The character and faction pages are done (0.12.0).
+- [ ] One page template per entity type, reached from any item name in the web UI. The character and faction pages are done (0.12.0), ships, equipment, trade goods and ores too (0.14.0); missions are left.
 - [ ] Decide which live data belongs on each page.
 
 No new in-game commands: the game already shows these things as the player meets them.

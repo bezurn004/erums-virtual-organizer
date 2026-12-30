@@ -109,3 +109,24 @@ Results: [x]
    - 3: This worked as expected
    - 4: This worked as expected
    - 5: This worked as expected
+
+## Pages for ships, equipment and goods (0.14.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.14.0`.
+
+1. Log out while docked at a station that sells ships, log in again, and wait half a minute without undocking. Then open http://127.0.0.1:8000/#/ships. **Expect:** the station's ships with the age `now` or a few minutes under Cheapest.
+2. On the Ships page, click through Fighter, Assault, General and Hauler. **Expect:** each ship where you would look for it. Write down any that is in the wrong class; hold the mouse over a class to see why it was chosen.
+3. Tick "hide what I cannot use". **Expect:** only ships you can buy somewhere, and those with a `?` that EVO cannot judge.
+4. Open a ship. **Expect:** the same statistics, price, needs and story as in game, with what you lack in red.
+5. Do the same on the Equipment page with a weapon and a battery.
+6. Open the Goods page and choose a trade good, then an ore. **Expect:** the game's description, and the last price at each station you visited.
+7. Click an item's name on the Dock, Stock and Ledger pages. **Expect:** its page opens.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:
+   - 6:
+   - 7:

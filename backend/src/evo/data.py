@@ -8,13 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import and_, desc, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from evo import config, ids, ships
 from evo import gear as gear_texts
-from evo import ids
 from evo.analysis import markets, routes
 from evo.db.schema import (
     character_achievements,
@@ -656,11 +657,65 @@ def _gear_row(r) -> dict:
     }
 
 
+async def _ship_info(conn: AsyncConnection) -> dict[int, dict]:
+    """Class, type, cargo and fight score of every ship seen."""
+    go = gear_offers
+    # Also of ships no longer sold anywhere: their licences stay true.
+    q = (
+        select(go.c.item_type_id, go.c.needed_levels)
+        .ext(distinct_on(go.c.item_type_id))
+        .order_by(go.c.item_type_id, desc(go.c.observed_at))
+    )
+    levels = {r.item_type_id: r.needed_levels for r in (await conn.execute(q)).all()}
+    rows = (await conn.execute(select(gear).where(gear.c.kind == "ship"))).all()
+    fleet = {
+        r.item_type_id: ships.Ship(
+            r.name,
+            gear_texts.read_texts(r.extended_desc, r.long_desc)[0],
+            levels.get(r.item_type_id) or [],
+            r.mass_kg,
+        )
+        for r in rows
+    }
+    overrides = ships.read_overrides(config.seed_dir())
+    fight = ships.fight_scores(fleet)
+    return {
+        r.item_type_id: {
+            "type": ships.ship_type(r.short_desc),
+            **ships.classify(fleet[r.item_type_id], overrides),
+            "cargo_cu": fleet[r.item_type_id].cargo_cu,
+            "fight_score": fight.get(r.item_type_id),
+        }
+        for r in rows
+    }
+
+
+async def ships_to_find(conn: AsyncConnection) -> dict:
+    """The ships of the expected list that no station visited so far sells."""
+    q = select(gear.c.name).where(gear.c.kind == "ship")
+    seen = (await conn.execute(q)).scalars().all()
+    expected, missing = ships.still_to_find(config.seed_dir(), seen)
+    return {"seen": len(seen), "expected": expected, "missing": missing}
+
+
+async def _station_owners(conn: AsyncConnection, me: _Character) -> dict[int, int | None]:
+    numbers = {name: fid for fid, name in me.names.items()}
+    rows = (await conn.execute(select(stations))).all()
+    return {s.station_id: station_faction(s, numbers) for s in rows}
+
+
 async def gear_list(
-    conn: AsyncConnection, kind: str | None, q: str | None, station_id: int | None
+    conn: AsyncConnection,
+    kind: str | None,
+    q: str | None,
+    station_id: int | None,
+    char: str | None = None,
 ) -> list[dict]:
     """Ships and equipment by name, each with its cheapest current offer."""
     names = await Names(conn).load()
+    me = await _Character.load(conn, char)
+    owners = await _station_owners(conn, me)
+    ship_info = await _ship_info(conn)
     offers: dict[int, list] = {}
     for o in await _current_offers(conn):
         if station_id is None or o.station_id == station_id:
@@ -674,9 +729,13 @@ async def gear_list(
         if station_id is not None and not sold:
             continue
         best = min(sold, key=lambda o: (o.buy_price, o.station_id), default=None)
+        met = [me.judge(o, owners.get(o.station_id))["met"] for o in sold]
         out.append(
             {
                 **_gear_row(r),
+                "ship": ship_info.get(r.item_type_id),
+                # One station that lets you is enough.
+                "met": True if True in met else None if None in met or not met else False,
                 "stations": len(sold),
                 "buy_price": best.buy_price if best else None,
                 "buy_crystals": best.buy_crystals if best else None,
@@ -694,11 +753,8 @@ async def gear_detail(conn: AsyncConnection, item_type_id: int, char: str | None
         return None
     names = await Names(conn).load()
     me = await _Character.load(conn, char)
-    numbers = {name: fid for fid, name in me.names.items()}
-    owners = {
-        s.station_id: station_faction(s, numbers)
-        for s in (await conn.execute(select(stations))).all()
-    }
+    owners = await _station_owners(conn, me)
+    ship = (await _ship_info(conn)).get(item_type_id) if r.kind == "ship" else None
     stats, story = gear_texts.read_texts(r.extended_desc, r.long_desc)
     offers = [
         {
@@ -713,4 +769,85 @@ async def gear_detail(conn: AsyncConnection, item_type_id: int, char: str | None
         for o in await _current_offers(conn, item_type_id)
     ]
     offers.sort(key=lambda o: (o["buy_price"], o["station"]["name"] or ""))
-    return {**_gear_row(r), "stats": stats, "story": story, "offers": offers}
+    return {**_gear_row(r), "ship": ship, "stats": stats, "story": story, "offers": offers}
+
+
+# Trade goods and ores (Phase 5) -------------------------------------------------
+
+
+def _goods_row(r, names: Names) -> dict:
+    return {
+        "item_type_id": r.item_type_id,
+        "name": r.item_name,
+        "kind": names.goods_type(r.item_type_id),
+        "category": r._mapping["class"],
+        "volume_cu": r.volume_cu,
+        "mass_kg": r.mass_kg,
+    }
+
+
+async def goods_list(conn: AsyncConnection) -> list[dict]:
+    """Every trade good and ore the game has shown, with its best known prices.
+
+    Prices of any age, each with its time: this is a reference page. Your
+    filters apply where they matter, on Routes and Market.
+    """
+    names = await Names(conn).load()
+    low: dict[int, Any] = {}
+    high: dict[int, Any] = {}
+    for p in (await conn.execute(select(latest_prices))).all():
+        if p.buy_price is not None:
+            old = low.get(p.item_type_id)
+            if old is None or p.buy_price < old.buy_price:
+                low[p.item_type_id] = p
+        if p.sell_price is not None:
+            old = high.get(p.item_type_id)
+            if old is None or p.sell_price > old.sell_price:
+                high[p.item_type_id] = p
+    q = select(commodities).where(commodities.c.item_type_id.is_not(None))
+    out = []
+    for r in (await conn.execute(q.order_by(commodities.c.item_name))).all():
+        if not names.is_trade_good(r.item_type_id):
+            continue
+        a, b = low.get(r.item_type_id), high.get(r.item_type_id)
+        out.append(
+            {
+                **_goods_row(r, names),
+                "buy_price": a.buy_price if a else None,
+                "buy_observed_at": _iso(a.buy_observed_at) if a else None,
+                "buy_at": names.station(a.station_id) if a else None,
+                "sell_price": b.sell_price if b else None,
+                "sell_observed_at": _iso(b.sell_observed_at) if b else None,
+                "sell_source": b.sell_source if b else None,
+                "sell_at": names.station(b.station_id) if b else None,
+            }
+        )
+    return out
+
+
+async def goods_detail(conn: AsyncConnection, item_type_id: int) -> dict | None:
+    """One trade good or ore, with each station's newest price."""
+    q = select(commodities).where(commodities.c.item_type_id == item_type_id)
+    r = (await conn.execute(q)).first()
+    names = await Names(conn).load()
+    if r is None or not names.is_trade_good(item_type_id):
+        return None
+    lp = latest_prices
+    prices = [
+        {
+            "station": names.station(p.station_id),
+            "buy_price": p.buy_price,
+            "buy_observed_at": _iso(p.buy_observed_at),
+            "sell_price": p.sell_price,
+            "sell_observed_at": _iso(p.sell_observed_at),
+            "sell_source": p.sell_source,
+        }
+        for p in (await conn.execute(select(lp).where(lp.c.item_type_id == item_type_id))).all()
+    ]
+    prices.sort(key=lambda p: (-(p["sell_price"] or 0), p["station"]["name"] or ""))
+    return {
+        **_goods_row(r, names),
+        "trade_xp": r.trade_xp,
+        "description": r.description,
+        "prices": prices,
+    }

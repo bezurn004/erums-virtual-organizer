@@ -93,6 +93,8 @@ The loader (`evo-seed`, run on every start) only adds rows that are missing; it 
 | `systems.csv` | `system_id, name, space, map_x, map_y` | Deneb 4, Eo 5 and Verasi 15 were seen in game; the rest follow the game's system order and are checked by `hello`. `map_x` (0-78, left to right) and `map_y` (0-47, top to bottom) place each system on a rough universe map, read off the in-game map by eye: good for drawing a map, not for distances |
 | `system_links.csv` | `system_a, system_b` | The 34 system-to-system links on the in-game universe map, by name, one row per pair. Loaded into `system_links` |
 | `stations.csv` | `station_id, sector_id, name, system, sector, station_type, faction` | `sector_id` from the formula; `station_id = sector_id * 256 + 1`. The loader recomputes both from the database's system IDs, so a corrected system carries through. `space` was dropped: it comes from the system. |
+| `expected_ships.csv` | `name, maker` | Ships to look for; read by the API, not loaded into the database |
+| `ship_class_overrides.csv` | `name, class` | Ships put in a class by hand ([entity-data.md](entity-data.md#class-rules)); read by the API |
 | `commodities.csv` | `item_name, item_type_id, class, volume_cu, mass_kg, trade_xp` | `item_type_id` is empty until the plugin reports it |
 
 ## Spreadsheet price data

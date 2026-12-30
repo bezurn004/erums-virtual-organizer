@@ -6,6 +6,9 @@ import { buildHash, useHash } from "./lib/router";
 import { Character } from "./views/Character";
 import { DockPanel } from "./views/DockPanel";
 import { Factions } from "./views/Factions";
+import { Equipment, Ships } from "./views/Gear";
+import { Goods } from "./views/Goods";
+import { ItemPage } from "./views/ItemPage";
 import { Ledger } from "./views/Ledger";
 import { MarketBoard } from "./views/MarketBoard";
 import { PriceHistory } from "./views/PriceHistory";
@@ -21,6 +24,9 @@ export const PAGES = [
   ["producers", "Producers", ProducerMap],
   ["stock", "Stock", Stockpile],
   ["ledger", "Ledger", Ledger],
+  ["goods", "Goods", Goods],
+  ["ships", "Ships", Ships],
+  ["equipment", "Equipment", Equipment],
   ["character", "Character", Character],
   ["factions", "Factions", Factions],
 ] as const;
@@ -36,7 +42,8 @@ export function App() {
   const live = useLive();
   const health = useApi<S["Health"]>("/health");
   const current = PAGES.find(([p]) => p === page) ?? PAGES[0];
-  const View = current[2];
+  // One item's page has no tab: it is opened from an item's name.
+  const View = page === "item" ? ItemPage : current[2];
 
   return (
     <>
@@ -46,7 +53,7 @@ export function App() {
         </a>
         <nav>
           {PAGES.map(([p, label]) => (
-            <a key={p} href={buildHash(p)} aria-current={p === current[0] ? "page" : undefined}>
+            <a key={p} href={buildHash(p)} aria-current={page !== "item" && p === current[0] ? "page" : undefined}>
               {label}
             </a>
           ))}

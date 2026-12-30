@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { mockApi, renderWithClient } from "../test/util";
-import { nameMatches, Stockpile, stockTree } from "./Stockpile";
+import { nameMatches } from "../lib/format";
+import { Stockpile, stockTree } from "./Stockpile";
 
 const ship = { station_id: null, name: "In your ship", location: null };
 const item = (inventory_id: number, item_name: string, type: string, quantity: number) => ({

@@ -25,7 +25,8 @@
     character           licences, standings and achievements: entering the game,
                         ENTERED_STATION, and PLAYER_UPDATE_FACTIONSTANDINGS
                         while docked; only when something changed
-  Phase 5 messages (0.13.0, protocol v4), on ENTERED_STATION:
+  Phase 5 messages (0.13.0, protocol v4), on ENTERED_STATION, and since 0.14.0
+  when entering the game docked:
     station_info        ships and equipment a fixed station sells, with prices
                         and requirements
     item_details        texts of everything on sale, once per item and session
@@ -856,6 +857,7 @@ function capture.listener:OnEvent(event, a, b, c)
 			capture.money = get(GetMoney)
 			capture.pending = {}
 			capture.unclaimed = {}
+			capture.login_timer = nil
 			capture.Docked()
 			capture.Snapshot("dock")
 			capture.Inventory("dock")
@@ -903,6 +905,27 @@ function capture.RegisterEvents()
 	end
 end
 
+-- Logging in while docked fires no ENTERED_STATION, so the ships and
+-- equipment on sale are read here. GUESS: the list may not be there yet when PLAYER_ENTERED_GAME
+-- fires, so it is tried again every two seconds, ten times at most.
+capture.LOGIN_RETRY_MS = 2000
+capture.LOGIN_TRIES = 10
+
+function capture.StationAtLogin(tries_left)
+	if not fixed_station() then return nil end
+	if capture.StationInfo() then
+		capture.ItemDetails()
+		return true
+	end
+	if tries_left <= 1 then return nil end
+	capture.login_timer = Timer()
+	local mine = capture.login_timer
+	mine:SetTimeout(capture.LOGIN_RETRY_MS, function()
+		-- A docking since then has sent everything already.
+		if capture.login_timer == mine then pcall(capture.StationAtLogin, tries_left - 1) end
+	end)
+end
+
 -- Called when the player enters the game (or the plugin reloads in game).
 function capture.Start()
 	capture.last_sector = get(GetCurrentSectorid)
@@ -911,6 +934,7 @@ function capture.Start()
 	capture.unclaimed = {}
 	capture.Inventory("login")
 	pcall(capture.Character, true)
+	pcall(capture.StationAtLogin, capture.LOGIN_TRIES)
 end
 
 -- query context (protocol v2) -----------------------------------------------

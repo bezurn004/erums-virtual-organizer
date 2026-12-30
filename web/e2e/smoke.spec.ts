@@ -40,6 +40,21 @@ test("every page loads", async ({ page }) => {
   await page.getByRole("link", { name: "TPG Corporation" }).click();
   await expect(page.getByRole("heading", { name: "TPG Corporation" })).toBeVisible();
   await expect(page.getByRole("table", { name: "faction stations" })).toBeVisible();
+  await page.goto("/#/ships");
+  await expect(page.getByRole("table", { name: "ships" })).toContainText("Fighter");
+  await page.getByRole("link", { name: "Vulture - Anniversary Edition" }).click();
+  await expect(page.getByRole("table", { name: "statistics" })).toContainText("8300/8300");
+  await expect(page.getByRole("table", { name: "where it is sold" })).toContainText("2,000");
+  await page.goto("/#/equipment");
+  await page.getByRole("link", { name: "Plasma Devastator MkII" }).click();
+  await expect(page.getByRole("table", { name: "where it is sold" })).toContainText(
+    "Heavy Weapons 2 (you: 2)",
+  );
+  await page.goto("/#/goods");
+  await page.getByRole("searchbox").fill("precious");
+  await page.getByRole("link", { name: "Precious Metals" }).click();
+  await expect(page.getByText("Extracted in small quantities")).toBeVisible();
+  await expect(page.getByRole("table", { name: "prices" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -422,3 +422,19 @@ button.filter-summary {
   max-width: 70ch;
   white-space: pre-line;
 }
+
+/* Ships, equipment and item pages */
+.stats {
+  max-width: 420px;
+}
+.needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.to-find {
+  margin-top: 16px;
+}
+.to-find ul {
+  columns: 220px;
+}

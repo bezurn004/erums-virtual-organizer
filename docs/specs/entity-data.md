@@ -3,7 +3,7 @@
 - **Epic:** [Core](../epics/core/README.md)
 - **Components:** plugin, protocol, back end (database, API), web UI
 - **Roadmap:** Core [Phase 5](../epics/core/phase-5.md), steps 2 to 4
-- **Status:** Draft, 2026-12-29. Character and factions (0.12.0) and the data of ships and equipment (0.13.0) are built; the pages and missions wait for Blair's review
+- **Status:** Character and factions (0.12.0), the data of ships and equipment (0.13.0) and the pages (0.14.0) are built; missions are next
 
 ## Goal
 
@@ -18,7 +18,7 @@ Three new types, sent as `"v": 4`. Older servers refuse them, so the version goe
 | `type` | When | Payload |
 |---|---|---|
 | `item_details` | After docking, for item types not yet sent since the plugin loaded | See [protocol v4](../protocol.md#protocol-v4-character-ships-and-equipment-phase-5) (built in 0.13.0) |
-| `station_info` | Once per docking, fixed stations only | As above. Missions get a message of their own, see [Missions](#missions) |
+| `station_info` | Once per docking, and on logging in docked (0.14.0); fixed stations only | As above. Missions get a message of their own, see [Missions](#missions) |
 | `character` | Entering the game and docking, when something changed since the last one | See [protocol v4](../protocol.md#protocol-v4-character-ships-and-equipment-phase-5) (built in 0.12.0) |
 
 - **Why the texts are separate:** a station sells about 100 ships and components, and their descriptions come to roughly 100 kB. Sending them once per session keeps each docking small.
@@ -53,27 +53,9 @@ The game gives lines of text (`Cargo Capacity: 34 cu`). The API gives each as a 
 Each ship has two labels (Blair, 2026-12-29):
 
 - **Type** is the game's own wording, read from the short description: `Vulture Light Fighter` gives family Vulture and type Light Fighter; `(Upgraded)` and `- Anniversary Edition` are kept as the edition.
-- **Class** is Blair's broad answer to "what do I use it for": Combat, General or Haulers, as in the [station page](station-view.md#the-page).
+- **Class** is the broad answer to "what do I use it for" (Blair): Fighter, Assault, General or Hauler. Fighter and Assault were one class, Combat, until 2026-12-30.
 
-A seed list, `db-batch/seed/ship_types.csv`, maps each type to a class, so a new ship of a known type needs no edit. A second, short list, `ship_class_overrides.csv`, holds single families whose use differs from their type. A type not in the list appears under Other, with its type still shown. Pages group by class and can filter by type.
-
-First version, from the 38 ships sold at Corvus Hold, for Blair to correct:
-
-| Type in the game | Families | Class |
-|---|---|---|
-| Light Fighter | Centurion, Vulture | Combat |
-| Interceptor | Corvus Greyhound | Combat |
-| Small Attack Ship | Warthog | Combat |
-| Heavy Attack Ship | Hornet | Combat |
-| Heavy Support Ship | Ragnarok | Combat |
-| Fighter/Transport | EC-89, EC-98, EC-101, EC-107 | General |
-| Assault/Transport | Revenant | General |
-| Advanced Transport | Marauder | General |
-| Medium Transport | Atlas | Haulers |
-| Heavy Transport | Centaur | Haulers |
-| Transport | Behemoth, EC-104 | Haulers; EC-104 is General by exception |
-
-The variant (`Cargo Transport Variant`, `Mining Variant`) is shown but does not change the class.
+The class is worked out from the ship's licences and statistics by the [rules below](#class-rules), in `evo/ships.py`. Nothing is stored, so a changed rule applies to every ship at once. The equations Blair collected come first, as they are where the rules started.
 
 #### Classification Equation Rules
 To classify ships in Vendetta Online into Combat, General Purpose, and Hauler, the clearest approach is combining hard constraints (port counts and cargo floors) with normalized physics ratios rather than raw top speeds alone. [1] (https://www.vendetta-online.com/x/msgboard/16/35916), [2] (https://vo-wiki.com/w/index.php?title=EC&mobileaction=toggle_view_desktop)
@@ -112,7 +94,9 @@ If you are building a spreadsheet, database, or Lua plugin for this, I can help 
 Write a classification function in Lua or Python using these exact thresholdsPull the specific dry mass, thrust, and cargo stats for individual ship variants to test the formula
 
 
-#### Proposal: licences first, then statistics (Claude, 2026-12-30, awaiting Blair)
+#### Class rules
+
+Built in 0.14.0 from the proposal of 2026-12-30, open to Blair's corrections.
 
 The thresholds above were tried on the 72 ships of the wiki's table, all three conditions of a class together. With normal thrust, 49 of 72 ships fit no class; with turbo thrust, 42. Among them are the basic Vulture, every Hornet and every Centaur. The main reasons: the conditions leave gaps between the classes (cargo 17 cu, or a Vulture at 22 kg/N), and one cargo ratio cannot serve both a 4 t and a 30 t hull.
 
@@ -142,15 +126,15 @@ Limits of this test:
 - Two cut-offs are tight: mass (heaviest Fighter 5,000 kg, lightest Assault 5,300 kg) and spin per tonne (Marauder Rev B 1.35, Atlas X 1.30).
 - The wiki's numbers differ a little from the game's (Valkyrie Rune: 2,900 kg there, 3,000 kg in game). EVO will use the game's.
 
-A ship close to a cut-off is marked "borderline", and `ship_class_overrides.csv` always wins. This replaces `ship_types.csv`; type is still shown.
+A ship within 5% of the mass or spin cut-off that decided its class is marked "borderline". The ship's page says what decided. `db-batch/seed/ship_class_overrides.csv` (`name,class`) puts a ship in a class by hand and always wins; a change takes effect after `docker compose up -d --build`.
 
-**Scores within a class:** the equations above suit ranking better than sorting. Each ship gets a fight score (acceleration, spin per tonne, turbo speed, weapon score, armour) and a haul score (cargo, acceleration when loaded). Each is its average percentile among the ships EVO knows, 0 to 100, so no unit or threshold has to be chosen.
+**Fight score:** the equations suit ranking better than sorting into classes. Each ship gets 0 to 100: its average percentile among the ships EVO has recorded, for acceleration, spin per tonne, turbo speed, weapon score and armour. No unit or threshold has to be chosen, but the score moves a little as new ships are found. There is no haul score: adding acceleration to cargo space ranked the Marauder above the Behemoth XC, so the cargo column answers that better.
 
 **To confirm:** Blair's written rule, "any ship marked for transport", would make Marauder (`Advanced Transport`) and Revenant (`Assault/Transport`) Haulers. They stay General here, as in the first table.
 
 ### Which ships are still missing
 
-A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, family, where to look), is compared with `gear`. The Ships page shows "38 of N found" and lists the rest with the hint. A ship ticks itself off the first time any character docks where it is sold. The wiki gives names and hints only, never statistics. A ship the game shows that is not on the list is simply added. Until then, [ship-checklist.md](../ship-checklist.md) is kept by hand.
+A seed list of ship names, `db-batch/seed/expected_ships.csv` (name, maker), is compared with `gear`. The Ships page lists the ones not seen yet, with the maker as a hint (`GET /ships/to-find`). A ship ticks itself off the first time any character docks where it is sold. The wiki gives names and hints only, never statistics. A ship the game shows that is not on the list is simply added. Names are compared by their words, in any order. [ship-checklist.md](../ship-checklist.md) is the list's source.
 
 ### Missions
 
@@ -171,12 +155,14 @@ Not needed for now: the game itself gives every description and statistic of wha
 |---|---|
 | `GET /gear?kind=&q=&station_id=` | Ships and equipment, with the cheapest known station |
 | `GET /gear/{item_type_id}` | Everything about one: statistics, story, where sold, price, requirements, and whether your character meets them |
+| `GET /ships/to-find` | Expected ships no visited station sells |
+| `GET /goods`, `GET /goods/{item_type_id}` | Trade goods and ores with the best prices known; one with its description and each station's prices |
 | `GET /factions`, `GET /factions/{id}` | Factions with your standing; one with its stations |
 | `GET /character?char=` | Licences, standings and achievements |
 
 ## Pages
 
-One page each for a ship or component, a trade good or ore, a faction, and your character. Item, station and faction names link to them. A ship's or component's page shows:
+One page each for a ship or component, a trade good or ore, a faction, and your character. Item and faction names link to them; one item is at `#/item?id=`, whatever its kind. A ship's or component's page shows:
 
 1. Name, type, class and short description.
 2. Statistics as a table.
@@ -190,7 +176,7 @@ One pull request each:
 
 1. **Character and factions:** `character` message, tables, API and page. Smallest, and it settles protocol v4. Built in 0.12.0.
 2. **Ships and equipment:** `item_details`, `station_info`, tables and API. Built in 0.13.0. Mission trees an item needs are shown by the game's internal name, and count as "cannot tell".
-3. **Pages** for ships, equipment, trade goods and ores.
+3. **Pages** for ships, equipment, trade goods and ores. Built in 0.14.0.
 4. **Missions**, read from the Mission Board's window.
 
 `-s` (safe routes) and the ledger categories (Phase 5, step 3) follow, each on its own.
@@ -205,7 +191,7 @@ One pull request each:
 
 ## Open questions
 
-1. **Which type goes in which class:** the first version of the list is for Blair to correct, see [Ship class and type](#ship-class-and-type).
+1. **Which ship goes in which class:** answered below, and built as the [class rules](#class-rules). Still open: Marauder and Revenant, General or Hauler.
     The initial mapping of types to class types looks good. I am thinking of splitting up combat into two different classes. Fighter and Assault. Fighters are quick and nimble combat vessels that typically have a high speed, lower mass, and low cargo. Assault ships are more heavily armored, heavier, generally slower in top speed, lower mass to thrust ration. General ships are ones in the EC class and lower license levels, needing no special faction ratings. Haulers are any ship marked for transport or mining, except for the EC classes, and should have at least 15 cu of space for transporting cargo. Their combat characteristics should be lower than the median for similiar license levels in their respective field.
     
     See the **Classification Equation Rules** on how we could quantify a ship's fighting and cargo carrying capacity so we can create metric's that help us decide which class a specific ship model should be assigned.
