@@ -179,7 +179,7 @@ Results: [x]
 4. As you play, note any station that refuses you above -600, or lets you dock at -600 or lower, with the standing. **Expect:** neither.
 
 Results: [ ]
-   - 1:
+   - 1: `-s` works (2026-12-31). It does not look at the systems on the way; that is [Universe U2](../universe/phase-u2.md).
    - 2:
    - 3:
    - 4:
