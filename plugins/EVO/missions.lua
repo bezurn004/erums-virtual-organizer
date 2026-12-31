@@ -55,10 +55,11 @@ local function attribute(node, name)
 	return nil
 end
 
--- The part that holds the board, found by its "Missions Available: 99" label,
--- and that number. The list is inside the part four levels above the label.
+-- The part that holds the board, found by its "Missions Available" label. The
+-- number in the label is not used: it read 8 for lists of 3 to 75 missions
+-- (Blair, 2026-12-30). The list is inside the part four levels above the label.
 local function find_board(root)
-	local seen, board, total = 0, nil, nil
+	local seen, board = 0, nil
 	local above = {}
 	local function visit(node)
 		seen = seen + 1
@@ -66,7 +67,6 @@ local function find_board(root)
 		local title = attribute(node, "title")
 		if title and title:find(missions.LABEL, 1, true) then
 			board = above[math.max(1, #above - 3)] or node
-			total = tonumber(title:match(missions.LABEL .. "%D*(%d+)"))
 			return true
 		end
 		above[#above + 1] = node
@@ -75,7 +75,7 @@ local function find_board(root)
 		return board ~= nil
 	end
 	visit(root)
-	return board, total
+	return board
 end
 
 -- One row: an icon, the name, the description and, for a mission of another
@@ -100,13 +100,13 @@ local function read_row(node)
 	return { name = texts[1], description = texts[2], icon = icon, place = place }
 end
 
--- What the board shows: { category, total, missions }, or nil without a board.
+-- What the board shows: { category, missions }, or nil without a board.
 function missions.Read()
 	local root = StationTabPDA
 	if root == nil then return nil end
-	local board, total = find_board(root)
+	local board = find_board(root)
 	if not board then return nil end
-	local found = { total = total, missions = {} }
+	local found = { missions = {} }
 	local function visit(node, depth)
 		if try(function() return iup.GetType(node) end) == "list" then
 			-- The category box has texts of its own; the mission list has rows.
@@ -158,7 +158,6 @@ function missions.Check(station)
 	local line = capture.Emit("mission_board", {
 		station_id = station,
 		category = found.category,
-		total = found.total,
 		missions = found.missions,
 	}, 4)
 	if line then missions.sent[category] = { key = key, at = now } end

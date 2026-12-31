@@ -258,7 +258,6 @@ class BoardMission(_Model):
 class MissionBoardPayload(_Model):
     station_id: int  # where the board was read
     category: str | None = None  # what the board was set to show, e.g. "All"
-    total: int | None = None  # the board's own count
     missions: Annotated[list[BoardMission], LuaList] = Field(default_factory=list)
 
 

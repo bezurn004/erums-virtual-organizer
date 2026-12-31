@@ -2112,7 +2112,6 @@ def test_the_mission_board_is_sent_once_the_player_opens_it(live, ingest):
     assert sent == {
         "station_id": 215809,
         "category": "All",
-        "total": 3,
         "missions": [
             {"name": "Trading Guild", "description": "Mixed jobs", "icon": icon},
             {
