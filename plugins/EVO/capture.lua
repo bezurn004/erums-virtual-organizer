@@ -31,6 +31,8 @@
                         and requirements
     item_details        texts of everything on sale, once per item and session
 
+  mission_board, the station's missions (0.16.0), is in missions.lua.
+
   What the game's calls return is in docs/api-findings.md. Nothing here may
   raise an error into the game: every read is wrapped in pcall, and a failed
   read leaves the field out.
@@ -86,6 +88,8 @@ local function fixed_station()
 	if at and at.kind ~= "capship" then return at.id end
 	return nil
 end
+
+capture.FixedStation = fixed_station
 
 local function now()
 	return get(os.time) or 0
@@ -329,6 +333,8 @@ local function clean(v)
 	v = text(v)
 	return v and text((EVO.Plain(v):gsub("[^\n\32-\126]", "")))
 end
+
+capture.Clean = clean
 
 -- The five licence levels an item needs, 0 for none (the game says "-").
 local function needed_levels(info)

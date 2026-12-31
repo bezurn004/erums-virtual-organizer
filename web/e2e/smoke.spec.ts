@@ -55,6 +55,13 @@ test("every page loads", async ({ page }) => {
   await page.getByRole("link", { name: "Precious Metals" }).click();
   await expect(page.getByText("Extracted in small quantities")).toBeVisible();
   await expect(page.getByRole("table", { name: "prices" })).toBeVisible();
+  await page.goto("/#/missions");
+  await page.getByRole("searchbox").fill("odia mining");
+  const missions = page.getByRole("table", { name: "missions" });
+  await expect(missions).toContainText("Growing Nanites");
+  await expect(missions).not.toContainText("Scrap Yard");
+  await page.getByRole("link", { name: "Premium Ferric wanted" }).click();
+  await expect(page.getByRole("table", { name: "offers" })).toContainText("Offering 350/cu");
   expect(errors).toEqual([]);
 });
 

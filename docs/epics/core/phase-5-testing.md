@@ -149,3 +149,22 @@ Results: [x]
    - 4: None applicable that I know of
    - 5: This works as expected
    - 6: The price for the Warthog was the same between my Itani character and UIT character. (1462 credits)
+
+## Missions (0.16.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build` (it changes the database), double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.16.0`.
+
+1. Dock at a station with missions, open the Mission Board, choose All and wait about ten seconds. Then open http://127.0.0.1:8000/#/missions. **Expect:** the board's missions, and no stutter in the game while you are docked. Say so if there is one: the plugin looks at the board every 3 seconds.
+2. Compare a few with the game. **Expect:** missions the board shows without a place at the station you are docked at, and the others at the station the board names. Write down any that say "no station", other than races and convoys.
+3. Choose another category on the board, such as Mining, and wait ten seconds. **Expect:** no mission disappears from the page.
+4. Open a mission on the page. **Expect:** the same text as in game, and "Read at" with the station you are docked at.
+5. Fly to another station and dock, but leave the Mission Board closed for ten seconds. Then open it with All. **Expect:** no missions of the first station listed at the second, before or after.
+6. Some time later, open the board with All at the first station again. **Expect:** finished skirmishes are gone from the page, and come back when you tick "show missions no longer offered".
+
+Results: [x]
+   - 1: The web gui displays the missions as expected. No noticeable stutter.
+   - 2: This works as expected, only the escort missions, which appeared as a nested list of missions to various sectors, showed no origin station.
+   - 3: This works as expected
+   - 4: This works as expected
+   - 5: Not quite sure what the full context of this test is. I flew from Dau L-10 then flew to Dau G-2. I see missions on the Web-UI for both Dau L-10, D-2, D-11, K-10. Some missions are local to those specific missions so not sure what this is trying to accomplish.
+   - 6: This was confirmed, and a bug was fixed, with the escort missions that fly in the Dau system. Tracking of escorts is an issue. Expirable missions have a maximum TTL of 24 hours before pruned.

@@ -494,6 +494,33 @@ class GoodsPrice(BaseModel):
     sell_source: str | None = Field(description="dock, price_update or best_price")
 
 
+class MissionItem(BaseModel):
+    mission_id: int
+    name: str
+    type: str | None = Field(description="The game's category: combat, trade, mining, ...")
+    station: StationRef | None = Field(description="Whose mission it is; null when not known")
+    place: str | None = Field(description="The board's text, for a place EVO does not know")
+    offers: int = Field(description="How many texts of it are on offer now")
+    description: str | None = Field(description="The newest text")
+    last_seen_at: str
+    yours: bool = Field(description="Your character saw it on a board")
+
+
+class MissionOffer(BaseModel):
+    description: str
+    char: str
+    board: StationRef | None = Field(description="Where the board was read last")
+    first_seen_at: str
+    last_seen_at: str
+    gone_at: str | None = Field(
+        description="When the board no longer had it, or a convoy or battle went unseen for a day"
+    )
+
+
+class MissionDetail(MissionItem):
+    offer_list: list[MissionOffer] = Field(description="On offer first, then the newest")
+
+
 class GoodsDetail(GoodsItem):
     trade_xp: int | None
     description: str | None = Field(description="The game's text")

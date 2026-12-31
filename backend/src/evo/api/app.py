@@ -44,6 +44,8 @@ from evo.data import (
     load_links,
     load_quotes,
     load_system_links,
+    mission_detail,
+    missions_list,
     ships_to_find,
     station_faction,
     stockpile_data,
@@ -1016,6 +1018,19 @@ def _add_routes(app: FastAPI) -> None:
         found = await gear_detail(conn, item_type_id, await default_char(conn, char))
         if found is None:
             raise HTTPException(404, f"no ship or equipment {item_type_id}")
+        return found
+
+    @app.get("/missions", tags=["missions"])
+    async def missions(conn: Conn, char: str | None = None) -> list[models.MissionItem]:
+        """Every mission seen on a Mission Board; offers is 0 for those no longer there."""
+        return await missions_list(conn, await default_char(conn, char))
+
+    @app.get("/missions/{mission_id}", tags=["missions"])
+    async def mission(conn: Conn, mission_id: int, char: str | None = None) -> models.MissionDetail:
+        """One mission, with every text it was offered with."""
+        found = await mission_detail(conn, mission_id, await default_char(conn, char))
+        if found is None:
+            raise HTTPException(404, f"no mission {mission_id}")
         return found
 
     @app.get("/factions", tags=["factions"])

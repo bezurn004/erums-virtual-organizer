@@ -341,7 +341,7 @@ async def test_mission_paid_while_the_ship_is_repaired(api, loaded):
 
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0014"
+    assert body["status"] == "ok" and body["schema_revision"] == "0015"
     assert body["raw_events"] == 12
 
 

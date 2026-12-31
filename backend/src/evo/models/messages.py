@@ -6,7 +6,8 @@ Protocol v2 (Phase 3) adds query: a question from a /evo command,
 answered on the connection and never stored. Events stay valid as v1.
 Protocol v3 (Phase 4) adds crystals: a payment that included crystals.
 Protocol v4 (Phase 5) adds character (licences, standings, achievements),
-station_info and item_details (ships, equipment and the texts of all goods).
+station_info and item_details (ships, equipment and the texts of all goods),
+and mission_board (the station's missions, from plugin 0.16.0).
 Any other type gets a nack.
 """
 
@@ -19,7 +20,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter
 SUPPORTED_VERSIONS = (1, 2, 3, 4)
 QUERY_MIN_VERSION = 2
 CRYSTALS_MIN_VERSION = 3
-V4_TYPES = {"character", "station_info", "item_details"}
+V4_TYPES = {"character", "station_info", "item_details", "mission_board"}
 
 
 def _list_or_empty(value: Any) -> Any:
@@ -245,6 +246,21 @@ class ItemDetailsPayload(_Model):
     items: Annotated[list[ItemDetail], LuaList] = Field(default_factory=list)
 
 
+class BoardMission(_Model):
+    name: Annotated[str, Field(min_length=1)]
+    description: str | None = None
+    icon: str | None = None  # names the category: images/icon_mission_combat.dds
+    # Whose mission it is, "Odia Mining\nOdia C-2". Left out for the station
+    # itself, and for missions of no station.
+    place: str | None = None
+
+
+class MissionBoardPayload(_Model):
+    station_id: int  # where the board was read
+    category: str | None = None  # what the board was set to show, e.g. "All"
+    missions: Annotated[list[BoardMission], LuaList] = Field(default_factory=list)
+
+
 class _Envelope(_Model):
     v: int
     id: Annotated[str, Field(min_length=1, max_length=100)]
@@ -308,6 +324,11 @@ class ItemDetails(_Envelope):
     payload: ItemDetailsPayload
 
 
+class MissionBoard(_Envelope):
+    type: Literal["mission_board"]
+    payload: MissionBoardPayload
+
+
 Message = Annotated[
     Hello
     | Docked
@@ -319,7 +340,8 @@ Message = Annotated[
     | Crystals
     | Character
     | StationInfo
-    | ItemDetails,
+    | ItemDetails
+    | MissionBoard,
     Field(discriminator="type"),
 ]
 message_adapter: TypeAdapter[Message] = TypeAdapter(Message)

@@ -43,6 +43,7 @@ LIVE_TYPES = {
     "character",
     "station_info",
     "item_details",
+    "mission_board",
 }
 
 

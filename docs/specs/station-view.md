@@ -113,5 +113,5 @@ A place on the shortage list is a hint, not a price. Ranking stays by profit unt
 
 ## Open questions
 
-1. **Missions:** keep only the latest list per station and character (proposed), or a history of what was offered when?
+1. ~~Missions: only the latest list, or a history?~~ Each text a mission was offered with is kept with its first and last time, so both are possible (0.16.0, [entity-data.md](entity-data.md#missions)).
 2. ~~Page or tab?~~ Its own Station page (Blair, 2026-12-26: station pages are a phase of their own).

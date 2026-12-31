@@ -10,12 +10,13 @@ import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import case, delete, func, null, select, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from evo import config, ids, seed
 from evo import gear as gear_texts
+from evo import missions as mission_texts
 from evo.db.schema import (
     best_price_observations,
     character_achievements,
@@ -31,6 +32,8 @@ from evo.db.schema import (
     gear_prices,
     inventory_items,
     inventory_snapshots,
+    mission_offers,
+    missions,
     price_observations,
     raw_events,
     sector_links,
@@ -50,6 +53,7 @@ from evo.models.messages import (
     InventorySnapshot,
     ItemDetails,
     Message,
+    MissionBoard,
     SectorChanged,
     StationInfo,
     StationSnapshot,
@@ -114,6 +118,8 @@ async def store_message(conn: AsyncConnection, msg: Message, seed_dir: Path | No
             await _station_info(conn, msg)
         case ItemDetails():
             await _item_details(conn, msg)
+        case MissionBoard():
+            await _mission_board(conn, msg)
     return True
 
 
@@ -722,6 +728,109 @@ async def _station_info(conn: AsyncConnection, msg: StationInfo) -> None:
             )
             .values(gone_at=at)
         )
+
+
+# Missions (Phase 5) ----------------------------------------------------------
+
+
+async def _mission_places(
+    conn: AsyncConnection, station_id: int, msg: MissionBoard
+) -> list[tuple[int | None, str]]:
+    """Whose each mission is: a station, or the board's text for the place."""
+    system_ids = {r.name.lower(): r.system_id for r in (await conn.execute(select(systems))).all()}
+    by_sector: dict[int, list] = {}
+    for s in (await conn.execute(select(stations).order_by(stations.c.station_id))).all():
+        by_sector.setdefault(s.sector_id, []).append(s)
+    out: list[tuple[int | None, str]] = []
+    others = False  # the board has reached the missions of other stations
+    for m in msg.payload.missions:
+        if not m.place:
+            # GUESS: the board lists its own station's missions first, then
+            # other stations' by distance. Races and convoys come in between
+            # those, without a place: they belong to no station.
+            nobody = others or mission_texts.has_no_station(m.name)
+            out.append((None if nobody else station_id, ""))
+            continue
+        others = True
+        name, sector = mission_texts.read_place(m.place, system_ids)
+        here = by_sector.get(sector, [])
+        found = next((s for s in here if s.name == name), here[0] if len(here) == 1 else None)
+        out.append((found.station_id, "") if found else (None, m.place))
+    return out
+
+
+async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
+    """What the board shows, and which of its earlier offers it no longer has."""
+    p, at, mo = msg.payload, _time(msg.ts), mission_offers
+    station_id = await _fixed_station(conn, p.station_id)
+    if station_id is None or not p.missions:
+        return
+    listed: set[int] = set()
+    for m, (owner, place) in zip(
+        p.missions, await _mission_places(conn, station_id, msg), strict=True
+    ):
+        row = insert(missions).values(
+            station_id=owner,
+            place=place,
+            name=m.name,
+            type=mission_texts.mission_type(m.icon),
+            first_seen_at=at,
+            last_seen_at=at,
+        )
+        mission_id = (
+            await conn.execute(
+                row.on_conflict_do_update(
+                    constraint="uq_missions",
+                    set_={
+                        "type": func.coalesce(row.excluded.type, missions.c.type),
+                        "first_seen_at": func.least(missions.c.first_seen_at, at),
+                        "last_seen_at": func.greatest(missions.c.last_seen_at, at),
+                    },
+                ).returning(missions.c.mission_id)
+            )
+        ).scalar_one()
+        listed.add(mission_id)
+        newer = mo.c.last_seen_at <= at
+        await conn.execute(
+            insert(mo)
+            .values(
+                mission_id=mission_id,
+                description=mission_texts.offer_text(m.description),
+                char=msg.char,
+                board_station_id=station_id,
+                first_seen_at=at,
+                last_seen_at=at,
+            )
+            .on_conflict_do_update(
+                index_elements=["mission_id", "description", "char"],
+                set_={
+                    "board_station_id": case((newer, station_id), else_=mo.c.board_station_id),
+                    "first_seen_at": func.least(mo.c.first_seen_at, at),
+                    "last_seen_at": func.greatest(mo.c.last_seen_at, at),
+                    # An old message, sent late, brings nothing back.
+                    "gone_at": case((mo.c.gone_at <= at, null()), else_=mo.c.gone_at),
+                },
+            )
+        )
+    # Only what this board showed before, or offers itself: another station's
+    # board may list other missions, and so may another character's.
+    own = select(missions.c.mission_id).where(missions.c.station_id == station_id)
+    gone = (
+        update(mo)
+        .where(
+            mo.c.char == msg.char,
+            mo.c.gone_at.is_(None),
+            mo.c.last_seen_at < at,
+            (mo.c.board_station_id == station_id) | mo.c.mission_id.in_(own),
+        )
+        .values(gone_at=at)
+    )
+    if p.category != "All":
+        # Part of the board: a mission that is missing may be behind the
+        # filter. One that is listed comes with all its offers, such as each
+        # convoy of Escort, because the filter hides whole categories.
+        gone = gone.where(mo.c.mission_id.in_(listed))
+    await conn.execute(gone)
 
 
 # Phase 2: transaction, inventory_snapshot, best_price -----------------------

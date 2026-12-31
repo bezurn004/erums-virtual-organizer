@@ -38,7 +38,8 @@ Run a play session with the browser open beside the game, and see at a glance wh
 6. **Stockpile** (`#/stock`) **and ledger** (`#/ledger`): what is stored where and its value (since Phase 4 grouped by trade goods, ores and gear with totals, and a name search where words match in any order); trades and totals over the last day, 7 days, 30 days or everything. The ledger's Sector column shows the station and its sector when docked, and only the sector in space.
 7. **Character** (`#/character`) **and factions** (`#/factions`, one with `?id=`): licences with the experience to the next level, standings and achievements; each faction with its story, your standing and its stations (0.12.0, [entity-data.md](entity-data.md)).
 8. **Goods** (`#/goods`), **ships** (`#/ships`) **and equipment** (`#/equipment`): lists with a name search, ships by class; one item of any kind at `#/item?id=`, opened from its name on these pages and on Dock, Stock and Ledger (0.14.0, [entity-data.md](entity-data.md#pages)).
-9. Later: a **universe map** ([Universe U0](../epics/universe/phase-u0.md)) under a Universe drop-down in the menu. Routes drawn on it come with [assisted trading A3](../epics/assisted-trading/phase-a3.md).
+9. **Missions** (`#/missions`, one at `#/mission?id=`): every mission the Mission Board showed, by type, with a search over names and stations; one mission lists what it offers now and offered before (0.16.0, [entity-data.md](entity-data.md#missions)).
+10. Later: a **universe map** ([Universe U0](../epics/universe/phase-u0.md)) under a Universe drop-down in the menu. Routes drawn on it come with [assisted trading A3](../epics/assisted-trading/phase-a3.md).
 
 ## Shared filters and tree layout (Phase 4)
 

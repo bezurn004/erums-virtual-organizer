@@ -275,12 +275,13 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.15.0" in text
+    assert "EVO 0.16.0" in text
     for name in (
         "json.lua",
         "outbox.lua",
         "net.lua",
         "capture.lua",
+        "missions.lua",
         "probe.lua",
         "probe_entities.lua",
         "query.lua",
@@ -290,9 +291,9 @@ def test_all_files_load(game):
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.15.0"
+    assert lines[0] == "EVO 0.16.0"
     assert lines[1] == (
-        "  Lua files loaded [7]: verbose check file status with '/evo status files'"
+        "  Lua files loaded [8]: verbose check file status with '/evo status files'"
     )
     assert lines[2].startswith("  connection: off (127.0.0.1:")
     assert lines[3] == ("  acks: 0, last: never, refused: 0, unsent updates: 0 (0 KB)")
@@ -306,7 +307,7 @@ def test_status_is_short(game):
 def test_status_shows_a_failed_file(game):
     game.execute('EVO.loaded["extra.lua"] = "FAILED: boom"')
     text = "\n".join(run(game, "status"))
-    assert "Lua files loaded [7], FAILED [1]" in text
+    assert "Lua files loaded [8], FAILED [1]" in text
     assert "extra.lua: FAILED: boom" in "\n".join(run(game, "status", "files"))
 
 
@@ -794,7 +795,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.15.0"
+    assert lines[1] == "[EVO] EVO 0.16.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -999,7 +1000,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.15.0"
+    assert hello["payload"]["plugin_version"] == "0.16.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -2053,3 +2054,138 @@ def test_station_kind_unknown_when_the_call_fails(live, ingest):
     assert pump(live, lambda: "docked" in ingest.types())
     [docked] = payloads(ingest, "docked")
     assert "dock_kind" not in docked and docked["station_id"] == 215809
+
+
+# Mission Board (0.16.0) -------------------------------------------------------
+
+BOARD_STUBS = r"""
+local function box(...) return { kind = "vbox", kids = { ... } } end
+local function text(title) return { kind = "label", title = title } end
+function mission(name, description, place)
+  local icon = { kind = "label", image = "images/icon_mission_trade.dds" }
+  return box(box(icon, box(text(name), text("  " .. description))), place and box(text(place)))
+end
+function show_board(category, rows)
+  local filter = { kind = "list", value = tostring(category), "All", "Local", "Trade" }
+  local list = { kind = "list", value = "1", kids = rows }
+  local label = text("Missions Available: " .. #rows)
+  local chat = { kind = "multiline", value = "<Someone> any good missions?" }
+  StationTabPDA = box(chat, box(box(filter, list, box(box(box(label))))))
+end
+iup = {
+  GetType = function(node) return node.kind end,
+  GetNextChild = function(node, child)
+    local kids = node.kids or {}
+    if child == nil then return kids[1] end
+    for i, kid in ipairs(kids) do if kid == child then return kids[i + 1] end end
+  end,
+}
+rows = {
+  mission("Trading Guild", "Mixed jobs"),
+  mission("Steel Forge", "High grade steel", "Odia Mining\nOdia C-2"),
+  mission("Race", "Every Sunday (107:59:19)"),
+}
+"""
+
+
+def boards(ingest):
+    return [m["payload"] for m in of_type(ingest, "mission_board")]
+
+
+def look(lua, times=2):
+    """Let the plugin look at the board: a list is used when read twice."""
+    for _ in range(times):
+        lua.globals().fire_timers()
+
+
+def test_the_mission_board_is_sent_once_the_player_opens_it(live, ingest):
+    live.execute(BOARD_STUBS)
+    live.globals().fire("ENTERED_STATION")
+    look(live, 3)
+    live.execute("show_board(1, rows)")
+    look(live, 1)
+    assert live.eval("EVO.missions.waiting ~= nil and next(EVO.missions.sent) == nil")
+    look(live, 3)
+    assert pump(live, lambda: boards(ingest) and outbox_count(live) == 0, timers=True)
+    (sent,) = boards(ingest)
+    icon = "images/icon_mission_trade.dds"
+    assert sent == {
+        "station_id": 215809,
+        "category": "All",
+        "missions": [
+            {"name": "Trading Guild", "description": "Mixed jobs", "icon": icon},
+            {
+                "name": "Steel Forge",
+                "description": "High grade steel",
+                "icon": icon,
+                "place": "Odia Mining\nOdia C-2",
+            },
+            {"name": "Race", "description": "Every Sunday (107:59:19)", "icon": icon},
+        ],
+    }
+    (msg,) = of_type(ingest, "mission_board")
+    assert msg["v"] == 4 and "Someone" not in json.dumps(msg)
+    if parse_message:
+        parse_message(msg)
+
+
+def test_only_a_changed_board_is_sent_again(live, ingest):
+    live.execute(
+        BOARD_STUBS + "now = 1000\nos.time = function() return now end\nshow_board(1, rows)"
+    )
+    live.globals().fire("ENTERED_STATION")
+    look(live)
+    count = "EVO.capture.sent.mission_board"
+    assert live.eval(count) == 1
+    # A countdown is no change; another category is, and All again is not.
+    live.execute('rows[3] = mission("Race", "Every Sunday (107:58:02)"); show_board(1, rows)')
+    look(live)
+    assert live.eval(count) == 1
+    live.execute("show_board(3, { rows[1], rows[2] })")
+    look(live)
+    assert live.eval(count) == 2
+    live.execute("show_board(1, rows)")
+    look(live)
+    assert live.eval(count) == 2
+    # The same category changes at most once a minute.
+    live.execute('rows[3] = mission("Escort", "Escort a convoy"); show_board(1, rows)')
+    look(live)
+    assert live.eval(count) == 2
+    live.execute("now = 1070")
+    look(live)
+    assert live.eval(count) == 3
+
+
+def test_the_board_of_the_last_station_is_not_used_at_the_next(live, ingest):
+    live.execute(BOARD_STUBS + "show_board(1, rows)")
+    live.globals().fire("ENTERED_STATION")
+    look(live)
+    count = "EVO.capture.sent.mission_board"
+    assert live.eval(count) == 1
+    live.execute("function GetCurrentStationID() return 208641 end")
+    look(live)  # the timer of the first station ends
+    live.globals().fire("ENTERED_STATION")
+    look(live, 4)
+    assert live.eval(count) == 1
+    live.execute('show_board(1, { mission("Growing Nanites", "NanoFeed") })')
+    look(live)
+    assert live.eval(count) == 2
+    # In space and in a capital ship nothing is read.
+    live.execute("docked = false; function GetCurrentStationID() return nil end")
+    look(live)
+    assert live.eval("EVO.missions.timer:IsActive()") is False
+    live.execute("function GetCurrentStationID() return 99 end")
+    live.execute('function GetStationType() return "trident" end')
+    live.globals().fire("ENTERED_STATION")
+    assert live.eval("EVO.missions.timer") is None
+
+
+def test_a_missing_or_broken_board_is_no_problem(live, ingest):
+    live.globals().fire("ENTERED_STATION")
+    look(live)
+    live.execute("StationTabPDA = setmetatable({}, { __index = function() error('gone') end })")
+    look(live)
+    live.execute(BOARD_STUBS + "show_board(1, {})")
+    look(live)
+    assert live.eval("EVO.capture.sent.mission_board") is None
+    assert live.eval("EVO.missions.timer:IsActive()") is True
