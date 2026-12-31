@@ -512,7 +512,9 @@ class MissionOffer(BaseModel):
     board: StationRef | None = Field(description="Where the board was read last")
     first_seen_at: str
     last_seen_at: str
-    gone_at: str | None = Field(description="When the board no longer had it")
+    gone_at: str | None = Field(
+        description="When the board no longer had it, or a convoy or battle went unseen for a day"
+    )
 
 
 class MissionDetail(MissionItem):

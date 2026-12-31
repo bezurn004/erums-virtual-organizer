@@ -3,12 +3,38 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta
 
 from evo import ids
 
 _ICON = re.compile(r"icon_mission_([a-z]+)", re.IGNORECASE)
 _COUNTDOWN = re.compile(r"\s*\(\d+(?::\d\d)+\)")
 _SECTOR = re.compile(r"^(?P<system>.+) (?P<grid>[A-P]-\d{1,2})$")
+
+
+# Convoys and battles come and go all day, and a station's board only shows
+# some of them. Nobody may look at that board again, so an offer not seen for
+# this long counts as finished. An educated guess: on 2026-12-30 convoys were
+# offered for between 4 minutes and over 13 hours.
+SHORT_LIVED_HOURS = 24
+_CONVOY = "Escort"
+_SHORT_LIVED = re.compile(rf"^{_CONVOY}$|Skirmish$|Border Engagement")
+# On the board without a place, though no station offers them.
+_NO_STATION = re.compile(rf"^{_CONVOY}$|^Race\b")
+
+
+def has_no_station(name: str) -> bool:
+    return _NO_STATION.search(name) is not None
+
+
+def offer_end(
+    name: str, last_seen_at: datetime, gone_at: datetime | None, now: datetime
+) -> datetime | None:
+    """When an offer ended: the board told, or it has not been seen for too long."""
+    if gone_at is None and _SHORT_LIVED.search(name):
+        limit = last_seen_at + timedelta(hours=SHORT_LIVED_HOURS)
+        return limit if limit <= now else None
+    return gone_at
 
 
 def mission_type(icon: str | None) -> str | None:

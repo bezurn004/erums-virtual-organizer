@@ -5,11 +5,13 @@ from __future__ import annotations
 import copy
 import json
 import sys
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import REPO, needs_db
 from test_character import get, send
 
+from evo import data
 from evo.missions import mission_type, offer_text, read_place
 from evo.models.messages import MessageError, parse_message
 
@@ -18,6 +20,14 @@ import fake_client  # noqa: E402
 
 (BOARD,) = (json.loads(x) for x in fake_client.read_lines([str(REPO / "samples/missions.ndjson")]))
 CORVUS_HOLD, ODIA_MINING, ORO_MINING = 1826049, 1774337, 799745
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    """Convoys and battles age: the sample's boards were read an hour ago."""
+    now = datetime.fromtimestamp(BOARD["ts"] + 3600, UTC)
+    monkeypatch.setattr(data, "_now", lambda: now)
+    return lambda hours: monkeypatch.setattr(data, "_now", lambda: now + timedelta(hours=hours))
 
 
 def board(msg_id: str, later: int, rows=lambda missions: missions, **changes) -> dict:
@@ -139,3 +149,42 @@ async def test_an_unknown_place_is_kept_as_text(engine):
     await send(engine, board("m1", 0, moved))
     last = (await listed(engine))["Upcoming Border Engagement(s)", None]
     assert last["place"] == "New Station\nNew System A-1"
+
+
+@needs_db
+@pytest.mark.parametrize("changes", [{}, {"category": "Combat"}, {"total": 99}])
+async def test_a_finished_convoy_is_gone_while_others_run(engine, changes):
+    def one_ended(missions):
+        return [m for m in missions if m.get("description") != "Escort a convoy to Sedina D-14"]
+
+    await send(engine, BOARD, board("m2", 600, one_ended, **changes))
+    escort = (await listed(engine))["Escort", None]
+    assert escort["offers"] == 1 and escort["description"] == "Escort a convoy to Bractus D-9"
+    # Boards show different convoys: another station's says nothing about it.
+    await send(engine, board("m3", 900), board("m4", 1200, one_ended, station_id=1817345))
+    assert (await listed(engine))["Escort", None]["offers"] == 2
+
+
+@needs_db
+async def test_convoys_and_battles_unseen_for_a_day_are_finished(engine, clock):
+    await send(engine, BOARD)
+    clock(22)
+    assert (await listed(engine))["Escort", None]["offers"] == 2
+    clock(24)
+    found = await listed(engine)
+    assert found["Escort", None]["offers"] == found["Hive Skirmish", ORO_MINING]["offers"] == 0
+    assert found["Race - The Corporate Sector Run", None]["offers"] == 1
+    assert found["Scrap Yard", CORVUS_HOLD]["offers"] == 1
+    one = await get(engine, f"/missions/{found['Escort', None]['mission_id']}")
+    assert all(o["gone_at"] for o in one["offer_list"])
+
+
+@needs_db
+async def test_convoys_and_races_never_belong_to_the_station(engine):
+    # A filtered board may have no other station's mission before them.
+    def few(missions):
+        return [m for m in missions if m["name"].startswith(("Escort", "Race", "Scrap"))]
+
+    await send(engine, board("m1", 0, few, category="Local"))
+    assert {k[1] for k in await listed(engine)} == {None, CORVUS_HOLD}
+    assert ("Escort", None) in await listed(engine)

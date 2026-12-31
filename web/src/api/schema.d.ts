@@ -1206,7 +1206,7 @@ export interface components {
             last_seen_at: string;
             /**
              * Gone At
-             * @description When the board no longer had it
+             * @description When the board no longer had it, or a convoy or battle went unseen for a day
              */
             gone_at: string | null;
         };

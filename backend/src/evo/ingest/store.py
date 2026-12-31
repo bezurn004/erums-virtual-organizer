@@ -748,7 +748,8 @@ async def _mission_places(
             # GUESS: the board lists its own station's missions first, then
             # other stations' by distance. Races and convoys come in between
             # those, without a place: they belong to no station.
-            out.append((None if others else station_id, ""))
+            nobody = others or mission_texts.has_no_station(m.name)
+            out.append((None if nobody else station_id, ""))
             continue
         others = True
         name, sector = mission_texts.read_place(m.place, system_ids)
@@ -759,11 +760,12 @@ async def _mission_places(
 
 
 async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
-    """What the board shows. A full board also tells what it no longer has."""
+    """What the board shows, and which of its earlier offers it no longer has."""
     p, at, mo = msg.payload, _time(msg.ts), mission_offers
     station_id = await _fixed_station(conn, p.station_id)
     if station_id is None or not p.missions:
         return
+    listed: set[int] = set()
     for m, (owner, place) in zip(
         p.missions, await _mission_places(conn, station_id, msg), strict=True
     ):
@@ -787,6 +789,7 @@ async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
                 ).returning(missions.c.mission_id)
             )
         ).scalar_one()
+        listed.add(mission_id)
         newer = mo.c.last_seen_at <= at
         await conn.execute(
             insert(mo)
@@ -809,12 +812,10 @@ async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
                 },
             )
         )
-    if p.category != "All" or p.total != len(p.missions):
-        return  # part of the board: what is missing may be behind the filter
     # Only what this board showed before, or offers itself: another station's
     # board may list other missions, and so may another character's.
     own = select(missions.c.mission_id).where(missions.c.station_id == station_id)
-    await conn.execute(
+    gone = (
         update(mo)
         .where(
             mo.c.char == msg.char,
@@ -824,6 +825,12 @@ async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
         )
         .values(gone_at=at)
     )
+    if p.category != "All" or p.total != len(p.missions):
+        # Part of the board: a mission that is missing may be behind the
+        # filter. One that is listed comes with all its offers, such as each
+        # convoy of Escort, because the filter hides whole categories.
+        gone = gone.where(mo.c.mission_id.in_(listed))
+    await conn.execute(gone)
 
 
 # Phase 2: transaction, inventory_snapshot, best_price -----------------------

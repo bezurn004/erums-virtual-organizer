@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from evo import config, ids, ships
 from evo import gear as gear_texts
+from evo import missions as mission_texts
 from evo.analysis import markets, routes
 from evo.db.schema import (
     character_achievements,
@@ -961,35 +962,37 @@ async def _missions(
     offers: dict[int, list] = {}
     for o in (await conn.execute(oq)).all():
         offers.setdefault(o.mission_id, []).append(o)
+    now = _now()
     out = []
     for m in (await conn.execute(q.order_by(missions.c.name, missions.c.mission_id))).all():
-        mine = sorted(offers.get(m.mission_id, []), key=lambda o: o.description)
-        mine.sort(key=lambda o: o.last_seen_at, reverse=True)
-        mine.sort(key=lambda o: o.gone_at is not None)
+        mine = [
+            {
+                "description": o.description,
+                "char": o.char,
+                "board": names.station(o.board_station_id),
+                "first_seen_at": _iso(o.first_seen_at),
+                "last_seen_at": _iso(o.last_seen_at),
+                "gone_at": _iso(mission_texts.offer_end(m.name, o.last_seen_at, o.gone_at, now)),
+            }
+            for o in sorted(
+                offers.get(m.mission_id, []),
+                key=lambda o: (-o.last_seen_at.timestamp(), o.description),
+            )
+        ]
+        mine.sort(key=lambda o: o["gone_at"] is not None)
         row = {
             "mission_id": m.mission_id,
             "name": m.name,
             "type": m.type,
             "station": names.station(m.station_id),
             "place": m.place or None,
-            "offers": len({o.description for o in mine if o.gone_at is None}),
-            "description": mine[0].description or None if mine else None,
+            "offers": len({o["description"] for o in mine if o["gone_at"] is None}),
+            "description": mine[0]["description"] or None if mine else None,
             "last_seen_at": _iso(m.last_seen_at),
-            "yours": any(o.char == char for o in mine),
+            "yours": any(o["char"] == char for o in mine),
         }
-        out.append((row, [_mission_offer(o, names) for o in mine]))
+        out.append((row, mine))
     return out
-
-
-def _mission_offer(o, names: Names) -> dict:
-    return {
-        "description": o.description,
-        "char": o.char,
-        "board": names.station(o.board_station_id),
-        "first_seen_at": _iso(o.first_seen_at),
-        "last_seen_at": _iso(o.last_seen_at),
-        "gone_at": _iso(o.gone_at),
-    }
 
 
 async def missions_list(conn: AsyncConnection, char: str | None) -> list[dict]:
