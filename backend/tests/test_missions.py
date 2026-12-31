@@ -36,7 +36,6 @@ def board(msg_id: str, later: int, rows=lambda missions: missions, **changes) ->
     msg["id"], msg["ts"] = msg_id, BOARD["ts"] + later
     msg["char"] = changes.pop("char", msg["char"])
     msg["payload"]["missions"] = rows(msg["payload"]["missions"])
-    msg["payload"]["total"] = len(msg["payload"]["missions"])
     msg["payload"].update(changes)
     return msg
 
@@ -118,7 +117,7 @@ async def test_a_changed_amount_is_a_new_offer_of_the_same_mission(engine):
     [
         ({}, 0),  # the whole board, without it
         ({"category": "Combat"}, 1),  # it may be behind the filter
-        ({"total": 99}, 1),  # not every row was read
+        ({"total": 8}, 0),  # the count plugins sent at first was wrong
         ({"char": "Other"}, 1),  # another character's board
         ({"station_id": 1817345}, 1),  # another station's board
     ],
@@ -152,7 +151,7 @@ async def test_an_unknown_place_is_kept_as_text(engine):
 
 
 @needs_db
-@pytest.mark.parametrize("changes", [{}, {"category": "Combat"}, {"total": 99}])
+@pytest.mark.parametrize("changes", [{}, {"category": "Combat"}])
 async def test_a_finished_convoy_is_gone_while_others_run(engine, changes):
     def one_ended(missions):
         return [m for m in missions if m.get("description") != "Escort a convoy to Sedina D-14"]

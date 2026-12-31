@@ -825,7 +825,7 @@ async def _mission_board(conn: AsyncConnection, msg: MissionBoard) -> None:
         )
         .values(gone_at=at)
     )
-    if p.category != "All" or p.total != len(p.missions):
+    if p.category != "All":
         # Part of the board: a mission that is missing may be behind the
         # filter. One that is listed comes with all its offers, such as each
         # convoy of Escort, because the filter hides whole categories.
