@@ -49,6 +49,7 @@ from evo.data import (
     ships_to_find,
     station_faction,
     stockpile_data,
+    unsafe_stations,
 )
 from evo.db.schema import (
     best_price_observations,
@@ -703,6 +704,13 @@ def _add_routes(app: FastAPI) -> None:
             bool,
             Query(description="Only goods bought at the station you are docked at (-bl)"),
         ] = False,
+        safe: Annotated[
+            bool,
+            Query(
+                description="Leave out Grayspace and the stations of factions where your "
+                "standing is -600 or lower (-s)"
+            ),
+        ] = False,
         types: Annotated[
             str | None,
             Query(
@@ -765,6 +773,11 @@ def _add_routes(app: FastAPI) -> None:
             max_price_age_days=max_age_days,
             spaces=space_list,
         )
+        if safe:
+            unsafe = await unsafe_stations(conn, char, names)
+            if unsafe is None:
+                raise HTTPException(422, "safe needs your faction standings: dock once")
+            scope.unsafe_stations = unsafe
         if types:
             scope.from_request = sorted({*scope.from_request, "item_types"})
             kinds = set(types.split(","))
@@ -820,6 +833,7 @@ def _add_routes(app: FastAPI) -> None:
                 "from_station": from_station,
                 "to_station": to_station,
                 "types": types,
+                "safe": safe,
             },
             "routes": [r.as_dict() for r in ranked],
             "items": None

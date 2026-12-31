@@ -42,7 +42,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.16.0"
+EVO.version = "0.17.0"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -507,10 +507,10 @@ EVO.commands = {
 		{ "help", "this help; /evot, /evom, /evos and /evod help list theirs" },
 	},
 	evot = {
-		{ "routes [-j N] [-l] [-bl] [-t tg,or]", "best trades from here" },
+		{ "routes [-j N] [-l] [-bl] [-s] [-t tg,or]", "best trades from here" },
 		{ "between <station> to <station> [-t tg,or]", "best goods to carry from one station to the other" },
-		{ "here [-j N] [-l]", "what this station pays for your cargo" },
-		{ "best <item> [-j N] [-l]", "cheapest sellers and best payers" },
+		{ "here [-j N] [-l] [-s]", "what this station pays for your cargo" },
+		{ "best <item> [-j N] [-l] [-s]", "cheapest sellers and best payers" },
 	},
 	evom = {},
 	evos = {},

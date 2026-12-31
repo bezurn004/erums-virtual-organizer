@@ -168,3 +168,18 @@ Results: [x]
    - 4: This works as expected
    - 5: Not quite sure what the full context of this test is. I flew from Dau L-10 then flew to Dau G-2. I see missions on the Web-UI for both Dau L-10, D-2, D-11, K-10. Some missions are local to those specific missions so not sure what this is trying to accomplish.
    - 6: This was confirmed, and a bug was fixed, with the escort missions that fly in the Dau system. Tracking of escorts is an issue. Expirable missions have a maximum TTL of 24 hours before pruned.
+
+## Safe routes (0.17.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.17.0`. Use a character with a standing of -600 or lower somewhere, if you have one; the Character page shows them.
+
+1. Dock and type `/evot routes`, then `/evot routes -s`. **Expect:** with `-s`, no station in Grayspace and none of a faction where the Character page shows -600 or lower. If any were left out, the last line counts them as `unsafe`.
+2. Open the Routes page and tick "Safe stations only". **Expect:** the same stations left out, and "not safe for you" in the line above the table.
+3. Type `/evot best <item> -s` for an item that a station you cannot dock at buys or sells. **Expect:** that station is not named.
+4. As you play, note any station that refuses you above -600, or lets you dock at -600 or lower, with the standing. **Expect:** neither.
+
+Results: [x]
+   - 1: This works as expected. For my UIT character on safe, it even included an Itani trade route, which requires a 1 system hop through greyspace. This would be fixed when we work through the universe epic and make the system aware of which systems link to others. Not a bug to fix in this PR.
+   - 2: This works as expected
+   - 3: This works as expected, it selected the trade route with the lowest number of system jumps
+   - 4: This is known to be true in the game's community, so won't hold up the merge of the epic. If this behavior is seen we will open an issue to work through it.

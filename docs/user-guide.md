@@ -114,7 +114,7 @@ A proper backup script is planned for core Phase 10.
 | `/evo status files` | Each Lua file and whether it loaded |
 | `/evo connect` | Connect to the back end now, without waiting for the next retry |
 | `/evo disconnect` | Stop sending. Recording goes on; updates wait until `/evo connect` |
-| `/evot routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-t tg,or` (trade goods, ores) |
+| `/evot routes` | The best trades from where you are for your ship: buy here, sell there, and goods you own (in your hold or stored here) to sell elsewhere. Flags: `-j N` (only stations within N systems), `-l` (this system), `-bl` (only goods bought at this station), `-s` (no Grayspace, and no stations of factions where your standing is -600 or lower; also for `here` and `best`), `-t tg,or` (trade goods, ores) |
 | `/evot between <A> to <B>` | The best goods to carry from station A to station B, for example when a mission sends you there. Use names or locations; the start is enough (`/evot between ellias to aeron`). With one station, the trip starts where you are docked. Your range, spaces and left-out stations don't count, because you named both; item types and price age do. Flag: `-t` |
 | `/evot here` | Docked: what this station pays for each item in your hold, and the best place to sell it instead. Your ship and equipment are left out; `-a` shows them. Flags: `-j N`, `-l`, `-t`, `-a` |
 | `/evot best <item>` | The cheapest sellers and best payers for one item, and the best trade. The start of a name is enough (`best silk`). Flags: `-j N`, `-l` |
@@ -144,7 +144,7 @@ The query commands (`routes`, `here`, `best`, `stock`, `ledger`) ask the back en
 ### Reading `/evo status`
 
 ```
-EVO 0.16.0
+EVO 0.17.0
   Lua files loaded [8]: verbose check file status with '/evo status files'
   connection: connected (127.0.0.1:47700)
   acks: 12, last: 3 secs ago, refused: 0, unsent updates: 0 (0 KB)

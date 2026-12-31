@@ -66,6 +66,9 @@ class RouteParams:
     # space is always allowed.
     spaces: frozenset[str] | None = None
     exclude_stations: frozenset[int] = frozenset()
+    # Where this character is not safe (the -s flag). Buying at from_station is
+    # the player's own choice, so it always counts.
+    unsafe_stations: frozenset[int] = frozenset()
     # Buy only here / sell only there. With both given the player has picked
     # the trip, so spaces, exclusions and distance limits do not apply (#53).
     from_station: int | None = None
@@ -187,6 +190,8 @@ def _why_not(station: Station, params: RouteParams) -> str | None:
     """Which skipped count a station falls under, or None if it may be used."""
     if station.station_id in params.exclude_stations:
         return "excluded"
+    if station.station_id in params.unsafe_stations and station.station_id != params.from_station:
+        return "unsafe"
     if not _space_ok(station, params):
         return "space_off"
     return None
@@ -227,7 +232,9 @@ def rank_routes(
     """
     if params.sort not in _SORT_KEYS:
         raise ValueError(f"unknown sort: {params.sort!r}")
-    skipped = {"no_volume": 0, "space_off": 0, "excluded": 0, "too_far": 0, "unaffordable": 0}
+    skipped = dict.fromkeys(
+        ("no_volume", "space_off", "excluded", "unsafe", "too_far", "unaffordable"), 0
+    )
 
     links = list(links)
     sys_graph = system_graph(links, system_links)
@@ -406,7 +413,7 @@ def rank_owned(
     not the station you are docked at). System hops are counted from where
     you are (here_sector) when known, else from where the goods are stored.
     """
-    skipped = {"space_off": 0, "excluded": 0, "too_far": 0}
+    skipped = {"space_off": 0, "excluded": 0, "unsafe": 0, "too_far": 0}
     sell_by_item: dict[int, list[Quote]] = {}
     for q in sells:
         sell_by_item.setdefault(q.item_type_id, []).append(q)
