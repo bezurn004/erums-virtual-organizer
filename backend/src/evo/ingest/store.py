@@ -866,6 +866,7 @@ async def _transaction(conn: AsyncConnection, msg: Transaction) -> None:
             unit_cost=p.unit_cost,
             credits_change=p.credits_change,
             credits_after=p.credits_after,
+            category=p.category,
             msg_id=msg.id,
         )
     )
@@ -975,7 +976,9 @@ async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
         ).scalar()
         if same is not None:
             await conn.execute(
-                update(cc).where(cc.c.id == same).values(credits_change=p.credits_change)
+                update(cc)
+                .where(cc.c.id == same)
+                .values(credits_change=p.credits_change, reason=p.reason, mission=p.mission)
             )
             return
     station_id = await _fixed_station(conn, p.station_id)
@@ -988,6 +991,8 @@ async def _crystals(conn: AsyncConnection, msg: Crystals) -> None:
             station_id=station_id,
             sector_id=p.sector_id,
             text=p.text,
+            reason=p.reason,
+            mission=p.mission,
             msg_id=msg.id,
         )
     )

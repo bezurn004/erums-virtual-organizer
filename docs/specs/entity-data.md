@@ -190,7 +190,7 @@ One pull request each:
 3. **Pages** for ships, equipment, trade goods and ores. Built in 0.14.0.
 4. **Missions**, read from the Mission Board's window. Built in 0.16.0.
 
-`-s` (safe routes) is built in 0.17.0 ([in-game commands](in-game-commands.md#flags-shared-by-routes-here-and-best)); the ledger categories (Phase 5, step 3) follow.
+`-s` (safe routes) is built in 0.17.0 ([in-game commands](in-game-commands.md#flags-shared-by-routes-here-and-best)); so are the ledger categories in 0.18.0 ([in-game commands](in-game-commands.md#evo-ledger)).
 
 ## Acceptance checks
 

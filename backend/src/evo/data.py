@@ -353,6 +353,8 @@ async def dock_times(
 
 # The ledger kind of credits spent on repairs.
 REPAIR = "ship repair"
+# What the plugin says a payment was for, and the category that belongs to.
+REASONS = {"mission": "missions", "donation": "donations"}
 
 
 async def ledger_data(
@@ -369,8 +371,18 @@ async def ledger_data(
     if conds:
         q = q.where(and_(*conds))
     rows = (await conn.execute(q.order_by(transactions.c.ts, transactions.c.id))).all()
+    is_gear = set((await conn.execute(select(gear.c.item_type_id))).scalars())
+    # Ships and equipment: bought or sold, but not goods you trade in.
+    ships = {n for n, r in enumerate(rows) if r.category == "ships" or r.item_type_id in is_gear}
     trades = [
-        markets.Trade(r.kind, r.quantity, r.unit_price, r.unit_cost, r.credits_change) for r in rows
+        markets.Trade(
+            "other" if n in ships else r.kind,
+            r.quantity,
+            r.unit_price,
+            r.unit_cost,
+            r.credits_change,
+        )
+        for n, r in enumerate(rows)
     ]
     cc = crystal_changes
     qc = select(cc).where(cc.c.char == char)
@@ -380,13 +392,17 @@ async def ledger_data(
         qc = qc.where(cc.c.ts <= to)
     paid = (await conn.execute(qc.order_by(cc.c.ts, cc.c.id))).all()
     changes = [(r.ts, r.credits_change) for r in rows]
-    payments = [markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change) for p in paid]
-    crystals, alone = markets.match_crystals(changes, payments)
+    payments = [
+        markets.CrystalPayment(p.ts, p.crystals_change, p.credits_change, p.reason, p.mission)
+        for p in paid
+    ]
+    matched, alone = markets.match_crystals(changes, payments)
+    crystals = {n: payments[i].crystals for n, i in matched.items()}
     # A transaction that is several payments added together: show those instead.
     mixed = [
         (n, r.ts, r.credits_change)
         for n, r in enumerate(rows)
-        if r.kind == "other" and n not in crystals
+        if r.kind == "other" and n not in crystals and n not in ships
     ]
     split = markets.split_mixed(mixed, payments, alone)
     parts = {n for some in split.values() for n in some}
@@ -399,66 +415,92 @@ async def ledger_data(
     with_them |= {n: payments[n].credits for n in parts}
     trades = [t for n, t in enumerate(trades) if n not in split]
     trades += [markets.Trade("other", None, None, None, c) for c in with_them.values() if c]
-    entries = [
-        {
-            "ts": _iso(r.ts),
-            "kind": (
-                REPAIR
-                if r.kind == "other"
-                and r.inventory_id is None
-                and not crystals.get(n)
-                and markets.is_repair(r.ts, r.credits_change, docks)
-                else r.kind
-            ),
-            "item_type_id": r.item_type_id,
-            "item_name": r.item_name or names.item_name(r.item_type_id),
-            "quantity": r.quantity,
-            "unit_price": r.unit_price,
-            "unit_cost": r.unit_cost,
-            "profit": (
-                (r.unit_price - r.unit_cost) * r.quantity
-                if r.kind == "sell"
-                and r.unit_cost is not None
-                and r.unit_price is not None
-                and r.quantity
-                else None
-            ),
-            "credits_change": r.credits_change,
-            "credits_after": r.credits_after,
-            "crystals_change": crystals.get(n, 0),
-            "station": names.station(r.station_id),
-            "sector": (names.station(r.station_id) or {}).get("location")
-            or names.sector_label(r.sector_id),
-        }
-        for n, r in enumerate(rows)
-        if n not in split
-    ]
+
+    def sort_trade(n: int, r) -> tuple[str, str, str | None]:
+        """The kind, category and mission of a transaction."""
+        if n in ships:
+            return r.kind, "ships", None
+        if r.kind != "other":
+            return r.kind, "trade", None
+        p = payments[matched[n]] if n in matched else None
+        if p is not None and p.reason in REASONS:
+            return p.reason, REASONS[p.reason], p.mission
+        if (
+            r.inventory_id is None
+            and not crystals.get(n)
+            and markets.is_repair(r.ts, r.credits_change, docks)
+        ):
+            return REPAIR, "repairs", None
+        return "other", "other", None
+
+    def sort_payment(p: markets.CrystalPayment, credits: int) -> tuple[str, str, str | None]:
+        """The same for a payment without a transaction; credits is what it adds."""
+        # Without credits of its own it came with a trade: not the mission's.
+        category = REASONS.get(p.reason, "other") if credits else "other"
+        mission = p.mission if category == "missions" else None
+        if p.crystals:
+            return "crystals", category, mission
+        if category != "other":
+            return p.reason, category, mission
+        if markets.is_repair(p.ts, credits, docks):
+            return REPAIR, "repairs", None
+        return "payment", "other", None
+
+    entries = []
+    for n, r in enumerate(rows):
+        if n in split:
+            continue
+        kind, category, mission = sort_trade(n, r)
+        known_cost = None not in (r.unit_cost, r.unit_price) and r.quantity
+        entries.append(
+            {
+                "ts": _iso(r.ts),
+                "kind": kind,
+                "category": category,
+                "mission": mission,
+                "item_type_id": r.item_type_id,
+                "item_name": r.item_name or names.item_name(r.item_type_id),
+                "quantity": r.quantity,
+                "unit_price": r.unit_price,
+                "unit_cost": r.unit_cost,
+                # Not for ships: the price paid leaves out the parts sold with it.
+                "profit": (
+                    (r.unit_price - r.unit_cost) * r.quantity
+                    if kind == "sell" and category == "trade" and known_cost
+                    else None
+                ),
+                "credits_change": r.credits_change,
+                "credits_after": r.credits_after,
+                "crystals_change": crystals.get(n, 0),
+                "station": names.station(r.station_id),
+                "sector": (names.station(r.station_id) or {}).get("location")
+                or names.sector_label(r.sector_id),
+            }
+        )
     # Payments that no transaction shows: a kill, mining, a mission paid in space.
-    entries += [
-        {
-            "ts": _iso(paid[n].ts),
-            "kind": (
-                "crystals"
-                if paid[n].crystals_change
-                else REPAIR
-                if markets.is_repair(paid[n].ts, with_them[n], docks)
-                else "payment"
-            ),
-            "item_type_id": None,
-            "item_name": None,
-            "quantity": None,
-            "unit_price": None,
-            "unit_cost": None,
-            "profit": None,
-            "credits_change": with_them[n],
-            "credits_after": None,
-            "crystals_change": paid[n].crystals_change,
-            "station": names.station(paid[n].station_id),
-            "sector": names.sector_label(paid[n].sector_id),
-        }
-        for n in with_them
-        if paid[n].crystals_change or with_them[n]
-    ]
+    for n, credits in with_them.items():
+        if not paid[n].crystals_change and not credits:
+            continue
+        kind, category, mission = sort_payment(payments[n], credits)
+        entries.append(
+            {
+                "ts": _iso(paid[n].ts),
+                "kind": kind,
+                "category": category,
+                "mission": mission,
+                "item_type_id": None,
+                "item_name": None,
+                "quantity": None,
+                "unit_price": None,
+                "unit_cost": None,
+                "profit": None,
+                "credits_change": credits,
+                "credits_after": None,
+                "crystals_change": paid[n].crystals_change,
+                "station": names.station(paid[n].station_id),
+                "sector": names.sector_label(paid[n].sector_id),
+            }
+        )
     entries.sort(key=lambda e: e["ts"])
     return {
         "char": char,
@@ -467,6 +509,9 @@ async def ledger_data(
         "totals": {
             **markets.ledger_totals(trades),
             "net_crystals": sum(p.crystals_change for p in paid),
+            "by_category": markets.category_totals(
+                (e["category"], e["credits_change"]) for e in entries
+            ),
         },
         "transactions": entries,
     }

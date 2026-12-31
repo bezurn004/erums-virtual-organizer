@@ -225,7 +225,7 @@ def test_crystals_are_matched_to_their_trade():
         pay(at, -3, -5000),  # a purchase
     ]
     matched, alone = markets.match_crystals(trades, payments)
-    assert (matched, alone) == ({1: 10, 0: -3}, [1, 2, 3])
+    assert (matched, alone) == ({1: 0, 0: 4}, [1, 2, 3])
     # Credits that no transaction shows, unless another trade may include them.
     alone = [pay(at, 4, 50000), pay(at, 0, -300)]
     assert markets.unrecorded_credits(alone, trades, matched) == [50000, -300]

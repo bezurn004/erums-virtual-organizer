@@ -183,3 +183,24 @@ Results: [x]
    - 2: This works as expected
    - 3: This works as expected, it selected the trade route with the lowest number of system jumps
    - 4: This is known to be true in the game's community, so won't hold up the merge of the epic. If this behavior is seen we will open an issue to work through it.
+
+## Ledger categories (0.18.0)
+
+**Before you start:** get this pull request's branch, `docker compose up -d --build`, double-click `tools\update-plugin.cmd`, then `/lua ReloadInterface()`. **Expect:** `/evo status` starts with `EVO 0.18.0`. Only what happens from now on gets the new categories; older missions and ships stay under Other.
+
+1. Buy a ship, then sell it. **Expect:** two entries with the ship's name on the Ledger page, `buy` and `sell`, both under Ships, with the amounts the game charged and paid.
+2. Buy one piece of equipment. **Expect:** it is under Ships, and "Spent on goods" does not change.
+3. Finish a mission that pays credits. **Expect:** kind `mission`, under Missions, with the mission's name in the Item column.
+4. Sell trade goods while a mission is running. **Expect:** an ordinary `sell` under Trade.
+5. Give another player a small amount with `/givemoney`. **Expect:** kind `donation`, under Donations.
+6. Type `/evo ledger`, then `/evo ledger -f missions,ships`. **Expect:** the same totals as the buttons on the page (choose Last day), then the list and the total without those two.
+7. If someone can send you credits: write down the exact text the game shows, without their name. **Expect:** the entry is under Other for now; the text lets EVO recognise it later.
+
+Results: [ ]
+   - 1:
+   - 2:
+   - 3:
+   - 4:
+   - 5:
+   - 6:
+   - 7:

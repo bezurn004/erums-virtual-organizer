@@ -1028,9 +1028,19 @@ export interface components {
             ts: string;
             /**
              * Kind
-             * @description buy, sell, ship repair (spent on docking) or other; crystals or payment (credits alone) when the game showed no transaction for it
+             * @description buy, sell, ship repair (spent on docking), mission, donation (given with /givemoney) or other; crystals or payment (credits alone) when the game showed no transaction for it
              */
             kind: string;
+            /**
+             * Category
+             * @description trade, ships, repairs, missions, donations or other
+             */
+            category: string;
+            /**
+             * Mission
+             * @description The mission that was running when it paid
+             */
+            mission: string | null;
             /** Item Type Id */
             item_type_id: number | null;
             /** Item Name */
@@ -1090,6 +1100,13 @@ export interface components {
              * @description Crystals received less crystals spent
              */
             net_crystals: number;
+            /**
+             * By Category
+             * @description The change in credits by category: trade, ships, repairs, missions, donations and other. The totals of buys, sales and profit cover trade only
+             */
+            by_category: {
+                [key: string]: number;
+            };
         };
         /** LicenceLevel */
         LicenceLevel: {

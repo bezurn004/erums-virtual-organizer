@@ -4,7 +4,7 @@
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.17.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character, factions, ships, equipment, goods and missions done. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+**Status:** v0.18.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character, factions, ships, equipment, goods and missions done. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
 > **Upgrading from VendettaTrade?** Version 0.6.0 renamed the project (plugin folder `plugins/EVO`, commands `/evo`, `/evot` and `/evod`, a new database volume). Follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once, so your recorded data comes with you. `/vtrade` still works for one release and tells you each command's new name.
 
@@ -72,7 +72,7 @@ Commands are grouped by area: `/evo` for the plugin itself and what you own, `/e
 | `/evo status` | A short summary: version, the back-end connection, unsent updates, settings and what was recorded this session |
 | `/evo status files` | List the plugin's Lua files and whether each loaded |
 | `/evo stock` | What you own and where (`-l 5` the five largest, `-sn` by name) |
-| `/evo ledger` | Credits in and out, and crystals received or spent, over the last day (`-d 7` for a week, `-t` the total only) |
+| `/evo ledger` | Credits in and out, and crystals received or spent, over the last day (`-d 7` for a week, `-t` the total only, `-f repairs` leaves a category out) |
 | `/evo more` | The rest of a long answer (answers show 10 lines at a time) |
 | `/evo sync` | Send your full inventory to the back end now (it is also sent when you enter the game and when you dock) |
 | `/evo connect` / `disconnect` | Connect to the back end now, or stop. While disconnected, updates wait and are sent later. |
@@ -142,7 +142,7 @@ Open **http://127.0.0.1:8000/** in your browser. It works in a narrow window bes
 | History | A chart of one item's prices over time |
 | Producers | Which stations sell an item cheaply, and which pay a premium: one row per item, opening to the stations |
 | Stock | What you own and where, and what it is worth, by type (trade goods, ores, gear), with a name search |
-| Ledger | Your trades, credits spent and earned, and profit, over a day, a week, a month or everything |
+| Ledger | Your trades, credits spent and earned, and profit, with totals for ships, repairs, missions and donations, over a day, a week, a month or everything |
 | Goods | Every trade good and ore, with the lowest and highest price known; open one for its description and each station's prices |
 | Ships | Every ship seen for sale, by class (Fighter, Assault, General, Hauler), with cargo space, a fight score, the cheapest station and whether you can use it; open one for its statistics, needs, story and the prices each of your characters saw. Also lists the ships still to find |
 | Equipment | Weapons, batteries and other equipment, in the same way |

@@ -216,14 +216,21 @@ class LedgerTotals(BaseModel):
     realized_profit: int
     sales_with_unknown_cost: int
     net_crystals: int = Field(description="Crystals received less crystals spent")
+    by_category: dict[str, int] = Field(
+        description="The change in credits by category: trade, ships, repairs, missions, "
+        "donations and other. The totals of buys, sales and profit cover trade only"
+    )
 
 
 class LedgerEntry(BaseModel):
     ts: str
     kind: str = Field(
-        description="buy, sell, ship repair (spent on docking) or other; crystals or payment (credits "
-        "alone) when the game showed no transaction for it"
+        description="buy, sell, ship repair (spent on docking), mission, donation (given with "
+        "/givemoney) or other; crystals or payment (credits alone) when the game showed no "
+        "transaction for it"
     )
+    category: str = Field(description="trade, ships, repairs, missions, donations or other")
+    mission: str | None = Field(description="The mission that was running when it paid")
     item_type_id: int | None
     item_name: str | None
     quantity: int | None

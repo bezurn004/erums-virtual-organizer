@@ -200,6 +200,7 @@ transactions = Table(
     Column("credits_change", BigInteger, nullable=False),
     Column("credits_after", BigInteger),
     Column("sector_id", Integer),  # migration 0009; where you were, also in a capital ship
+    Column("category", Text),  # migration 0016; "ships" when the plugin knew
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_transactions_char_ts", "char", "ts"),
 )
@@ -219,6 +220,8 @@ crystal_changes = Table(
     Column("station_id", Integer),
     Column("sector_id", Integer),
     Column("text", Text),
+    Column("reason", Text),  # migration 0016; "mission" | "donation" when known
+    Column("mission", Text),  # the name of the mission that was running
     Column("msg_id", Text, ForeignKey("raw_events.msg_id"), nullable=False),
     Index("ix_crystal_changes_char_ts", "char", "ts"),
 )

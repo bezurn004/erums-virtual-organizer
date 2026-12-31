@@ -14,14 +14,22 @@ function Change({ value }: { value: number }) {
   return <span className={value < 0 ? "neg" : "pos"}>{signed(value)}</span>;
 }
 
+// The categories of /evo ledger, in its order.
+const CATEGORIES = ["trade", "ships", "repairs", "missions", "donations", "other"] as const;
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 const col = createColumnHelper<S["LedgerEntry"]>();
 const columns = [
   col.accessor("ts", { header: "When", cell: (c) => dateTime(c.getValue()) }),
   col.accessor("kind", { header: "Kind" }),
-  col.accessor("item_name", {
+  // What was traded, or the mission that paid.
+  col.accessor((r) => r.item_name ?? r.mission, {
+    id: "item_name",
     header: "Item",
-    cell: (c) =>
-      c.getValue() ? <ItemLink id={c.row.original.item_type_id}>{c.getValue()}</ItemLink> : "—",
+    cell: (c) => {
+      const { item_name, item_type_id, mission } = c.row.original;
+      return item_name ? <ItemLink id={item_type_id}>{item_name}</ItemLink> : (mission ?? "—");
+    },
   }),
   col.accessor("quantity", { header: "Qty", cell: (c) => c.getValue() ?? "—" }),
   col.accessor("unit_price", { header: "Price", cell: (c) => credits(c.getValue()) }),
@@ -71,6 +79,11 @@ export function Ledger() {
   if (period.days !== days) setPeriod({ days, start: periodStart(days) });
   const res = useApi<S["LedgerResponse"]>("/ledger", { from: period.start });
   const t = res.data?.totals;
+  const all = res.data?.transactions ?? [];
+  // Only categories with something in them; a chosen one stays, to undo it.
+  const category = query.get("category") ?? "";
+  const present = CATEGORIES.filter((c) => c === category || all.some((r) => r.category === c));
+  const shown = category ? all.filter((r) => r.category === category) : all;
 
   return (
     <section>
@@ -100,11 +113,11 @@ export function Ledger() {
             <div className="value">{signed(t.realized_profit)}</div>
           </div>
           <div className="tile">
-            <div className="label">Spent</div>
+            <div className="label">Spent on goods</div>
             <div className="value">{credits(t.spent_on_buys)}</div>
           </div>
           <div className="tile">
-            <div className="label">Earned</div>
+            <div className="label">Earned from goods</div>
             <div className="value">{credits(t.earned_from_sales)}</div>
           </div>
           {t.net_crystals !== 0 && (
@@ -123,12 +136,29 @@ export function Ledger() {
           profit.
         </p>
       )}
+      {t && all.length > 0 && (
+        <div className="segmented" role="group" aria-label="category">
+          <button type="button" aria-pressed={!category} onClick={() => set({ category: undefined })}>
+            All
+          </button>
+          {present.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={category === c}
+              onClick={() => set({ category: c })}
+            >
+              {capital(c)} <Change value={t.by_category[c] ?? 0} />
+            </button>
+          ))}
+        </div>
+      )}
       {res.data &&
-        (res.data.transactions.length === 0 ? (
+        (all.length === 0 ? (
           <Empty>Nothing recorded in this period. Trades are recorded as you buy and sell.</Empty>
         ) : (
           <DataTable
-            data={res.data.transactions}
+            data={shown}
             columns={columns}
             label="transactions"
             initialSort={[{ id: "ts", desc: true }]}

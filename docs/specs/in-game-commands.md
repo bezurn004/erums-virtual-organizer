@@ -169,16 +169,25 @@ Credits in and out over a period, by category.
 | Flag | Meaning | Default | Phase |
 |---|---|---|---|
 | `-d N`, `--duration N` | The last N days (24-hour steps) | 1 | 3 |
-| `-f <categories>`, `--filter` | Leave these categories out, for example `-f repairs,donations` | None | 4 |
+| `-f <categories>`, `--filter` | Leave these categories out of the list and the total, for example `-f repairs,donations` | None | 5 (0.18.0) |
 | `-t`, `--time` | Totals only: gain or loss over the period, no list | Off | 3 |
 
-Categories: **trade** (buying and selling goods; available now), **ships** (buying and selling ships and their fitted equipment), **repairs**, **ammo** (reloads), **missions** (rewards), **donations** (credits given or received with `/givemoney`, guild bank), **other** (any change the plugin cannot place). Repairs and ammo, with a line for unexplained differences, come in [core Phase 8](../epics/core/phase-8.md); the others wait for the core Phase 5 probe that shows which game events tell them apart.
+Categories, as built in 0.18.0:
+
+- **trade**: buying and selling goods.
+- **ships**: buying and selling ships and equipment. A ship trades with its engine and parts, as one entry named after the ship. No profit is worked out.
+- **repairs**: only the automatic ones, paid on docking. Ammo refills, repairs by hand and a line for unexplained differences come in [core Phase 8](../epics/core/phase-8.md).
+- **missions**: credits received while a mission runs that are not from a sale, with the mission's name. The game never says what a payment is for, so credits from something else during a mission count too.
+- **donations**: credits given with `/givemoney`. How the game words credits received from a player is not known yet, so those are in **other**, or in **missions** while one runs. The guild bank is not told apart either.
+- **other**: everything else.
+
+What the plugin recorded before 0.18.0 has no reasons, so older missions, donations and ships stay in **other**. Equipment recorded by name is sorted into **ships** in the past too.
 
 ```
 /evo ledger -d 2
 Last 2 days: +18,540 cr
 Trade: +21,300 (6 sales, 4 buys; best Silksteel +12,194)
-Repairs: -1,860   Ammo: -400   Other: -500
+Ships: -12,000   Repairs: -1,860   Missions: +35,000   Other: -500
 ```
 
 Since 0.8.0 a last line, `Crystals: +11`, shows the crystals received less those spent in the period, unless that is 0. Since 0.11.0 the `Other` line includes credits paid in space.
@@ -193,9 +202,9 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
 - **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means neither the universe map nor your recorded jumps join the two systems.
 - **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the universe map's system links and the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
-- **Phase 5 flags** (`-t sc`, `stock -t`, `ledger -f`; `-s` until 0.17.0) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
+- **Phase 5 flags** (`-t sc`, `stock -t`; `-s` until 0.17.0 and `ledger -f` until 0.18.0) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /evo sync to update` when the inventory is older than an hour.
-- **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 5.
+- **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and since 0.18.0 one line with every other category that is not 0.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`
 - **Ship and equipment:** `here` lists trade goods only and ends with `Left out: 5 ship and equipment items (/evot here -a shows them).` An item counts as a trade good when it is in the seed list or a station sells it as merch; ships, weapons and equipment only ever appear in a station's sellable list. Added after the Phase 3 in-game tests.
 - **Long answers:** the back end sends up to 60 lines; the plugin shows 10 at a time.

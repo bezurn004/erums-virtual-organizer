@@ -130,6 +130,8 @@ class TransactionPayload(_Model):
     unit_cost: int | None = None  # what the player paid per unit, for sales
     station_id: int | None = None  # left out in a capital ship
     sector_id: int | None = None  # from plugin 0.10.0
+    # "ships" when ships or equipment changed hands, from plugin 0.18.0.
+    category: str | None = None
 
 
 class InventoryItem(_Model):
@@ -173,6 +175,10 @@ class CrystalsPayload(_Model):
     sector_id: int | None = None
     event: str | None = None  # the game event that carried the line
     text: str | None = None  # the line itself; bytes that are not text as \ddd
+    # From plugin 0.18.0, when the game's state tells: "mission" (received while
+    # a mission runs, with its name) or "donation" (given with /givemoney).
+    reason: str | None = None
+    mission: str | None = None
 
 
 class Licence(_Model):
