@@ -508,3 +508,47 @@ async def test_safe_needs_your_standings(loaded):  # noqa: F811
     assert await ask_pilot(loaded, "routes", "-s") == [
         "-s needs your faction standings: dock once, then try again."
     ]
+
+
+# Ledger categories (0.18.0) --------------------------------------------------------
+
+
+async def test_ledger_by_category(loaded):  # noqa: F811
+    server = IngestServer(loaded, SEED_DIR)
+    ts = int(NOW.timestamp()) - 60
+    for n, paid in enumerate(
+        (
+            {"credits_change": 35000, "reason": "mission", "mission": "Escort Duty"},
+            {"credits_change": -25000, "reason": "donation"},
+        )
+    ):
+        line = {
+            **query("ledger", v=3),
+            "id": f"paid-{n}",
+            "type": "crystals",
+            "ts": ts + n,
+            "payload": {"crystals_change": 0, **paid},
+        }
+        assert await server.handle_line(json.dumps(line).encode()) == {"ack": f"paid-{n}"}
+    trade = "Trade: -88 (1 sale, 1 buy; best NanoFeed +210)"
+    assert await ask(loaded, "ledger") == [
+        "Last day: +9,912 cr",
+        trade,
+        "Profit on sales: +210",
+        "Missions: +35,000   Donations: -25,000",
+    ]
+    assert await ask(loaded, "ledger", "-f", "donations,ships") == [
+        "Last day without donations, ships: +34,912 cr",
+        trade,
+        "Profit on sales: +210",
+        "Missions: +35,000",
+    ]
+    assert await ask(loaded, "ledger", "-f", "trade,missions", "-t") == [
+        "Last day without trade, missions: -25,000 cr"
+    ]
+    assert await ask(loaded, "ledger", "-f", "trade,missions,donations") == [
+        "Nothing recorded in the last day without trade, missions, donations."
+    ]
+    for wrong in (["-f"], ["-f", "food"]):
+        [usage] = await ask(loaded, "ledger", *wrong)
+        assert usage.startswith("Usage: /evo ledger") and "donations" in usage

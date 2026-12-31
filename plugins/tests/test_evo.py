@@ -275,7 +275,7 @@ def raw_chat(lua):
 def test_all_files_load(game):
     lines = run(game, "status", "files")
     text = "\n".join(lines)
-    assert "EVO 0.17.0" in text
+    assert "EVO 0.18.0" in text
     for name in (
         "json.lua",
         "outbox.lua",
@@ -291,7 +291,7 @@ def test_all_files_load(game):
 
 def test_status_is_short(game):
     lines = [line.removeprefix("[EVO] ") for line in run(game, "status")]
-    assert lines[0] == "EVO 0.17.0"
+    assert lines[0] == "EVO 0.18.0"
     assert lines[1] == (
         "  Lua files loaded [8]: verbose check file status with '/evo status files'"
     )
@@ -795,7 +795,7 @@ def test_word_under_the_wrong_command_names_the_right_one(game):
 def test_old_command_still_works_and_names_the_new_one(game):
     lines = run(game, "status", command="vtrade")
     assert lines[0] == "[EVO] /vtrade status is now /evo status."
-    assert lines[1] == "[EVO] EVO 0.17.0"
+    assert lines[1] == "[EVO] EVO 0.18.0"
     lines = run(game, "events", "off", command="vtrade")
     assert lines[0] == "[EVO] /vtrade events is now /evod events."
     assert "Event display off" in lines[1]
@@ -1000,7 +1000,7 @@ def live(monkeypatch, ingest):
 
 def test_hello_on_connect_lists_systems(live, ingest):
     hello = ingest.lines[0]
-    assert hello["payload"]["plugin_version"] == "0.17.0"
+    assert hello["payload"]["plugin_version"] == "0.18.0"
     assert hello["payload"]["systems"] == [
         {"system_id": 4, "name": "Deneb"},
         {"system_id": 5, "name": "Eo"},
@@ -2189,3 +2189,86 @@ def test_a_missing_or_broken_board_is_no_problem(live, ingest):
     look(live)
     assert live.eval("EVO.capture.sent.mission_board") is None
     assert live.eval("EVO.missions.timer:IsActive()") is True
+
+
+# Ledger categories (0.18.0) ----------------------------------------------------
+
+SHIPS = """
+function GetInventoryItemClassType(id) return ({ [300] = 1, [301] = 2, [302] = 2 })[id] or 0 end
+item_types = item_types or {}
+local before_type, before_name = GetInventoryItemType, GetInventoryItemName
+local gear = { [300] = "Vulture", [301] = "Engine", [302] = "Plasma Cannon" }
+function GetInventoryItemType(id)
+    if gear[id] then return gone ~= true and 7000 + id or nil end
+    return before_type and before_type(id)
+end
+function GetInventoryItemName(id)
+    if gear[id] then return gone ~= true and gear[id] or nil end
+    return before_name(id)
+end
+"""
+
+
+@pytest.mark.parametrize("quantity", ["1", "nil"])
+def test_a_ship_is_traded_with_its_engine(live, ingest, quantity):
+    """Pattern 25: INVENTORY_ADD for the engine and the ship, one transaction."""
+    live.execute(TRADE_STUBS + SHIPS)
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    live.execute(f"qty[300] = {quantity}; qty[301] = 1; costs[300] = 9000; money = money - 10000")
+    g.fire("INVENTORY_ADD", 301)
+    g.fire("INVENTORY_ADD", 300)
+    g.fire("TRANSACTION_COMPLETED", 1)
+    live.execute("gone = true; qty[300] = nil; qty[301] = nil; money = money + 8000")
+    g.fire("INVENTORY_REMOVE", 301)
+    g.fire("INVENTORY_REMOVE", 300)
+    g.fire("TRANSACTION_COMPLETED", 2)
+    assert pump(live, lambda: len(payloads(ingest, "transaction")) == 2)
+    bought, sold = payloads(ingest, "transaction")
+    for t in (bought, sold):
+        assert (t["category"], t["item_name"], t["item_type_id"]) == ("ships", "Vulture", 7300)
+        assert (t["inventory_id"], t["quantity"]) == (300, 1)
+    assert (bought["kind"], bought["unit_price"]) == ("buy", 10000)
+    assert (sold["kind"], sold["unit_price"]) == ("sell", 8000)
+
+
+def test_equipment_is_in_the_ships_category(live, ingest):
+    live.execute(TRADE_STUBS + SHIPS)
+    g = live.globals()
+    g.fire("ENTERED_STATION")
+    live.execute("qty[302] = 1; money = money - 500")
+    g.fire("INVENTORY_ADD", 302)
+    g.fire("TRANSACTION_COMPLETED", 1)
+    # Equipment that came while credits were received was not sold.
+    live.execute("qty[301] = 1; money = money + 700")
+    g.fire("INVENTORY_ADD", 301)
+    g.fire("TRANSACTION_COMPLETED", 2)
+    assert pump(live, lambda: len(payloads(ingest, "transaction")) == 2)
+    bought, paid = payloads(ingest, "transaction")
+    assert (bought["kind"], bought["item_name"]) == ("buy", "Plasma Cannon")
+    assert bought["category"] == "ships" and "category" not in paid
+
+
+def test_a_payment_during_a_mission_names_it(live, ingest):
+    line = "35000 credits added to your account."
+    say(live, "CHAT_MSG_SECTORD_MISSION", line)  # no mission runs
+    live.execute("""
+        function GetNumActiveMissions() return 1 end
+        function GetActiveMissionInfo(i) if i == 1 then return "Escort Duty", {}, 5, {} end end
+    """)
+    say(live, "CHAT_MSG_SECTORD_MISSION", line)
+    say(live, "CHAT_MSG_SECTORD_MISSION", "300 credits deducted from your account.")
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 3, timers=True)
+    got = [(p.get("reason"), p.get("mission")) for p in payloads(ingest, "crystals")]
+    assert got == [(None, None), ("mission", "Escort Duty"), (None, None)]
+
+
+def test_credits_given_away_are_a_donation(live, ingest):
+    say(live, "CHAT_MSG_SECTORD", "Bob77 says 25000 credits is nothing")  # never read
+    say(live, "CHAT_MSG_SECTORD", "25000 credits successfully transferred.")
+    for _ in range(2):
+        say(live, "CHAT_MSG_SECTORD_MISSION", "25000 credits deducted from your account.")
+    assert pump(live, lambda: len(payloads(ingest, "crystals")) == 2, timers=True)
+    given, spent = payloads(ingest, "crystals")
+    assert given["reason"] == "donation" and "reason" not in spent
+    assert "Bob77" not in json.dumps(ingest.lines)

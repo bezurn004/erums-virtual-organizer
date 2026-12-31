@@ -42,7 +42,7 @@ declare("EVO", EVO or {})
 
 local EVO = EVO
 EVO.name = "EVO"
-EVO.version = "0.17.0"
+EVO.version = "0.18.0"
 EVO.command = "evo"
 
 -- Settings live in config.ini under this section. Settings saved before
@@ -497,7 +497,7 @@ EVO.commands = {
 		{ "", "open the window" },
 		{ "status [files]", "connection, unsent updates, settings; 'files' lists the Lua files" },
 		{ "stock [-l N] [-sn|-sq [asc|desc]]", "what you own and where" },
-		{ "ledger [-d N] [-t]", "credits in and out over N days" },
+		{ "ledger [-d N] [-t] [-f repairs,...]", "credits in and out over N days; -f leaves categories out" },
 		{ "more", "the rest of the last answer" },
 		{ "sync", "send your full inventory to the back end now" },
 		{ "connect | disconnect", "connect to the back end now, or stop" },

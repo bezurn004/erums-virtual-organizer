@@ -1,10 +1,12 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { mockApi, renderWithClient } from "../test/util";
 import { Ledger } from "./Ledger";
 
 const entry = (kind: string, crystals_change: number, credits_change: number) => ({
   ts: `2026-12-22T10:00:00Z`,
   kind,
+  category: kind === "sell" ? "trade" : "missions",
+  mission: kind === "mission" ? "Escort Duty" : null,
   item_type_id: null,
   item_name: kind === "sell" ? "Military Research Supplies" : null,
   quantity: null,
@@ -29,6 +31,7 @@ const ledger = (net_crystals: number) => ({
     realized_profit: 0,
     sales_with_unknown_cost: 0,
     net_crystals,
+    by_category: { trade: 84997, ships: 0, repairs: 0, missions: 0, donations: 0, other: 0 },
   },
   transactions: [entry("sell", net_crystals, 84997)],
 });
@@ -64,4 +67,20 @@ test("leaves the crystal total out when there are none", async () => {
   renderWithClient(<Ledger />);
   await screen.findByText("Military Research Supplies");
   expect(document.querySelector(".tiles")).not.toHaveTextContent("Crystals");
+});
+
+test("a category button shows its total and leaves the other rows out", async () => {
+  const data = ledger(0);
+  data.totals.by_category.missions = 35000;
+  data.transactions.push(entry("mission", 0, 35000));
+  mockApi({ "/ledger": data });
+  renderWithClient(<Ledger />);
+  // The mission that paid is named where a trade names its goods.
+  expect(await screen.findByText("Escort Duty")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Ships/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Missions +35,000" }));
+  expect(screen.queryByText("Military Research Supplies")).not.toBeInTheDocument();
+  expect(screen.getByText("Escort Duty")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "All" }));
+  expect(screen.getByText("Military Research Supplies")).toBeInTheDocument();
 });

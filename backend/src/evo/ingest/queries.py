@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from evo import filters as flt
 from evo import ids
 from evo.analysis import routes
+from evo.analysis.markets import CATEGORIES
 from evo.data import (
     Names,
     ledger_data,
@@ -44,13 +45,12 @@ USAGE = {
     "here": "Usage: /evot here [-j N] [-l] [-s] [-t tg,or] [-a]",
     "best": "Usage: /evot best <item> [-j N] [-l] [-s]",
     "stock": "Usage: /evo stock [-l N] [-sn [asc|desc] | -sq [asc|desc]]",
-    "ledger": "Usage: /evo ledger [-d N] [-t]",
+    "ledger": "Usage: /evo ledger [-d N] [-t] [-f " + ",".join(CATEGORIES) + "]",
 }
 
 LATER = {
     "sc": "-t sc (ship components) comes in Phase 5.",
     "stock -t": "Filtering stock by type (-t) comes in Phase 5, with the item-class probe.",
-    "-f": "Ledger categories (-f) come in Phase 5; today only trades are told apart.",
 }
 
 
@@ -64,7 +64,7 @@ class Refusal(Exception):
 @dataclass
 class Flag:
     names: tuple[str, ...]
-    kind: str  # "switch" | "int" | "types" | "order"
+    kind: str  # "switch" | "int" | "types" | "order" | "categories"
     later: str | None = None  # a flag of a later phase: say so instead of running
 
 
@@ -101,7 +101,7 @@ FLAGS: dict[str, list[tuple[str, Flag]]] = {
     "ledger": [
         ("days", Flag(("-d", "--duration"), "int")),
         ("totals", Flag(("-t", "--time"), "switch")),
-        ("filter", Flag(("-f", "--filter"), "switch", LATER["-f"])),
+        ("filter", Flag(("-f", "--filter"), "categories")),
     ],
 }
 
@@ -144,6 +144,13 @@ def parse_args(command: str, words: Iterable[str]) -> Args:
                 order = words[i].lower()
                 i += 1
             out.flags[key] = order
+        elif f.kind == "categories":
+            left_out = words[i].lower().split(",") if i < len(words) else []
+            left_out = [c for c in left_out if c]
+            if not left_out or any(c not in CATEGORIES for c in left_out):
+                raise Refusal(USAGE[command])
+            out.flags[key] = left_out
+            i += 1
         elif f.kind == "types":
             if i >= len(words):
                 raise Refusal(USAGE[command])
@@ -800,15 +807,20 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
         raise Refusal(USAGE["ledger"])
     period = "Last day" if days == 1 else f"Last {days} days"
     data = await ledger_data(ctx.conn, ctx.char, ctx.now - timedelta(days=days), None)
-    rows = data["transactions"]
+    left_out = args.flags.get("filter", [])
+    rows = [r for r in data["transactions"] if r["category"] not in left_out]
+    without = f" without {', '.join(left_out)}" if left_out else ""
     if not rows:
-        return [f"Nothing recorded in the {period.lower()}."]
+        return [f"Nothing recorded in the {period.lower()}{without}."]
     t = data["totals"]
-    out = [f"{period}: {gain(signed(t['net_credits']), t['net_credits'])} cr"]
+    by_category = {c: v for c, v in t["by_category"].items() if c not in left_out}
+    net = sum(by_category.values())
+    out = [f"{period}{without}: {gain(signed(net), net)} cr"]
     if args.flags.get("totals"):
         return out
-    sales = [r for r in rows if r["kind"] == "sell"]
-    buys = [r for r in rows if r["kind"] == "buy"]
+    goods = [r for r in rows if r["category"] == "trade"]
+    sales = [r for r in goods if r["kind"] == "sell"]
+    buys = [r for r in goods if r["kind"] == "buy"]
     by_item: dict[str, int] = {}
     for r in sales:
         if r["profit"] is not None:
@@ -818,21 +830,21 @@ async def q_ledger(ctx: Ctx, args: Args) -> list[str]:
     best_text = (
         f"; best {item(best[0])} {gain(signed(best[1]), best[1])}" if best and best[1] > 0 else ""
     )
-    trade = t["earned_from_sales"] - t["spent_on_buys"]
-    out.append(
-        f"Trade: {gain(signed(trade), trade)} ({plural(len(sales), 'sale')}, {plural(len(buys), 'buy')}"
-        f"{best_text})"
-    )
-    if t["realized_profit"] or t["sales_with_unknown_cost"]:
+    if "trade" in by_category:
+        trade = by_category.pop("trade")
+        out.append(
+            f"Trade: {gain(signed(trade), trade)} ({plural(len(sales), 'sale')},"
+            f" {plural(len(buys), 'buy')}{best_text})"
+        )
+    if "trade" not in left_out and (t["realized_profit"] or t["sales_with_unknown_cost"]):
         unknown = t["sales_with_unknown_cost"]
         note = f", {plural(unknown, 'sale')} with unknown cost left out" if unknown else ""
         profit = t["realized_profit"]
         out.append(f"Profit on sales: {gain(signed(profit), profit)}{note}")
-    if t["other_credit_changes"]:
-        other = t["other_credit_changes"]
-        out.append(f"Other: {gain(signed(other), other)}")
-    if t["net_crystals"]:
-        crystals = t["net_crystals"]
+    others = [f"{c.capitalize()}: {gain(signed(v), v)}" for c, v in by_category.items() if v]
+    if others:
+        out.append("   ".join(others))
+    if crystals := sum(r["crystals_change"] for r in rows):
         out.append(f"Crystals: {gain(signed(crystals), crystals)}")
     return out
 

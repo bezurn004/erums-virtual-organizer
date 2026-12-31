@@ -20,6 +20,7 @@ from evo.api.app import create_app
 from evo.db.schema import (
     best_price_observations,
     crystal_changes,
+    gear,
     inventory_items,
     inventory_snapshots,
     raw_events,
@@ -190,6 +191,7 @@ async def test_crystals_in_the_ledger(api, loaded):
         "net_crystals": 11,
         "other_credit_changes": totals["other_credit_changes"] + 17774,
         "net_credits": totals["net_credits"] + 17774,
+        "by_category": {**totals["by_category"], "other": 17774},
     }
     # The message type came with protocol v3.
     reply = await server.handle_line(message("c-3", "crystals", paid, v=1))
@@ -339,9 +341,96 @@ async def test_mission_paid_while_the_ship_is_repaired(api, loaded):
     assert after["totals"]["net_credits"] == before["totals"]["net_credits"] + gained
 
 
+async def test_ledger_categories(api, loaded):
+    """What the plugin tells from 0.18.0 sorts credits; trades come first."""
+    server = IngestServer(loaded, SEED_DIR)
+    async with loaded.begin() as conn:
+        await conn.execute(
+            insert(gear).values(
+                item_type_id=77,
+                name="Ion Blaster",
+                kind="lightweapon",
+                first_seen=datetime(2026, 12, 15, tzinfo=UTC),
+                last_seen=datetime(2026, 12, 15, tzinfo=UTC),
+            )
+        )
+    before = (await get(api, "/ledger"))["totals"]
+    at = 1797300000
+    here = {"station_id": 208641, "sector_id": 815}
+    ran = {"reason": "mission", "mission": "Escort Duty"}
+    ship = {**here, "category": "ships", "item_type_id": 78, "item_name": "Vulture", "quantity": 1}
+    sold = {**here, "kind": "sell", "item_type_id": 2700000003, "quantity": 1, "unit_price": 400}
+
+    def pay(credits, **more):
+        return {**here, "crystals_change": 0, "credits_change": credits, **more}
+
+    events = [
+        # A ship with its parts: a payment line each, one transaction.
+        ("transaction", 1, 0, {**ship, "kind": "buy", "unit_price": 900, "credits_change": -900}),
+        ("crystals", 3, 0, pay(-600)),
+        ("crystals", 3, 0, pay(-300)),
+        # Sold during a mission: a sale all the same.
+        (
+            "transaction",
+            1,
+            100,
+            {**ship, "kind": "sell", "unit_price": 800, "unit_cost": 600, "credits_change": 800},
+        ),
+        ("crystals", 3, 100, pay(800, **ran)),
+        ("transaction", 1, 200, {**sold, "credits_change": 400}),
+        ("crystals", 3, 200, pay(400, **ran)),
+        # Equipment, recorded by an older plugin.
+        (
+            "transaction",
+            1,
+            300,
+            {
+                **here,
+                "kind": "buy",
+                "item_type_id": 77,
+                "quantity": 1,
+                "unit_price": 50,
+                "credits_change": -50,
+            },
+        ),
+        # A mission paid with and without a transaction, and a gift.
+        ("transaction", 1, 400, {**here, "kind": "other", "credits_change": 35000}),
+        ("crystals", 3, 400, pay(35000, **ran)),
+        ("crystals", 3, 500, pay(350, **ran)),
+        ("crystals", 3, 600, pay(-25000, reason="donation")),
+        ("crystals", 3, 700, pay(5)),
+    ]
+    for n, (type_, v, ts, payload) in enumerate(events):
+        reply = await server.handle_line(message(f"k-{n}", type_, payload, v=v, ts=at + ts))
+        assert reply == {"ack": f"k-{n}"}
+    body = await get(api, "/ledger", **{"from": "2026-12-15T00:00:00+00:00"})
+    rows = [
+        (t["kind"], t["category"], t["mission"], t["credits_change"], t["profit"])
+        for t in body["transactions"]
+    ]
+    assert rows == [
+        ("buy", "ships", None, -900, None),
+        ("sell", "ships", None, 800, None),
+        ("sell", "trade", None, 400, None),
+        ("buy", "ships", None, -50, None),
+        ("mission", "missions", "Escort Duty", 35000, None),
+        ("mission", "missions", "Escort Duty", 350, None),
+        ("donation", "donations", None, -25000, None),
+        ("payment", "other", None, 5, None),
+    ]
+    totals = body["totals"]
+    assert totals["by_category"] == {
+        "trade": 400, "ships": -150, "repairs": 0, "missions": 35350, "donations": -25000, "other": 5,
+    }  # fmt: skip
+    assert totals["net_credits"] == sum(totals["by_category"].values())
+    assert (totals["earned_from_sales"], totals["spent_on_buys"]) == (400, 0)
+    after = (await get(api, "/ledger"))["totals"]
+    assert after["realized_profit"] == before["realized_profit"]
+
+
 async def test_health(api):
     body = await get(api, "/health")
-    assert body["status"] == "ok" and body["schema_revision"] == "0015"
+    assert body["status"] == "ok" and body["schema_revision"] == "0016"
     assert body["raw_events"] == 12
 
 

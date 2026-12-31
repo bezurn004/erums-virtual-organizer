@@ -70,6 +70,8 @@ class CrystalPayment:
     ts: datetime
     crystals: int
     credits: int  # the credits in the same payment
+    reason: str | None = None  # "mission" or "donation", when the plugin knew
+    mission: str | None = None
 
 
 # The game's payment line and the trade it belongs to arrive together; the
@@ -88,7 +90,7 @@ def match_crystals(
 
     trades holds (time, change in credits), oldest first. A payment belongs to
     the nearest trade within PAYMENT_WINDOW with the same change in credits.
-    Returns crystals by trade index, and the indexes of the payments that match
+    Returns the payment's index by trade index, and the indexes of the payments that match
     no trade.
     """
     times = [ts for ts, _ in trades]
@@ -101,7 +103,7 @@ def match_crystals(
             if i not in matched and p.credits != 0 and trades[i][1] == p.credits
         ]
         if near:
-            matched[min(near)[1]] = p.crystals
+            matched[min(near)[1]] = n
         else:
             alone.append(n)
     return matched, alone
@@ -176,8 +178,20 @@ def unrecorded_credits(
     ]
 
 
+# What the ledger sorts credits into, in the order they are shown.
+CATEGORIES = ("trade", "ships", "repairs", "missions", "donations", "other")
+
+
+def category_totals(entries: Iterable[tuple[str, int]]) -> dict[str, int]:
+    """The change in credits by category, from (category, change) pairs."""
+    totals = dict.fromkeys(CATEGORIES, 0)
+    for category, change in entries:
+        totals[category] += change
+    return totals
+
+
 def ledger_totals(trades: Iterable[Trade]) -> dict[str, int]:
-    """Credits spent and earned, and the profit on sales whose cost is known."""
+    """Credits spent and earned on goods, and the profit on sales whose cost is known."""
     spent = earned = other = profit = unknown_cost = 0
     for t in trades:
         if t.kind == "buy":

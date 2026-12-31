@@ -51,8 +51,10 @@ local capture = {
 	quantity = {},  -- inventory ID -> last quantity seen
 	unit_cost = {}, -- inventory ID -> price paid per unit
 	item_name = {}, -- inventory ID -> name, kept after the item is gone
+	class = {},     -- inventory ID -> item class: 1 a ship, 2 equipment (pattern 22)
 	money = nil,    -- credits after the last trade or dock
 	pending = {},   -- quantity changes since the last TRANSACTION_COMPLETED
+	gear = {},      -- ships and equipment that came or went since then
 	unclaimed = {}, -- payments told in chat since then: { credits, at }
 	CLAIM_SECONDS = 10, -- the back end's PAYMENT_WINDOW
 	detailed = {},  -- item type ID -> true once item_details told of it
@@ -530,6 +532,7 @@ local function read_item(id)
 	local item_type = get(GetInventoryItemType, id) or capture.item_type[id]
 	if name then capture.item_name[id] = name end
 	if item_type then capture.item_type[id] = item_type end
+	capture.class[id] = get(GetInventoryItemClassType, id) or capture.class[id]
 	capture.quantity[id] = qty
 	capture.unit_cost[id] = cost
 	return {
@@ -573,6 +576,21 @@ local function type_of(id)
 	return t
 end
 
+-- Notes a ship or equipment that came (added) or went. A ship comes with its
+-- engine, and may have no quantity (api-findings pattern 25).
+local function note_gear(id, added)
+	local class = capture.class[id] or get(GetInventoryItemClassType, id)
+	capture.class[id] = class
+	if class ~= 1 and class ~= 2 then return end
+	capture.item_name[id] = get(GetInventoryItemName, id) or capture.item_name[id]
+	capture.gear[#capture.gear + 1] = {
+		id = id,
+		ship = class == 1,
+		added = added,
+		unit_cost = capture.unit_cost[id],
+	}
+end
+
 -- INVENTORY_ADD / UPDATE / REMOVE: note how the quantity changed. The trade
 -- itself is only known when TRANSACTION_COMPLETED shows the credits moved
 -- (api-findings pattern 8).
@@ -587,6 +605,11 @@ function capture.InventoryChanged(event, id)
 		after = 0
 	else
 		after = get(GetInventoryItemQuantity, id)
+	end
+	if event ~= "INVENTORY_UPDATE" then
+		note_gear(id, event == "INVENTORY_ADD")
+	elseif before and after and before ~= after then
+		note_gear(id, after > before)
 	end
 	if after == nil or before == after then return end -- e.g. the ship (no quantity change)
 	local name = get(GetInventoryItemName, id) or capture.item_name[id]
@@ -611,7 +634,9 @@ function capture.TransactionCompleted()
 	local money = get(GetMoney)
 	local last = capture.money
 	local pending = capture.pending
+	local gear = capture.gear
 	capture.pending = {}
+	capture.gear = {}
 	if type(money) ~= "number" then return nil end
 	capture.money = money
 	if type(last) ~= "number" then return nil end
@@ -650,6 +675,26 @@ function capture.TransactionCompleted()
 				payload.unit_price = math.floor(math.abs(change) / payload.quantity + 0.5)
 			end
 		end
+	end
+	-- Ships and equipment: what came was bought, what went was sold. A ship
+	-- trades together with its engine and parts, so the ship is the item.
+	local ships = {}
+	for _, g in ipairs(gear) do
+		if g.added == (change < 0) then
+			payload.category = "ships"
+			if g.ship then ships[#ships + 1] = g end
+		end
+	end
+	if #ships == 1 then
+		local ship = ships[1]
+		payload.kind = ship.added and "buy" or "sell"
+		payload.inventory_id = ship.id
+		payload.item_type_id = type_of(ship.id)
+		payload.item_name = capture.item_name[ship.id]
+		payload.quantity = 1
+		payload.unit_price = math.abs(change)
+		payload.unit_cost = nil
+		if not ship.added then payload.unit_cost = ship.unit_cost end
 	end
 	return emit("transaction", payload)
 end
@@ -790,8 +835,30 @@ local function note_credits(credits, at)
 	capture.unclaimed[#capture.unclaimed + 1] = { credits = credits, at = at }
 end
 
+-- What a payment is for, when the game's state tells it (the line never does):
+-- "donation" right after /givemoney, "mission" for credits received while a
+-- mission runs, with its name. A mission leaves the list some seconds after its
+-- payout (api-findings pattern 27). Credits from a sale get "mission" too; the
+-- back end finds the sale by its transaction, which wins.
+local function reason_of(credits)
+	local given = capture.given
+	if given and credits == -given.credits and now() - given.at <= 3 then
+		capture.given = nil
+		return "donation"
+	end
+	if credits > 0 and (tonumber(get(GetNumActiveMissions)) or 0) > 0 then
+		-- GUESS: with several missions the first one is named.
+		local name = get(GetActiveMissionInfo, 1)
+		return "mission", type(name) == "string" and name or nil
+	end
+	return nil
+end
+
 local function payment(event, credits, crystals, text)
+	local reason, mission = reason_of(credits)
 	return {
+		reason = reason,
+		mission = mission,
 		crystals_change = crystals,
 		credits_change = credits,
 		station_id = fixed_station(),
@@ -822,6 +889,16 @@ local function hold(event, credits, text, at)
 		end)
 	end)
 	if not ok then release() end
+end
+
+-- /givemoney: the game confirms it with "25000 credits successfully
+-- transferred." and then sends the usual deduction line. Only the amount is
+-- kept; who received it is in another event, which is never read. How the game
+-- words credits received from a player is not known yet.
+function capture.Transferred(...)
+	local text = capture.ChatText(...)
+	local credits = text and EVO.Plain(text):match("^[%*%s]*(%d[%d,]*) credits successfully transferred")
+	if credits then capture.given = { credits = amount(credits), at = now() } end
 end
 
 function capture.GameMessage(event, ...)
@@ -864,6 +941,7 @@ function capture.listener:OnEvent(event, a, b, c)
 			-- Confirmed in Phase 0: the market is ready when this fires.
 			capture.money = get(GetMoney)
 			capture.pending = {}
+			capture.gear = {}
 			capture.unclaimed = {}
 			capture.login_timer = nil
 			capture.Docked()
@@ -895,7 +973,11 @@ end
 capture.chat_listener = {}
 
 function capture.chat_listener:OnEvent(event, ...)
-	pcall(capture.GameMessage, event, ...)
+	if event == "CHAT_MSG_SECTORD" then
+		pcall(capture.Transferred, ...)
+	else
+		pcall(capture.GameMessage, event, ...)
+	end
 end
 
 function capture.RegisterEvents()
@@ -903,6 +985,7 @@ function capture.RegisterEvents()
 	for _, name in ipairs(capture.CHAT_EVENTS) do
 		pcall(RegisterEvent, capture.chat_listener, name)
 	end
+	pcall(RegisterEvent, capture.chat_listener, "CHAT_MSG_SECTORD")
 	pcall(RegisterEvent, capture.listener, "PLAYER_UPDATE_FACTIONSTANDINGS")
 	for _, name in ipairs({
 		"ENTERED_STATION", "STATION_UPDATE_PRICE", "SECTOR_CHANGED",
@@ -941,6 +1024,7 @@ function capture.Start()
 	capture.last_sector = get(GetCurrentSectorid)
 	capture.money = get(GetMoney)
 	capture.pending = {}
+	capture.gear = {}
 	capture.unclaimed = {}
 	capture.Inventory("login")
 	pcall(capture.Character, true)

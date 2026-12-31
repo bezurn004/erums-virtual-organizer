@@ -50,7 +50,7 @@ Results go in [api-findings.md](../../api-findings.md). The calls named here app
 
 - [x] `-s`: routes that are safe for your standings. Stations you cannot dock at are left out: those of a faction where your standing is -600 or lower (Blair, 2026-12-30), and Grayspace. Built in 0.17.0, in game and on the Routes page.
 - [ ] `stock -t` and `-t sc`: filter by item category.
-- [ ] Ledger categories for ship purchases, missions and donations. Repairs and ammo refills are in [Phase 8](phase-8.md).
+- [x] Ledger categories for ship purchases, missions and donations. Built in 0.18.0, in game (`/evo ledger -f`) and on the Ledger page. Credits received from another player are not recognised yet: their message has not been seen. Repairs and ammo refills are in [Phase 8](phase-8.md).
 
 ### 4. Web UI pages
 
