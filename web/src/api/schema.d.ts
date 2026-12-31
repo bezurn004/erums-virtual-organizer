@@ -1391,6 +1391,11 @@ export interface components {
             to_station?: number | null;
             /** Types */
             types?: string | null;
+            /**
+             * Safe
+             * @default false
+             */
+            safe: boolean;
         };
         /** RouteStation */
         RouteStation: {
@@ -2037,6 +2042,8 @@ export interface operations {
                 this_system?: boolean;
                 /** @description Only goods bought at the station you are docked at (-bl) */
                 buy_here?: boolean;
+                /** @description Leave out Grayspace and the stations of factions where your standing is -600 or lower (-s) */
+                safe?: boolean;
                 /** @description Item types, as the in-game -t flag: tg (trade goods), or (ores), sc (ship components). Default: the item types in your filters */
                 types?: string | null;
                 /** @description item: one group per item, items ranked by their best route; within an item, by profit, then nearest buy station, then nearest sell station */

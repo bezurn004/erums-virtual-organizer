@@ -25,6 +25,7 @@ from evo.data import (
     load_quotes,
     load_system_links,
     stockpile_data,
+    unsafe_stations,
 )
 from evo.ingest import chat
 from evo.ingest.chat import choice, gain, item, price
@@ -37,17 +38,16 @@ TYPE_NAMES = {"tg": "trade goods", "or": "ores", "sc": "ship components"}
 GOODS_NAMES = {"trade_goods": "trade goods", "ores": "ores", "gear": "gear"}
 
 USAGE = {
-    "routes": "Usage: /evot routes [-j N] [-l] [-bl] [-t tg,or]",
+    "routes": "Usage: /evot routes [-j N] [-l] [-bl] [-s] [-t tg,or]",
     "between": "Usage: /evot between <station A> to <station B> [-t tg,or]"
     " (one station: from where you are docked)",
-    "here": "Usage: /evot here [-j N] [-l] [-t tg,or] [-a]",
-    "best": "Usage: /evot best <item> [-j N] [-l]",
+    "here": "Usage: /evot here [-j N] [-l] [-s] [-t tg,or] [-a]",
+    "best": "Usage: /evot best <item> [-j N] [-l] [-s]",
     "stock": "Usage: /evo stock [-l N] [-sn [asc|desc] | -sq [asc|desc]]",
     "ledger": "Usage: /evo ledger [-d N] [-t]",
 }
 
 LATER = {
-    "-s": "-s needs your faction standings, which the plugin learns to read in Phase 5.",
     "sc": "-t sc (ship components) comes in Phase 5.",
     "stock -t": "Filtering stock by type (-t) comes in Phase 5, with the item-class probe.",
     "-f": "Ledger categories (-f) come in Phase 5; today only trades are told apart.",
@@ -73,7 +73,7 @@ FLAGS: dict[str, list[tuple[str, Flag]]] = {
         ("jumps", Flag(("-j", "--jumps"), "int")),
         ("local", Flag(("-l", "--local"), "switch")),
         ("buy_local", Flag(("-bl", "--buy-local"), "switch")),
-        ("safe", Flag(("-s", "--safe"), "switch", LATER["-s"])),
+        ("safe", Flag(("-s", "--safe"), "switch")),
         ("types", Flag(("-t", "--type"), "types")),
     ],
     "between": [
@@ -83,13 +83,13 @@ FLAGS: dict[str, list[tuple[str, Flag]]] = {
         ("jumps", Flag(("-j", "--jumps"), "int")),
         ("local", Flag(("-l", "--local"), "switch")),
         ("all", Flag(("-a", "--all"), "switch")),
-        ("safe", Flag(("-s", "--safe"), "switch", LATER["-s"])),
+        ("safe", Flag(("-s", "--safe"), "switch")),
         ("types", Flag(("-t", "--type"), "types")),
     ],
     "best": [
         ("jumps", Flag(("-j", "--jumps"), "int")),
         ("local", Flag(("-l", "--local"), "switch")),
-        ("safe", Flag(("-s", "--safe"), "switch", LATER["-s"])),
+        ("safe", Flag(("-s", "--safe"), "switch")),
         ("types", Flag(("-t", "--type"), "types")),  # ignored: the item is named
     ],
     "stock": [
@@ -915,6 +915,11 @@ async def answer(conn: AsyncConnection, msg: Query, now: datetime | None = None)
         names = await Names(conn).load()
         scope = await flt.resolve(conn, names, msg.char)
         ctx = Ctx(conn, msg.char, msg.payload.context, names, now or datetime.now(UTC), scope)
+        if args and args.flags.get("safe"):
+            unsafe = await unsafe_stations(conn, msg.char, names)
+            if unsafe is None:
+                raise Refusal("-s needs your faction standings: dock once, then try again.")
+            scope.unsafe_stations = unsafe
         if args is None:
             lines = await FILTER_COMMANDS[name](ctx, list(msg.payload.args))
         else:

@@ -31,7 +31,7 @@ This came out of the [Phase 3 tests](../epics/core/phase-3-testing.md) (Tests 4,
 
 How an item's type is decided: `ores` = the seed class `Ores`; `trade_goods` = any other item in the seed list or sold by a station as merch; `gear` = everything else in your inventory (the Phase 3 `trade_good` rule). The probe in Phase 5 replaces this with the game's own item classes.
 
-"Safe for your standings" (`-s`) is not part of this spec: it needs the standings probe and becomes a Phase 5 flag on top of these filters.
+"Safe for your standings" (`-s`) is not part of this spec: it is a flag on top of these filters, for one answer (0.17.0, [in-game commands](in-game-commands.md#flags-shared-by-routes-here-and-best)).
 
 ### Where they are kept
 

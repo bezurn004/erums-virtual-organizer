@@ -129,6 +129,7 @@ class RouteParamsOut(BaseModel):
     from_station: int | None = Field(None, description="Set by from_station or buy_here")
     to_station: int | None = None
     types: str | None = None
+    safe: bool = False
 
 
 class RouteGroup(BaseModel):

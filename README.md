@@ -4,7 +4,7 @@
 
 **EVO** is a [Vendetta Online](https://www.vendetta-online.com/) plugin that records market and cargo data while you play, so you can find good trades. See [docs/DESIGN.md](docs/DESIGN.md) for the plan and [docs/epics/](docs/epics/README.md) for the roadmap.
 
-**Status:** v0.16.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character, factions, ships, equipment, goods and missions done. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
+**Status:** v0.17.0; core Phases 0 to 4 are complete (market data, web UI and in-game commands), and Phase 5 (data and pages for ships, equipment, missions and factions) is being built, with your character, factions, ships, equipment, goods and missions done. When you dock, the plugin records the station's prices and your inventory and sends them to a small database on your own PC. It also records your trades, your jumps between sectors, and the best prices the game shows for your cargo. A web page at http://127.0.0.1:8000/ shows where you are, the best trades, prices and their history, what you own and what you made, and updates by itself as you play. The same answers are available in game through the `/evo` commands (see [In-game usage](#in-game-usage)).
 
 > **Upgrading from VendettaTrade?** Version 0.6.0 renamed the project (plugin folder `plugins/EVO`, commands `/evo`, `/evot` and `/evod`, a new database volume). Follow [Upgrade from VendettaTrade to EVO](docs/user-guide.md#7-upgrade-from-vendettatrade-to-evo) once, so your recorded data comes with you. `/vtrade` still works for one release and tells you each command's new name.
 
@@ -101,7 +101,7 @@ These show the best stations and goods for your trade routes.
 | `/evot best <item>` | The cheapest sellers and best payers for one item (`/evot best silk`) |
 | `/evot between <A> to <B>` | The best goods to carry from one station to another (`/evot between kannik hold to latos m-7`); with one station, from where you are docked |
 | `/evot here` | Docked: what this station pays for your cargo, and where to sell each item instead |
-| `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-t or` ores |
+| `/evot routes` | The best trades from where you are: `-j 3` within 3 systems, `-l` this system, `-bl` only goods bought here, `-s` only stations that are safe for you, `-t or` ores |
 
 The query commands (`/evot routes`, `between`, `here` and `best`, and `/evo stock` and `ledger`) are answered by the back end, so they give the same numbers as the web page; they need the back end connected. Details and every flag: [user guide](docs/user-guide.md#5-in-game-commands).
 

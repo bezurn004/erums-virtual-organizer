@@ -200,6 +200,7 @@ class Scope:
     updated_at: datetime | None = None
     excluded_stations: frozenset[int] = frozenset()
     excluded_items: frozenset[int] = frozenset()
+    unsafe_stations: frozenset[int] = frozenset()  # set for -s only (data.unsafe_stations)
     goods_type: Callable[[int | None], str] = lambda _i: "trade_goods"
 
     @property
@@ -227,7 +228,12 @@ class Scope:
     def route_params(self, **kw) -> routes.RouteParams:
         """RouteParams with the spaces, exclusions and max_jumps of these filters."""
         kw.setdefault("max_jumps", self.filters.max_jumps)
-        return routes.RouteParams(spaces=self.spaces, exclude_stations=self.excluded_stations, **kw)
+        return routes.RouteParams(
+            spaces=self.spaces,
+            exclude_stations=self.excluded_stations,
+            unsafe_stations=self.unsafe_stations,
+            **kw,
+        )
 
     def describe(self) -> dict[str, Any]:
         """The `filters` part of an answer: what was applied and where it came from."""

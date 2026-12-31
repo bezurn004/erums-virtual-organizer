@@ -190,7 +190,7 @@ One pull request each:
 3. **Pages** for ships, equipment, trade goods and ores. Built in 0.14.0.
 4. **Missions**, read from the Mission Board's window. Built in 0.16.0.
 
-`-s` (safe routes) and the ledger categories (Phase 5, step 3) follow, each on its own.
+`-s` (safe routes) is built in 0.17.0 ([in-game commands](in-game-commands.md#flags-shared-by-routes-here-and-best)); the ledger categories (Phase 5, step 3) follow.
 
 ## Acceptance checks
 
@@ -207,7 +207,7 @@ One pull request each:
     
     See the **Classification Equation Rules** on how we could quantify a ship's fighting and cargo carrying capacity so we can create metric's that help us decide which class a specific ship model should be assigned.
 
-2. **Safe routes (`-s`):** below which standing do stations refuse docking or shoot? The game gives the standing, not the rule. To find out before `-s` is built.
+2. **Safe routes (`-s`):** below which standing do stations refuse docking or shoot? The game gives the standing, not the rule. Answered below, and built in 0.17.0.
     A character faction rating of -600 or lower is considered kill on sight by the NPC's of that faction and docking at those station types is not permitted. At -599 and above the NPC and docking process is normal
 3. **Other characters' data:** each character has its own licences and standings. Pages follow the character chosen in the web UI, as the filters do.
     Yes, user's will have multiple characters, even if they run the repository locally, so the data should tie into the character. During the Users epic we will create mechanisms for a user to switch their active character.

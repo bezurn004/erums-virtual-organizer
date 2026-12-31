@@ -14,9 +14,12 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import SEED_DIR, needs_db
+from sqlalchemy import insert, select, update
 from test_api import loaded  # noqa: F401 - fixture
 
 from evo.analysis.routes import Station
+from evo.data import Names, shown_standing, unsafe_stations
+from evo.db.schema import character_standings, stations
 from evo.ingest import chat, queries
 from evo.ingest.queries import Refusal, parse_args
 from evo.ingest.server import IngestServer
@@ -96,8 +99,7 @@ def test_flags():
     for bad in (["-x"], ["-j"], ["-j", "two"], ["-t", "xx"], ["-j", "-1"]):
         with pytest.raises(Refusal, match="Usage: /evot routes"):
             parse_args("routes", bad)
-    with pytest.raises(Refusal, match="Phase 5"):
-        parse_args("routes", ["-s"])
+    assert parse_args("here", ["--safe"]).flags == {"safe": True}
     with pytest.raises(Refusal, match="Phase 5"):
         parse_args("routes", ["-t", "tg,sc"])
 
@@ -434,3 +436,75 @@ def test_every_station_is_found_in_any_case():
         for typed in (f"{a.name} to {b.name}", f'"{a.name}" "{b.name}"', f"{a.label} {b.label}"):
             for text in (typed, typed.lower(), typed.upper(), typed.replace("'", "").lower()):
                 assert queries.station_pair(ctx, text.split()) == (a, b), text
+
+
+# -s: stations that are safe for your standings (0.17.0) --------------------------
+
+ITANI, TUNGUSKA = 1, 7
+
+
+async def owned_by_tunguska(engine, station_id, raw):
+    """One station changes owner, and the character's standing with it is raw."""
+    async with engine.begin() as conn:
+        await conn.execute(
+            update(stations).where(stations.c.station_id == station_id).values(faction_id=TUNGUSKA)
+        )
+        for faction_id, standing in ((ITANI, 40000), (TUNGUSKA, raw)):
+            await conn.execute(
+                insert(character_standings).values(
+                    char="Pilot", faction_id=faction_id, observed_at=NOW, standing=standing
+                )
+            )
+
+
+async def ask_pilot(engine, name, *args):
+    """As a character the samples know nothing about."""
+    msg = parse_message({**query(name, *args), "char": "Pilot"})
+    async with engine.connect() as conn:
+        return [chat.plain(ln) for ln in await queries.answer(conn, msg, NOW)]
+
+
+@pytest.mark.parametrize(("raw", "shown", "safe"), [(13107, -600, False), (13140, -599, True)])
+async def test_safe_leaves_out_stations_that_refuse_docking(loaded, raw, shown, safe):  # noqa: F811
+    assert shown_standing(raw) == shown
+    await owned_by_tunguska(loaded, AERON, raw)
+    for name, args in (("routes", []), ("best", ["consumer", "electronics"]), ("here", [])):
+        assert "Aeron" in "\n".join(await ask_pilot(loaded, name, *args)) or name == "here"
+        assert ("Aeron" in "\n".join(await ask_pilot(loaded, name, *args, "-s"))) is (
+            safe and name != "here"
+        )
+    lines = await ask_pilot(loaded, "routes", "-s")
+    assert any("unsafe" in ln for ln in lines) is not safe
+    page = await page_routes(
+        loaded, cargo_cu=48, credits=152252, limit=30, types="tg", safe=True, char="Pilot"
+    )
+    names = {r["sell_at"]["name"] for r in page["routes"]}
+    assert ("Aeron's Patience" in names) is safe and page["params"]["safe"] is True
+    assert (page["skipped"]["unsafe"] == 0) is safe
+    # The page and the command agree, as in test_routes_page_matches_command.
+    assert len(page["routes"]) == len(
+        command_routes(await ask_pilot(loaded, "routes", "-s", "-t", "tg"))
+    )
+
+
+async def test_safe_leaves_out_grayspace(loaded):  # noqa: F811
+    await owned_by_tunguska(loaded, AERON, 40000)
+    async with loaded.connect() as conn:
+        names = await Names(conn).load()
+        unsafe = await unsafe_stations(conn, "Pilot", names)
+        known = (await conn.execute(select(stations.c.station_id))).scalars().all()
+    grey = {s for s in known if names.space(s) == "Grayspace"}
+    assert grey and unsafe == grey
+
+
+async def test_the_station_you_buy_at_counts_even_when_unsafe(loaded):  # noqa: F811
+    await owned_by_tunguska(loaded, ELLIAS, 0)
+    assert not command_routes(await ask_pilot(loaded, "routes", "-s", "-t", "tg"))
+    here = command_routes(await ask_pilot(loaded, "routes", "-s", "-bl", "-t", "tg"))
+    assert here and {r[1] for r in here} == {"Ellias Stand"}
+
+
+async def test_safe_needs_your_standings(loaded):  # noqa: F811
+    assert await ask_pilot(loaded, "routes", "-s") == [
+        "-s needs your faction standings: dock once, then try again."
+    ]

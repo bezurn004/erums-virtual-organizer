@@ -49,7 +49,7 @@ Commands are split by domain ([decision 0017](../decisions/0017-rebrand-to-evo.m
 |---|---|---|---|
 | `-j N`, `--jumps N` | Only stations within N **systems** of here, N 0 or more. `-j 0` means this system only. | Whole known universe | 3 |
 | `-l`, `--local` | Same as `-j 0`: this system only. In a system with only one station, the command fails with `-l needs at least two stations in this system; try -j 1`. | Off | 3 |
-| `-s`, `--safe` | Leave out stations and sectors where your standing would get you shot, and Grayspace. Without `-s`, Grayspace and Serco space are still left out unless you allow them in settings, as today. | Off | 4 (needs the standings probe) |
+| `-s`, `--safe` | Leave out the stations of factions where your standing is -600 or lower, which refuse docking and shoot on sight, and all of Grayspace. The station you buy at with `-bl` always counts. A station whose owner or standing EVO does not know counts as safe. The sectors on the way are not checked ([Universe U2](../epics/universe/phase-u2.md)). | Off | 5 (0.17.0) |
 | `-t tg`, `-t or`, `-t sc` | Trade goods, ores, or ship components. Several can be given: `-t tg,or`. | `tg` | 3 (`tg`, `or`), 4 (`sc`) |
 
 ## Query commands (core epic)
@@ -193,7 +193,7 @@ Tested against the sample data in `backend/tests/test_queries.py`. Where the bui
 - **Where goods are:** owned goods read `own 24 in your hold` (in the ship) or `own 24 here` (stored at this station). A buy route names the sell station's sector, `Kannik Hold (Verasi C-4)`, when it is in another system or the hop count is unknown.
 - **Ages and hops:** a price older than an hour shows `(5 h old)` after it; in `here` the age goes inside the brackets: `Verasi Industrial (Verasi C-4) 51 (+152, 1 sys, 5 h old)`. `? sys` means neither the universe map nor your recorded jumps join the two systems.
 - **Range:** `-j N` and `-l` count systems from where you are (the station you are docked at, or your sector), over the universe map's system links and the jumps you have recorded. `-l` and `-j` work the same in `here` and `best`. Without a known location they say `Where you are is not known yet: dock or jump once, then try again.`
-- **Phase 5 flags** (`-s`, `-t sc`, `stock -t`, `ledger -f`) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
+- **Phase 5 flags** (`-t sc`, `stock -t`, `ledger -f`; `-s` until 0.17.0) answer with one line saying they come later, instead of the usage line. They moved to Phase 5 on 2026-12-26, and since 0.9.0 the text says so.
 - **Stock header:** `Your stock (3 of 7):` (no type filter yet), with `, as of 2 h ago; /evo sync to update` when the inventory is older than an hour.
 - **Ledger:** `Trade:` is credits earned minus spent, `(1 sale, 1 buy; best NanoFeed +210)`; a `Profit on sales:` line follows when the purchase prices are known, and `Other:` for credit changes that are not trades. The other categories wait for Phase 5.
 - **Unknown cargo size:** `routes` needs the ship's cargo size from the game; when it cannot be read it says `Your ship's cargo size is not known yet: dock once, then try again.`

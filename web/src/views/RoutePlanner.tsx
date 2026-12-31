@@ -134,6 +134,7 @@ const LEFT_OUT: Record<string, string> = {
   no_volume: "no volume known",
   space_off: "in a space you switched off",
   excluded: "left out by your filters",
+  unsafe: "not safe for you",
   too_far: "too far",
   unaffordable: "unaffordable",
 };
@@ -164,6 +165,7 @@ export function RoutePlanner() {
     to_station: q("to_station"),
     this_system: q("this_system"),
     buy_here: q("buy_here"),
+    safe: q("safe"),
     types: q("types"),
   };
   // Item types as the in-game -t flag; none ticked means your filters' item types.
@@ -240,6 +242,17 @@ export function RoutePlanner() {
           />
           Buy at the station I'm docked at
         </label>
+        <label
+          className="check"
+          title="Like /evot routes -s: leaves out Grayspace and the stations of factions where your standing is -600 or lower"
+        >
+          <input
+            type="checkbox"
+            checked={q("safe") === "true"}
+            onChange={(e) => set({ safe: e.target.checked ? "true" : undefined })}
+          />
+          Safe stations only
+        </label>
         {TYPES.map(([code, label]) => (
           <label key={code} className="check" title={`Like /evot routes -t ${code}`}>
             <input
@@ -252,7 +265,7 @@ export function RoutePlanner() {
         ))}
         <span className="muted small">
           {types.size === 0 ? "item types from your filters" : ""} (as <code>-l</code>,{" "}
-          <code>-bl</code>,{" "}
+          <code>-bl</code>, <code>-s</code>,{" "}
           <code>-t</code>)
         </span>
       </form>
@@ -294,8 +307,8 @@ export function RoutePlanner() {
       </form>
       {isPair && (
         <p className="muted small">
-          The best goods to carry between these two stations. Range, spaces and stations you left
-          out don't count here; item types and price age do.
+          The best goods to carry between these two stations. Range, spaces, safety and stations you
+          left out don't count here; item types and price age do.
         </p>
       )}
 

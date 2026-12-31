@@ -536,6 +536,36 @@ def station_faction(station, faction_ids: dict[str, int]) -> int | None:
     return faction_ids.get(station.faction)
 
 
+# At this standing or below, a faction's stations refuse docking and its ships
+# shoot on sight (Blair, 2026-12-30).
+KILL_ON_SIGHT = -600
+
+
+async def unsafe_stations(
+    conn: AsyncConnection, char: str | None, names: Names
+) -> frozenset[int] | None:
+    """Stations the -s flag leaves out: those whose owner attacks this
+    character, and all of Grayspace. None when no standing is known yet.
+
+    A station whose owner or standing is unknown counts as safe.
+    """
+    everyone = await factions_data(conn, char)
+    if all(f["standing"] is None for f in everyone):
+        return None
+    hostile = {
+        f["faction_id"]
+        for f in everyone
+        if f["standing"] is not None and f["standing"] <= KILL_ON_SIGHT
+    }
+    numbers = {f["name"]: f["faction_id"] for f in everyone}
+    rows = (await conn.execute(select(stations))).all()
+    return frozenset(
+        s.station_id
+        for s in rows
+        if station_faction(s, numbers) in hostile or names.space(s.station_id) == "Grayspace"
+    )
+
+
 async def character_data(conn: AsyncConnection, char: str | None) -> dict:
     """Licences, standings and achievements, as the game last gave them."""
     last = await last_event(conn, char, "character")
