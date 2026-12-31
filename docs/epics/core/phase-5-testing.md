@@ -161,10 +161,10 @@ Results: [x]
 5. Fly to another station and dock, but leave the Mission Board closed for ten seconds. Then open it with All. **Expect:** no missions of the first station listed at the second, before or after.
 6. Some time later, open the board with All at the first station again. **Expect:** finished skirmishes are gone from the page, and come back when you tick "show missions no longer offered".
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
-   - 5:
-   - 6:
+Results: [x]
+   - 1: The web gui displays the missions as expected. No noticeable stutter.
+   - 2: This works as expected, only the escort missions, which appeared as a nested list of missions to various sectors, showed no origin station.
+   - 3: This works as expected
+   - 4: This works as expected
+   - 5: Not quite sure what the full context of this test is. I flew from Dau L-10 then flew to Dau G-2. I see missions on the Web-UI for both Dau L-10, D-2, D-11, K-10. Some missions are local to those specific missions so not sure what this is trying to accomplish.
+   - 6: This was confirmed, and a bug was fixed, with the escort missions that fly in the Dau system. Tracking of escorts is an issue. Expirable missions have a maximum TTL of 24 hours before pruned.
