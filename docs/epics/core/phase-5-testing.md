@@ -178,8 +178,8 @@ Results: [x]
 3. Type `/evot best <item> -s` for an item that a station you cannot dock at buys or sells. **Expect:** that station is not named.
 4. As you play, note any station that refuses you above -600, or lets you dock at -600 or lower, with the standing. **Expect:** neither.
 
-Results: [ ]
-   - 1:
-   - 2:
-   - 3:
-   - 4:
+Results: [x]
+   - 1: This works as expected. For my UIT character on safe, it even included an Itani trade route, which requires a 1 system hop through greyspace. This would be fixed when we work through the universe epic and make the system aware of which systems link to others. Not a bug to fix in this PR.
+   - 2: This works as expected
+   - 3: This works as expected, it selected the trade route with the lowest number of system jumps
+   - 4: This is known to be true, won't hold up the merge of the epic. If this behavior is seen we will open an issue to work through it.
